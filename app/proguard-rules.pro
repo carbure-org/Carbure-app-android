@@ -1,0 +1,5 @@
+# kotlinx.serialization keeps its generated serializers through its own consumer rules.
+# Retrofit service interfaces are reached through reflection.
+-keep,allowobfuscation,allowshrinking interface retrofit2.Call
+-keep,allowobfuscation,allowshrinking class retrofit2.Response
+-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation

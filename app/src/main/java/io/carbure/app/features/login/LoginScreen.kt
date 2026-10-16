@@ -1,0 +1,365 @@
+package io.carbure.app.features.login
+
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowCircleRight
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.carbure.app.R
+import io.carbure.app.shared.theme.CarbureColors
+import io.carbure.app.shared.theme.secondaryText
+import kotlinx.coroutines.delay
+
+private object LoginLayout {
+    val appIconSize = 80.dp
+    val appIconRadius = 18.dp
+    val fieldSpacing = 16.dp
+    val cornerRadius = 12.dp
+    val formRadius = 24.dp
+    val buttonHeight = 50.dp
+    val biometricButtonSize = 60.dp
+    val biometricIconSize = 32.dp
+    val topPadding = 80.dp
+    val horizontalPadding = 24.dp
+    const val BIOMETRIC_AUTO_PROMPT_DELAY_MS = 500L
+}
+
+@Composable
+fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current as FragmentActivity
+    val promptTitle = stringResource(R.string.biometric_prompt_reason)
+    val promptCancel = stringResource(R.string.cancel)
+    var autoPromptShown by rememberSaveable { mutableStateOf(false) }
+
+    val loginWithBiometrics = { viewModel.loginWithBiometrics(activity, promptTitle, promptCancel) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshBiometricAvailability() }
+
+    LaunchedEffect(state.canUseBiometricLogin) {
+        if (state.canUseBiometricLogin && !autoPromptShown) {
+            autoPromptShown = true
+            delay(LoginLayout.BIOMETRIC_AUTO_PROMPT_DELAY_MS)
+            loginWithBiometrics()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(CarbureColors.Pink, CarbureColors.Pink.copy(alpha = 0.8f), MaterialTheme.colorScheme.background)
+                )
+            )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = LoginLayout.horizontalPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(LoginLayout.topPadding))
+            Header()
+            Spacer(Modifier.height(40.dp))
+            LoginForm(
+                state = state,
+                onUsernameChange = viewModel::onUsernameChange,
+                onPasswordChange = viewModel::onPasswordChange,
+                onServerUrlChange = viewModel::onServerUrlChange,
+                onLogin = viewModel::login,
+            )
+            if (state.canUseBiometricLogin) {
+                Spacer(Modifier.height(24.dp))
+                BiometricSection(enabled = !state.isLoading, onClick = loginWithBiometrics)
+            }
+            Spacer(Modifier.height(40.dp))
+        }
+    }
+
+    state.errorMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = viewModel::clearError,
+            title = { Text(stringResource(R.string.app_name)) },
+            text = { Text(message.asString()) },
+            confirmButton = { TextButton(onClick = viewModel::clearError) { Text(stringResource(R.string.ok)) } },
+        )
+    }
+}
+
+@Composable
+private fun Header() {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Image(
+            painter = painterResource(R.drawable.app_logo),
+            contentDescription = null,
+            modifier = Modifier
+                .size(LoginLayout.appIconSize)
+                .shadow(10.dp, RoundedCornerShape(LoginLayout.appIconRadius))
+                .clip(RoundedCornerShape(LoginLayout.appIconRadius)),
+        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.login_welcome),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+            )
+            Text(
+                stringResource(R.string.login_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.9f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LoginForm(
+    state: LoginUiState,
+    onUsernameChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onServerUrlChange: (String) -> Unit,
+    onLogin: () -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    val passwordFocus = remember { FocusRequester() }
+    val submit = {
+        focusManager.clearFocus()
+        onLogin()
+    }
+
+    Surface(
+        shape = RoundedCornerShape(LoginLayout.formRadius),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+        shadowElevation = 10.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(LoginLayout.fieldSpacing)) {
+            Surface(shape = RoundedCornerShape(LoginLayout.cornerRadius), color = MaterialTheme.colorScheme.surface) {
+                Column {
+                    LabeledField(
+                        label = stringResource(R.string.login_username),
+                        icon = Icons.Filled.Person,
+                        value = state.username,
+                        placeholder = stringResource(R.string.login_username_placeholder),
+                        onValueChange = onUsernameChange,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, autoCorrectEnabled = false),
+                        keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
+                    )
+                    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                    LabeledField(
+                        label = stringResource(R.string.login_password),
+                        icon = Icons.Filled.Lock,
+                        value = state.password,
+                        placeholder = stringResource(R.string.login_password_placeholder),
+                        onValueChange = onPasswordChange,
+                        isPassword = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
+                        keyboardActions = KeyboardActions(onGo = { if (state.isFormValid) submit() }),
+                        modifier = Modifier.focusRequester(passwordFocus),
+                    )
+                }
+            }
+
+            LoginButton(state = state, onClick = submit)
+
+            ServerUrlField(value = state.serverUrl, onValueChange = onServerUrlChange)
+        }
+    }
+}
+
+@Composable
+private fun LabeledField(
+    label: String,
+    icon: ImageVector,
+    value: String,
+    placeholder: String,
+    onValueChange: (String) -> Unit,
+    keyboardOptions: KeyboardOptions,
+    keyboardActions: KeyboardActions,
+    modifier: Modifier = Modifier,
+    isPassword: Boolean = false,
+) {
+    Column(Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp)) {
+        FieldLabel(label, icon)
+        TextField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = { Text(placeholder) },
+            singleLine = true,
+            visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            colors = transparentFieldColors(),
+            modifier = modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun FieldLabel(text: String, icon: ImageVector) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(icon, contentDescription = null, tint = secondaryText, modifier = Modifier.size(14.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = secondaryText)
+    }
+}
+
+@Composable
+private fun transparentFieldColors() = TextFieldDefaults.colors(
+    focusedContainerColor = Color.Transparent,
+    unfocusedContainerColor = Color.Transparent,
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+)
+
+@Composable
+private fun LoginButton(state: LoginUiState, onClick: () -> Unit) {
+    val container by animateColorAsState(
+        if (state.isFormValid) CarbureColors.Pink else CarbureColors.Gray,
+        label = "loginButtonColor",
+    )
+    Button(
+        onClick = onClick,
+        enabled = state.isFormValid && !state.isLoading,
+        shape = RoundedCornerShape(LoginLayout.cornerRadius),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = container,
+            disabledContainerColor = container,
+            contentColor = Color.White,
+            disabledContentColor = Color.White,
+        ),
+        modifier = Modifier.fillMaxWidth().height(LoginLayout.buttonHeight),
+    ) {
+        if (state.isLoading) {
+            CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.login_signing_in), fontWeight = FontWeight.SemiBold)
+        } else {
+            Icon(Icons.Filled.ArrowCircleRight, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.login_sign_in), fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun ServerUrlField(value: String, onValueChange: (String) -> Unit) {
+    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)) {
+        Column(Modifier.padding(top = 8.dp, start = 12.dp, end = 12.dp)) {
+            FieldLabel(stringResource(R.string.server_url), Icons.Filled.Dns)
+            TextField(
+                value = value,
+                onValueChange = onValueChange,
+                placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodySmall,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                colors = transparentFieldColors(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BiometricSection(enabled: Boolean, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(Modifier.weight(1f), color = Color.White.copy(alpha = 0.3f))
+            Text(
+                stringResource(R.string.login_or_use),
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+            HorizontalDivider(Modifier.weight(1f), color = Color.White.copy(alpha = 0.3f))
+        }
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier
+                .size(LoginLayout.biometricButtonSize)
+                .shadow(5.dp, CircleShape)
+                .background(CarbureColors.Pink.copy(alpha = 0.8f), CircleShape),
+        ) {
+            Icon(
+                Icons.Filled.Fingerprint,
+                contentDescription = stringResource(R.string.biometrics),
+                tint = Color.White,
+                modifier = Modifier.size(LoginLayout.biometricIconSize),
+            )
+        }
+        Text(stringResource(R.string.biometrics), style = MaterialTheme.typography.labelSmall, color = Color.White)
+    }
+}

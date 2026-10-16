@@ -1,0 +1,99 @@
+package io.carbure.app.features.budget
+
+import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.carbure.app.core.data.CarbureRepository
+import io.carbure.app.features.budget.model.Budget
+import io.carbure.app.features.category.CategoryTree
+import io.carbure.app.shared.theme.CarbureColors
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.YearMonth
+import javax.inject.Inject
+
+data class BudgetUiState(
+    val budgets: List<Budget> = emptyList(),
+    val subBudgets: List<Budget> = emptyList(),
+    val categories: CategoryTree = CategoryTree.Empty,
+    val month: YearMonth = YearMonth.now(),
+) {
+    val sortedBudgets: List<Budget> get() = Budget.sortForDisplay(budgets)
+
+    /** A budget from the month list, else from the loaded sub-budgets. */
+    fun budget(id: Int): Budget? = budgets.firstOrNull { it.id == id } ?: subBudgets.firstOrNull { it.id == id }
+
+    /** Whether the budget's category has sub-categories, whose budgets are then listed. */
+    fun hasSubcategories(budgetId: Int): Boolean = budgetId != 0 && categories.hasChildren(budgetId)
+
+    fun sortedSubBudgets(parentId: Int): List<Budget> =
+        Budget.sortForDisplay(subBudgets.filter { categories.category(it.id).parentCategory == parentId })
+
+    val totalBudget: Double get() = budgets.sumOf { it.budget }
+    val totalConsumed: Double get() = budgets.sumOf { it.consummed }
+    val exceededCount: Int get() = budgets.count { it.isExceeded }
+    val warningCount: Int get() = budgets.count { it.isWarning }
+}
+
+/** Colour of the donut chart: red when exceeded, orange near the limit, green otherwise. */
+fun Budget.graphColor(): Color = when {
+    isExceeded -> CarbureColors.Red
+    isWarning -> CarbureColors.Orange
+    else -> CarbureColors.Green
+}
+
+/** Colour of the row progress bar: red past 100 %, orange from 80 %, else the category's. */
+fun Budget.rowProgressColor(categoryColor: Color): Color = when {
+    progress > FULL_PROGRESS -> CarbureColors.Red
+    progress >= Budget.WARNING_PROGRESS -> CarbureColors.Orange
+    else -> categoryColor
+}
+
+/** Consumed share for the progress bars, clamped to 0..1. */
+fun Budget.progressRatio(): Float =
+    if (budget > 0) (consummed / budget).coerceIn(0.0, 1.0).toFloat() else 0f
+
+private const val FULL_PROGRESS = 100.0
+
+@HiltViewModel
+class BudgetViewModel @Inject constructor(
+    private val repository: CarbureRepository,
+) : ViewModel() {
+
+    val uiState: StateFlow<BudgetUiState> = combine(
+        repository.budgets,
+        repository.subBudgets,
+        repository.categories.map(::CategoryTree),
+        repository.selectedMonth,
+    ) { budgets, subBudgets, tree, month ->
+        BudgetUiState(budgets, subBudgets, tree, month)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        BudgetUiState(
+            repository.budgets.value,
+            repository.subBudgets.value,
+            CategoryTree(repository.categories.value),
+            repository.selectedMonth.value,
+        ),
+    )
+
+    fun loadSubBudgets(parentId: Int) {
+        viewModelScope.launch { repository.loadSubBudgets(repository.selectedMonth.value, parentId) }
+    }
+
+    fun setBudget(categoryId: Int, amount: Int) {
+        viewModelScope.launch {
+            repository.createBudget(categoryId, amount.toDouble(), repository.selectedMonth.value)
+        }
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MS = 5_000L
+    }
+}

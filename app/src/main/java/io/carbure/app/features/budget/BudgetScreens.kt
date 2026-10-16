@@ -1,0 +1,249 @@
+package io.carbure.app.features.budget
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ExpandCircleDown
+import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import io.carbure.app.R
+import io.carbure.app.features.budget.model.Budget
+import io.carbure.app.features.transaction.TransactionDetailRoute
+import io.carbure.app.features.transaction.TransactionList
+import io.carbure.app.features.transaction.transactionDestinations
+import io.carbure.app.shared.components.EmptyState
+import io.carbure.app.shared.components.glassPanel
+import io.carbure.app.shared.theme.CarbureColors
+import io.carbure.app.shared.theme.groupedBackground
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object BudgetListRoute
+
+@Serializable
+data class BudgetDetailRoute(val budgetId: Int)
+
+private object BudgetLayout {
+    val listSpacing = 10.dp
+    val listPadding = 12.dp
+    val buttonContainer = 36.dp
+    val buttonIcon = 18.dp
+    val buttonRadius = 12.dp
+    val chevronSize = 24.dp
+    const val BACKGROUND_TINT = 0.15f
+    const val CHEVRON_COLLAPSED_ROTATION = 180f
+}
+
+/** The budget tab, with its own back stack. */
+@Composable
+fun BudgetTab(contentBottomPadding: Dp) {
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = BudgetListRoute) {
+        composable<BudgetListRoute> {
+            BudgetListScreen(
+                onBudgetClick = { navController.navigate(BudgetDetailRoute(it)) },
+                contentBottomPadding = contentBottomPadding,
+            )
+        }
+        composable<BudgetDetailRoute> { entry ->
+            BudgetDetailScreen(
+                budgetId = entry.toRoute<BudgetDetailRoute>().budgetId,
+                onBack = { navController.popBackStack() },
+                onSubBudgetClick = { navController.navigate(BudgetDetailRoute(it)) },
+                onTransactionClick = { navController.navigate(TransactionDetailRoute(it)) },
+                contentBottomPadding = contentBottomPadding,
+            )
+        }
+        transactionDestinations(navController, contentBottomPadding)
+    }
+}
+
+@Composable
+fun BudgetListScreen(
+    onBudgetClick: (Int) -> Unit,
+    contentBottomPadding: Dp,
+    viewModel: BudgetViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val budgets = state.sortedBudgets
+
+    if (budgets.isEmpty()) {
+        EmptyState(icon = Icons.Filled.PieChart, message = stringResource(R.string.select_budget_line))
+        return
+    }
+    BudgetColumn(budgets, state, onBudgetClick, contentBottomPadding)
+}
+
+@Composable
+private fun BudgetColumn(
+    budgets: List<Budget>,
+    state: BudgetUiState,
+    onBudgetClick: (Int) -> Unit,
+    contentBottomPadding: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = BudgetLayout.listPadding,
+            end = BudgetLayout.listPadding,
+            top = BudgetLayout.listSpacing,
+            bottom = contentBottomPadding + bottomInset,
+        ),
+        verticalArrangement = Arrangement.spacedBy(BudgetLayout.listSpacing),
+    ) {
+        items(budgets, key = { it.id }) { budget ->
+            BudgetRow(budget = budget, categories = state.categories, onClick = { onBudgetClick(budget.id) })
+        }
+    }
+}
+
+@Composable
+fun BudgetDetailScreen(
+    budgetId: Int,
+    onBack: () -> Unit,
+    onSubBudgetClick: (Int) -> Unit,
+    onTransactionClick: (Int) -> Unit,
+    contentBottomPadding: Dp,
+    viewModel: BudgetViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var lastKnown by remember { mutableStateOf<Budget?>(null) }
+    val budget = state.budget(budgetId)?.also { lastKnown = it } ?: lastKnown
+    var isEditing by rememberSaveable { mutableStateOf(false) }
+    var graphExpanded by rememberSaveable { mutableStateOf(true) }
+    val hasSubcategories = state.hasSubcategories(budgetId)
+
+    LaunchedEffect(budgetId, hasSubcategories, state.month) {
+        if (hasSubcategories) viewModel.loadSubBudgets(budgetId)
+    }
+
+    if (budget == null) {
+        LaunchedEffect(Unit) { onBack() }
+        return
+    }
+
+    val category = state.categories.category(budget.id)
+    val categoryColor = state.categories.color(category)
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(categoryColor.copy(alpha = BudgetLayout.BACKGROUND_TINT), groupedBackground)))
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(BudgetLayout.listPadding),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlassIconButton(Icons.Filled.ChevronLeft, stringResource(R.string.back), onBack)
+            Spacer(Modifier.weight(1f))
+            if (!graphExpanded && !isEditing) {
+                GraphToggle(expanded = false, onToggle = { graphExpanded = true })
+            }
+            Spacer(Modifier.weight(1f))
+            GlassIconButton(Icons.Filled.Settings, stringResource(R.string.edit_budget)) { isEditing = !isEditing }
+        }
+
+        Column(Modifier.animateContentSize()) {
+            when {
+                isEditing -> BudgetEditor(
+                    budget = budget,
+                    categoryName = category.name,
+                    onCancel = { isEditing = false },
+                    onApply = { amount ->
+                        viewModel.setBudget(budget.id, amount)
+                        isEditing = false
+                    },
+                )
+                graphExpanded -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                    BudgetGraph(budget = budget, categories = state.categories)
+                    GraphToggle(expanded = true, onToggle = { graphExpanded = false })
+                }
+            }
+        }
+
+        Box(Modifier.weight(1f)) {
+            if (hasSubcategories) {
+                BudgetColumn(state.sortedSubBudgets(budgetId), state, onSubBudgetClick, contentBottomPadding)
+            } else {
+                TransactionList(
+                    categoryId = budget.id,
+                    onTransactionClick = onTransactionClick,
+                    contentBottomPadding = contentBottomPadding,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GraphToggle(expanded: Boolean, onToggle: () -> Unit) {
+    val rotation by animateFloatAsState(if (expanded) 0f else BudgetLayout.CHEVRON_COLLAPSED_ROTATION, label = "chevron")
+    IconButton(onClick = onToggle) {
+        Icon(
+            Icons.Filled.ExpandCircleDown,
+            contentDescription = stringResource(if (expanded) R.string.hide_budget_graph else R.string.show_budget_graph),
+            tint = CarbureColors.Gray,
+            modifier = Modifier.size(BudgetLayout.chevronSize).rotate(rotation),
+        )
+    }
+}
+
+@Composable
+private fun GlassIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(BudgetLayout.buttonRadius)
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(BudgetLayout.buttonContainer)
+            .shadow(4.dp, shape)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), shape)
+            .glassPanel(CarbureColors.Gray, BudgetLayout.buttonRadius, 0.02f, 0.01f, borderWidth = 0.5.dp),
+    ) {
+        Icon(icon, contentDescription = description, modifier = Modifier.size(BudgetLayout.buttonIcon))
+    }
+}

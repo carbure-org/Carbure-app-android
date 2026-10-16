@@ -1,0 +1,34 @@
+package io.carbure.app.features.budget.model
+
+import kotlinx.serialization.Serializable
+
+/**
+ * The budget of a category for a month. [id] is the category id, [progress] is on a
+ * 0...100 scale. `consummed` keeps the API's spelling.
+ */
+@Serializable
+data class Budget(
+    val id: Int,
+    val name: String = "",
+    val budget: Double = 0.0,
+    val consummed: Double = 0.0,
+    val progress: Double = 0.0,
+) {
+    val remaining: Double get() = budget - consummed
+
+    val isExceeded: Boolean get() = consummed > budget
+
+    val isWarning: Boolean get() = progress > WARNING_PROGRESS && !isExceeded
+
+    val hasBudget: Boolean get() = budget != 0.0
+
+    companion object {
+        const val WARNING_PROGRESS = 80.0
+
+        /** Budgets with an allocated amount first, largest first; unbudgeted ones last. */
+        fun sortForDisplay(budgets: List<Budget>): List<Budget> =
+            budgets.sortedWith(
+                compareBy<Budget> { it.budget == 0.0 }.thenByDescending { it.budget }
+            )
+    }
+}

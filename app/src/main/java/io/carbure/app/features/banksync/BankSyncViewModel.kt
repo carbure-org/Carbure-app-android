@@ -1,0 +1,182 @@
+package io.carbure.app.features.banksync
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.carbure.app.R
+import io.carbure.app.core.network.CarbureApi
+import io.carbure.app.core.network.SessionManager
+import io.carbure.app.shared.UiText
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.IOException
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import javax.inject.Inject
+
+enum class SyncState { Idle, Syncing, Completed, Failed }
+
+data class LogLine(
+    val timestamp: String,
+    val message: UiText,
+    val type: Type,
+) {
+    enum class Type { Info, Success, Warning, Error }
+
+    companion object {
+        private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss")
+
+        fun now(message: UiText, type: Type = Type.Info) =
+            LogLine(LocalTime.now().format(TIME_FORMAT), message, type)
+    }
+}
+
+/** Turns one line of the `bank/sync` stream into a log entry, whether it is JSON or plain text. */
+object BankSyncLogParser {
+
+    private val json = Json { isLenient = true }
+
+    /** Returns the message and its level, or null for a blank line. */
+    fun parse(line: String): Pair<String, LogLine.Type>? {
+        val trimmed = line.trim()
+        if (trimmed.isEmpty()) return null
+        val obj = runCatching { json.parseToJsonElement(trimmed).jsonObject }.getOrNull()
+        return if (obj != null) parseJson(obj) else trimmed to detectType(trimmed)
+    }
+
+    private fun parseJson(obj: JsonObject): Pair<String, LogLine.Type> {
+        val message = obj.string("message") ?: obj.string("log") ?: obj.toString()
+        val level = obj.string("level") ?: obj.string("type") ?: "info"
+        val type = when (level.lowercase()) {
+            "error", "err" -> LogLine.Type.Error
+            "warning", "warn" -> LogLine.Type.Warning
+            "success", "ok" -> LogLine.Type.Success
+            else -> LogLine.Type.Info
+        }
+        return message to type
+    }
+
+    private fun JsonObject.string(key: String): String? =
+        (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+    fun detectType(message: String): LogLine.Type {
+        val lower = message.lowercase()
+        return when {
+            listOf("error", "failed", "erreur").any(lower::contains) -> LogLine.Type.Error
+            listOf("warning", "attention").any(lower::contains) -> LogLine.Type.Warning
+            listOf("success", "completed", "done", "ok").any(lower::contains) -> LogLine.Type.Success
+            else -> LogLine.Type.Info
+        }
+    }
+}
+
+/** Streams the bank synchronisation logs line by line as the server produces them. */
+@HiltViewModel
+class BankSyncViewModel @Inject constructor(
+    client: OkHttpClient,
+    private val session: SessionManager,
+) : ViewModel() {
+
+    /** The sync can run for minutes without a byte, so the stream must not time out. */
+    private val streamingClient = client.newBuilder().readTimeout(0, java.util.concurrent.TimeUnit.MILLISECONDS).build()
+
+    private val _logLines = MutableStateFlow<List<LogLine>>(emptyList())
+    val logLines: StateFlow<List<LogLine>> = _logLines.asStateFlow()
+
+    private val _state = MutableStateFlow(SyncState.Idle)
+    val state: StateFlow<SyncState> = _state.asStateFlow()
+
+    private var streamJob: Job? = null
+
+    fun startSync() {
+        if (_state.value == SyncState.Syncing) return
+        _logLines.value = emptyList()
+        _state.value = SyncState.Syncing
+        addLog(UiText.Resource(R.string.sync_log_starting))
+
+        streamJob = viewModelScope.launch {
+            try {
+                stream()
+                _state.value = SyncState.Completed
+                addLog(UiText.Resource(R.string.sync_log_completed), LogLine.Type.Success)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (_state.value != SyncState.Syncing) return@launch
+                _state.value = SyncState.Failed
+                addLog(UiText.Resource(R.string.sync_log_failed, listOf(errorReason(e))), LogLine.Type.Error)
+            }
+        }
+    }
+
+    /** Stops the streaming request; called when the screen is left. */
+    fun cancelSync() {
+        if (_state.value != SyncState.Syncing) return
+        streamJob?.cancel()
+        streamJob = null
+        _state.value = SyncState.Failed
+        addLog(UiText.Resource(R.string.sync_log_cancelled), LogLine.Type.Warning)
+    }
+
+    override fun onCleared() {
+        streamJob?.cancel()
+    }
+
+    private suspend fun stream() {
+        if (!session.isAuthenticated) throw SyncError(UiText.Resource(R.string.error_not_authenticated))
+        addLog(UiText.Resource(R.string.sync_log_connecting))
+
+        val request = Request.Builder()
+            .url(CarbureApi.PLACEHOLDER_BASE_URL + CarbureApi.BANK_SYNC_PATH)
+            .get()
+            .build()
+        val call = streamingClient.newCall(request)
+
+        withContext(Dispatchers.IO) {
+            val job = coroutineContext[Job]
+            val handle = job?.invokeOnCompletion { if (it is CancellationException) call.cancel() }
+            try {
+                call.execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw SyncError(UiText.Resource(R.string.error_server_code, listOf(response.code)))
+                    }
+                    addLog(UiText.Resource(R.string.sync_log_connected), LogLine.Type.Success)
+                    val source = response.body?.source() ?: throw SyncError(UiText.Resource(R.string.error_invalid_response))
+                    while (true) {
+                        ensureActive()
+                        val line = source.readUtf8Line() ?: break
+                        BankSyncLogParser.parse(line)?.let { (message, type) -> addLog(UiText.Raw(message), type) }
+                    }
+                }
+            } finally {
+                handle?.dispose()
+            }
+        }
+    }
+
+    private fun errorReason(error: Exception): Any = when (error) {
+        is SyncError -> error.reason
+        is IOException -> error.localizedMessage ?: error.javaClass.simpleName
+        else -> error.localizedMessage ?: error.javaClass.simpleName
+    }
+
+    private fun addLog(message: UiText, type: LogLine.Type = LogLine.Type.Info) {
+        _logLines.update { it + LogLine.now(message, type) }
+    }
+
+    private class SyncError(val reason: UiText) : Exception()
+}

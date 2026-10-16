@@ -1,0 +1,189 @@
+package io.carbure.app.features.menu
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.carbure.app.BuildConfig
+import io.carbure.app.R
+import io.carbure.app.shared.components.GroupedDivider
+import io.carbure.app.shared.components.GroupedRow
+import io.carbure.app.shared.components.GroupedSection
+import io.carbure.app.shared.components.IconTile
+import io.carbure.app.shared.components.ScreenScaffold
+import io.carbure.app.shared.theme.CarbureColors
+import io.carbure.app.shared.theme.CarbureText
+import io.carbure.app.shared.theme.secondaryText
+
+enum class MenuDestination(@StringRes val title: Int, val icon: ImageVector, val color: Color) {
+    Trend(R.string.trend, Icons.AutoMirrored.Filled.ShowChart, CarbureColors.Orange),
+    BankSync(R.string.sync, Icons.Filled.Sync, CarbureColors.Green),
+    Settings(R.string.settings, Icons.Filled.Settings, CarbureColors.Blue),
+    About(R.string.about, Icons.Filled.Info, CarbureColors.Purple),
+    Logout(R.string.logout, Icons.AutoMirrored.Filled.Logout, CarbureColors.Red),
+}
+
+private val versionLabel = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+
+@Composable
+fun MenuScreen(onClose: () -> Unit, onNavigate: (MenuDestination) -> Unit) {
+    ScreenScaffold(
+        title = stringResource(R.string.menu),
+        onBack = onClose,
+        navigationIcon = Icons.Filled.Close,
+        navigationLabel = stringResource(R.string.close),
+    ) { padding ->
+        ScrollingColumn(Modifier.padding(padding)) {
+            GroupedSection {
+                GroupedRow(Modifier.padding(vertical = 8.dp)) {
+                    AppIcon(60.dp, 14.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.app_name), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.personal_finance), style = CarbureText.label, color = secondaryText)
+                        Text(versionLabel, style = CarbureText.caption2, color = secondaryText.copy(alpha = 0.7f))
+                    }
+                }
+            }
+            GroupedSection {
+                MenuDestination.entries.forEachIndexed { index, destination ->
+                    if (index > 0) GroupedDivider()
+                    GroupedRow(onClick = { onNavigate(destination) }) {
+                        IconTile(destination.icon, destination.color, size = 36.dp)
+                        Text(stringResource(destination.title), modifier = Modifier.weight(1f))
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = secondaryText)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    ScreenScaffold(title = stringResource(R.string.about), onBack = onBack) { padding ->
+        ScrollingColumn(Modifier.padding(padding)) {
+            GroupedSection {
+                Column(
+                    Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    AppIcon(100.dp, 22.dp)
+                    Text(stringResource(R.string.app_name), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text(versionLabel, style = CarbureText.label, color = secondaryText)
+                    Text(stringResource(R.string.about_description), color = secondaryText, textAlign = TextAlign.Center)
+                }
+            }
+            GroupedSection {
+                Column(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.credits), style = CarbureText.label)
+                    Text(stringResource(R.string.copyright), style = CarbureText.caption2, color = secondaryText.copy(alpha = 0.7f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LogoutScreen(onLogout: () -> Unit, onCancel: () -> Unit) {
+    ScreenScaffold(title = stringResource(R.string.logout), onBack = onCancel) { padding ->
+        ScrollingColumn(Modifier.padding(padding)) {
+            GroupedSection {
+                Column(
+                    Modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Spacer(Modifier.size(4.dp))
+                    Icon(
+                        Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = null,
+                        tint = CarbureColors.Red,
+                        modifier = Modifier.size(60.dp),
+                    )
+                    Text(stringResource(R.string.logout_message), style = CarbureText.headline, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.logout_description), style = CarbureText.label, color = secondaryText, textAlign = TextAlign.Center)
+                }
+            }
+            GroupedSection {
+                GroupedRow(onClick = onLogout) {
+                    Text(
+                        stringResource(R.string.log_out),
+                        color = CarbureColors.Red,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            GroupedSection {
+                GroupedRow(onClick = onCancel) {
+                    Text(
+                        stringResource(R.string.cancel),
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScrollingColumn(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+            .navigationBarsPadding(),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) { content() }
+}
+
+@Composable
+private fun AppIcon(size: Dp, radius: Dp) {
+    val shape = RoundedCornerShape(radius)
+    Image(
+        painter = painterResource(R.drawable.app_logo),
+        contentDescription = null,
+        modifier = Modifier.size(size).shadow(4.dp, shape).clip(shape),
+    )
+}
