@@ -1,4 +1,4 @@
-package io.carbure.app.shared
+package org.carbure.app.shared
 
 import java.text.NumberFormat
 import java.util.Currency

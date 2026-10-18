@@ -1,4 +1,4 @@
-package io.carbure.app.features.trend
+package org.carbure.app.features.trend
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -22,11 +22,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import io.carbure.app.features.trend.model.MonthlyTrend
-import io.carbure.app.shared.AmountFormatter
-import io.carbure.app.shared.axisLabel
-import io.carbure.app.shared.theme.CarbureText
-import io.carbure.app.shared.theme.secondaryText
+import org.carbure.app.features.trend.model.MonthlyTrend
+import org.carbure.app.shared.AmountFormatter
+import org.carbure.app.shared.axisLabel
+import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.secondaryText
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor

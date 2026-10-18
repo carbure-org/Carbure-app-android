@@ -1,4 +1,4 @@
-package io.carbure.app.features.transaction.model
+package org.carbure.app.features.transaction.model
 
 import kotlinx.serialization.Serializable
 

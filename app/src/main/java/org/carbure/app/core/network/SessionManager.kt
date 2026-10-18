@@ -1,4 +1,4 @@
-package io.carbure.app.core.network
+package org.carbure.app.core.network
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,11 +24,23 @@ class SessionManager @Inject constructor() {
 
     val tokenFlow: StateFlow<String?> = _token.asStateFlow()
 
+    private val _isDemo = MutableStateFlow(false)
+
+    /** Whether the session runs on the public demo server instead of the configured one. */
+    val isDemoFlow: StateFlow<Boolean> = _isDemo.asStateFlow()
+    val isDemo: Boolean get() = _isDemo.value
+
     fun start(token: String) {
         _token.value = token
     }
 
+    /** Sends the next requests, the login included, to the demo server or the configured one. */
+    fun useDemoServer(demo: Boolean) {
+        _isDemo.value = demo
+    }
+
     fun clear() {
         _token.value = null
+        _isDemo.value = false
     }
 }

@@ -1,4 +1,4 @@
-package io.carbure.app
+package org.carbure.app
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -16,24 +16,27 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.carbure.app.core.network.AuthService
-import io.carbure.app.core.network.SessionManager
-import io.carbure.app.features.banksync.BankSyncScreen
-import io.carbure.app.features.login.LoginScreen
-import io.carbure.app.features.main.MainScreen
-import io.carbure.app.features.menu.AboutScreen
-import io.carbure.app.features.menu.LogoutScreen
-import io.carbure.app.features.menu.MenuDestination
-import io.carbure.app.features.menu.MenuScreen
-import io.carbure.app.features.settings.SettingsScreen
-import io.carbure.app.features.splash.SplashScreen
-import io.carbure.app.features.trend.TrendScreen
+import org.carbure.app.core.network.AuthService
+import org.carbure.app.core.network.SessionManager
+import org.carbure.app.core.theme.ThemeRepository
+import org.carbure.app.features.banksync.BankSyncScreen
+import org.carbure.app.features.login.LoginScreen
+import org.carbure.app.features.login.ServerLinkDialog
+import org.carbure.app.features.main.MainScreen
+import org.carbure.app.features.menu.AboutScreen
+import org.carbure.app.features.menu.LogoutScreen
+import org.carbure.app.features.menu.MenuDestination
+import org.carbure.app.features.menu.MenuScreen
+import org.carbure.app.features.settings.SettingsScreen
+import org.carbure.app.features.splash.SplashScreen
+import org.carbure.app.features.trend.TrendScreen
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.Serializable
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @Serializable private data object SplashRoute
@@ -49,11 +52,21 @@ import javax.inject.Inject
 class RootViewModel @Inject constructor(
     session: SessionManager,
     private val authService: AuthService,
+    themeRepository: ThemeRepository,
 ) : ViewModel() {
 
     val isAuthenticated: StateFlow<Boolean> = session.tokenFlow
         .map { !it.isNullOrEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, session.isAuthenticated)
+
+    init {
+        // The theme of the profile applies once signed in
+        viewModelScope.launch {
+            isAuthenticated.collect { signedIn ->
+                if (signedIn) themeRepository.refresh() else themeRepository.sessionEnded()
+            }
+        }
+    }
 
     fun logout() = authService.logout()
 }
@@ -72,6 +85,7 @@ fun CarbureApp(viewModel: RootViewModel = hiltViewModel()) {
     ) { authenticated ->
         if (authenticated) AuthenticatedNavHost(onLogout = viewModel::logout) else LoginScreen()
     }
+    ServerLinkDialog()
 }
 
 @Composable

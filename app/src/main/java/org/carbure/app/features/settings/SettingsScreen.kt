@@ -1,4 +1,4 @@
-package io.carbure.app.features.settings
+package org.carbure.app.features.settings
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -34,7 +34,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -58,15 +60,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.carbure.app.R
-import io.carbure.app.shared.components.GroupedDivider
-import io.carbure.app.shared.components.GroupedRow
-import io.carbure.app.shared.components.GroupedSection
-import io.carbure.app.shared.components.ScreenScaffold
-import io.carbure.app.shared.playSuccessFeedback
-import io.carbure.app.shared.theme.CarbureColors
-import io.carbure.app.shared.theme.CarbureText
-import io.carbure.app.shared.theme.secondaryText
+import org.carbure.app.R
+import org.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.shared.components.GroupedDivider
+import org.carbure.app.shared.components.GroupedRow
+import org.carbure.app.shared.components.GroupedSection
+import org.carbure.app.shared.components.ScreenScaffold
+import org.carbure.app.shared.playSuccessFeedback
+import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.secondaryText
 import kotlinx.coroutines.delay
 
 private const val TOAST_DURATION_MS = 2_000L
@@ -107,9 +110,13 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             ) {
                 ServerSection(state, viewModel::onUrlChange, viewModel::save)
                 CurrentServerSection(state.serverUrl)
+                AppearanceSection()
                 BiometricSection(state, viewModel::setBiometricEnabled)
                 NotificationsSection(state, viewModel::sendTestPush)
                 ResetSection(state, viewModel::resetToDefault)
+            }
+            state.pendingServerUrl?.let { url ->
+                ServerChangeDialog(url, viewModel::confirmServerChange, viewModel::dismissServerChange)
             }
             AnimatedVisibility(
                 visible = showToast,
@@ -222,8 +229,8 @@ private fun NotificationsSection(state: SettingsUiState, onTestPush: () -> Unit)
                         state.isSendingPush -> Text(stringResource(R.string.sending), style = CarbureText.detail, color = secondaryText)
                         state.pushTestResult == PushTestResult.Success ->
                             Text(stringResource(R.string.push_sent), style = CarbureText.detail, color = CarbureColors.Green)
-                        state.pushTestResult == PushTestResult.Failure ->
-                            Text(stringResource(R.string.push_failed), style = CarbureText.detail, color = CarbureColors.Red)
+                        state.pushTestResult is PushTestResult.Failure ->
+                            Text(state.pushTestResult.message.asString(), style = CarbureText.detail, color = CarbureColors.Red)
                     }
                 }
                 if (state.isSendingPush) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -260,4 +267,17 @@ private fun SavedToast() {
             Text(stringResource(R.string.settings_saved), style = CarbureText.label, fontWeight = FontWeight.Medium)
         }
     }
+}
+
+/** Confirms a change of server: the user is signed out and the saved password forgotten. */
+@Composable
+private fun ServerChangeDialog(url: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val host = ServerConfiguration.httpUrl(url)?.host ?: url
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.server_change_title)) },
+        text = { Text(stringResource(R.string.server_change_message, host)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.server_change_confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }

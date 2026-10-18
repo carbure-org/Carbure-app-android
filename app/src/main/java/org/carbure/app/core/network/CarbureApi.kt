@@ -1,10 +1,14 @@
-package io.carbure.app.core.network
+package org.carbure.app.core.network
 
-import io.carbure.app.features.budget.model.Budget
-import io.carbure.app.features.category.model.Category
-import io.carbure.app.features.insight.model.Insight
-import io.carbure.app.features.transaction.model.Transaction
+import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.category.model.Category
+import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.features.transaction.model.Transaction
+import org.carbure.app.core.theme.UserProfile
+import org.carbure.app.features.trend.model.TrendRow
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -21,6 +25,21 @@ interface CarbureApi {
 
     @POST("user/login")
     suspend fun login(@Body request: LoginRequest): LoginResponse
+
+    /** Second step of a two-factor login. */
+    @POST("user/login/mfa")
+    suspend fun loginMfa(@Body request: MfaLoginRequest): LoginResponse
+
+    /** Public: version of the server and lowest version of the app it supports. */
+    @GET("health")
+    suspend fun health(): ServerHealth
+
+    /** Totals of [months] months, the last one [offset] months before the current one. */
+    @GET("budget/trends")
+    suspend fun trends(
+        @Query("months") months: Int,
+        @Query("offset") offset: Int = 0,
+    ): List<TrendRow>
 
     @GET("transaction")
     suspend fun transactions(
@@ -61,8 +80,17 @@ interface CarbureApi {
         @Query("category") category: Int,
     )
 
+    /** Profile of the signed-in user, with the display theme chosen in the app or the portal. */
+    @GET("user/me")
+    suspend fun profile(): UserProfile
+
+    /** Saves the display theme of the user (409 until its database migration is applied). */
+    @PUT("user")
+    suspend fun updateTheme(@Query("id") id: Int, @Query("theme") theme: String): JsonElement
+
+    /** Result of each device, by token; an empty JSON list when none is registered. */
     @POST("device/push")
-    suspend fun sendTestPush()
+    suspend fun sendTestPush(): JsonElement
 
     companion object {
         /** Placeholder host rewritten by [BaseUrlInterceptor]. */
@@ -72,15 +100,46 @@ interface CarbureApi {
     }
 }
 
+/**
+ * Body of `POST user/login`. [mfa] tells the server that the app can answer a two-factor
+ * challenge; without it, a user who must give a code is refused (403).
+ */
 @Serializable
 data class LoginRequest(
     val username: String,
     val password: String,
     val device: DeviceInfo,
-) {
-    @Serializable
-    data class DeviceInfo(val name: String, val token: String)
+    val mfa: Boolean,
+)
+
+/** Device registered at login for the push notifications (FCM token). */
+@Serializable
+data class DeviceInfo(val name: String, val token: String, val platform: String) {
+    companion object {
+        const val PLATFORM = "android"
+    }
 }
 
 @Serializable
-data class LoginResponse(val token: String)
+data class MfaLoginRequest(
+    @SerialName("mfa_token") val mfaToken: String,
+    val code: String,
+    val device: DeviceInfo,
+)
+
+/** Body of `POST user/login` and `POST user/login/mfa`: the session, or a two-factor challenge. */
+@Serializable
+data class LoginResponse(
+    val token: String? = null,
+    val mfa: String? = null,
+    @SerialName("mfa_token") val mfaToken: String? = null,
+    val secret: String? = null,
+    val otpauth: String? = null,
+    @SerialName("recovery_codes") val recoveryCodes: List<String> = emptyList(),
+)
+
+@Serializable
+data class ServerHealth(
+    val version: String? = null,
+    @SerialName("min_mobile_version") val minMobileVersion: String? = null,
+)

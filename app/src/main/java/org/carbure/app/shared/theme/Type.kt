@@ -1,4 +1,4 @@
-package io.carbure.app.shared.theme
+package org.carbure.app.shared.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

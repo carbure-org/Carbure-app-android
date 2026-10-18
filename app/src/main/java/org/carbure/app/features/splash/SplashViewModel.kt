@@ -1,11 +1,11 @@
-package io.carbure.app.features.splash
+package org.carbure.app.features.splash
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.carbure.app.R
-import io.carbure.app.core.data.CarbureRepository
+import org.carbure.app.R
+import org.carbure.app.core.data.CarbureRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

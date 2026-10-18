@@ -1,4 +1,4 @@
-package io.carbure.app.shared.components
+package org.carbure.app.shared.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,8 +25,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import io.carbure.app.shared.theme.CarbureText
-import io.carbure.app.shared.theme.secondaryText
+import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.secondaryText
 
 private object GroupedLayout {
     val radius = 12.dp

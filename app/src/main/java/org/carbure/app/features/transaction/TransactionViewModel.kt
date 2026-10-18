@@ -1,11 +1,11 @@
-package io.carbure.app.features.transaction
+package org.carbure.app.features.transaction
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.carbure.app.core.data.CarbureRepository
-import io.carbure.app.features.category.CategoryTree
-import io.carbure.app.features.transaction.model.Transaction
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.features.category.CategoryTree
+import org.carbure.app.features.transaction.model.Transaction
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine

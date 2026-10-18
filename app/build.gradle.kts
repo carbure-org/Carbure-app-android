@@ -14,11 +14,11 @@ if (file("google-services.json").exists()) {
 }
 
 android {
-    namespace = "io.carbure.app"
+    namespace = "org.carbure.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.carbure.app"
+        applicationId = "org.carbure.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

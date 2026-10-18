@@ -1,6 +1,9 @@
-package io.carbure.app.shared.theme
+package org.carbure.app.shared.theme
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /** Colours matching the iOS system palette the app was designed with. */
 object CarbureColors {
@@ -35,5 +38,25 @@ fun namedColor(name: String): Color = when (name) {
     "pink" -> Color.hsv(0.85f * 360, 1f, 0.83f)
     "orange" -> Color(0xFFFF8000)
     "mint" -> Color(0xFF00C7BE)
+    "teal" -> Color(0xFF30B0C7)
+    "indigo" -> Color(0xFF5856D6)
+    "amber" -> Color(0xFFFFC208)
+    "lime" -> Color(0xFF8CC24A)
+    "lightGray" -> Color(0xFFAAAAAA)
     else -> Color(0xFF808080)
 }
+
+/** Colours darker than this luminance are lightened on a dark background, the darkest the most. */
+private const val DARK_MODE_TARGET_LUMINANCE = 0.5f
+private const val DARK_MODE_MAXIMUM_BLEND = 0.45f
+
+/** This colour blended with white in proportion to how dark it is, like the iOS app. */
+fun Color.lightenedForDarkMode(): Color {
+    val blend = (DARK_MODE_TARGET_LUMINANCE - luminance()).coerceIn(0f, DARK_MODE_MAXIMUM_BLEND)
+    return Color(red + (1 - red) * blend, green + (1 - green) * blend, blue + (1 - blue) * blend, alpha)
+}
+
+/** A [namedColor] made readable on the current background. */
+@Composable
+@ReadOnlyComposable
+fun Color.forTheme(): Color = if (LocalDarkTheme.current) lightenedForDarkMode() else this

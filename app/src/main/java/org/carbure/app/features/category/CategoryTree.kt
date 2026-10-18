@@ -1,8 +1,8 @@
-package io.carbure.app.features.category
+package org.carbure.app.features.category
 
 import androidx.compose.ui.graphics.Color
-import io.carbure.app.features.category.model.Category
-import io.carbure.app.shared.theme.namedColor
+import org.carbure.app.features.category.model.Category
+import org.carbure.app.shared.theme.namedColor
 
 /** Read-only helpers over the loaded categories: lookups, hierarchy and colour inheritance. */
 class CategoryTree(val categories: List<Category>) {

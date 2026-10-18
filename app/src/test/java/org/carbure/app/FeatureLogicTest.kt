@@ -1,22 +1,22 @@
-package io.carbure.app
+package org.carbure.app
 
-import io.carbure.app.core.network.InvalidServerUrlException
-import io.carbure.app.features.banksync.BankSyncLogParser
-import io.carbure.app.features.banksync.LogLine
-import io.carbure.app.features.category.CategoryTree
-import io.carbure.app.features.category.model.Category
-import io.carbure.app.features.login.loginErrorMessage
-import io.carbure.app.features.transaction.TransactionUiState
-import io.carbure.app.features.transaction.model.Transaction
-import io.carbure.app.features.trend.BalancePoint
-import io.carbure.app.features.trend.TrendSeries
-import io.carbure.app.features.trend.TrendStats
-import io.carbure.app.features.trend.axisPosition
-import io.carbure.app.features.trend.model.MonthlyTrend
-import io.carbure.app.features.trend.niceTicks
-import io.carbure.app.shared.AmountFormatter
-import io.carbure.app.shared.UiText
-import io.carbure.app.shared.theme.namedColor
+import org.carbure.app.core.network.InvalidServerUrlException
+import org.carbure.app.features.banksync.BankSyncLogParser
+import org.carbure.app.features.banksync.LogLine
+import org.carbure.app.features.category.CategoryTree
+import org.carbure.app.features.category.model.Category
+import org.carbure.app.features.login.loginErrorMessage
+import org.carbure.app.features.transaction.TransactionUiState
+import org.carbure.app.features.transaction.model.Transaction
+import org.carbure.app.features.trend.BalancePoint
+import org.carbure.app.features.trend.TrendSeries
+import org.carbure.app.features.trend.TrendStats
+import org.carbure.app.features.trend.axisPosition
+import org.carbure.app.features.trend.model.MonthlyTrend
+import org.carbure.app.features.trend.niceTicks
+import org.carbure.app.shared.AmountFormatter
+import org.carbure.app.shared.UiText
+import org.carbure.app.shared.theme.namedColor
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -188,6 +188,13 @@ class LoginErrorsTest {
         assertEquals(UiText.Resource(R.string.error_invalid_credentials), loginErrorMessage(http(401)))
         assertEquals(UiText.Resource(R.string.error_server_not_found), loginErrorMessage(http(404)))
         assertEquals(UiText.Resource(R.string.error_server), loginErrorMessage(http(500)))
+        assertEquals(UiText.Resource(R.string.error_account_locked), loginErrorMessage(http(423)))
+    }
+
+    @Test
+    fun `a refused login shows the message of the server`() {
+        val error = HttpException(Response.error<Unit>(403, """{"error":"MFA required","code":403}""".toResponseBody()))
+        assertEquals(UiText.Raw("MFA required"), loginErrorMessage(error))
     }
 
     @Test
@@ -217,5 +224,14 @@ class BankSyncLogParserTest {
     @Test
     fun `blank lines are skipped`() {
         assertNull(BankSyncLogParser.parse("   "))
+    }
+
+    @Test
+    fun `server-sent events are read and heartbeats ignored`() {
+        assertNull(BankSyncLogParser.parse(": heartbeat"))
+        assertEquals("Done 12 transactions" to LogLine.Type.Success, BankSyncLogParser.parse("data: Done 12 transactions"))
+        assertEquals(LogLine.Type.Warning, BankSyncLogParser.parse("data: Coming failed for account 3")!!.second)
+        assertEquals(LogLine.Type.Warning, BankSyncLogParser.parse("data: Waiting for a validation")!!.second)
+        assertEquals(LogLine.Type.Success, BankSyncLogParser.parse("data: Synchronization complete")!!.second)
     }
 }

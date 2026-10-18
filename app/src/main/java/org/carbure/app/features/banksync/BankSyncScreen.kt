@@ -1,4 +1,4 @@
-package io.carbure.app.features.banksync
+package org.carbure.app.features.banksync
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -46,11 +46,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.carbure.app.R
-import io.carbure.app.shared.components.ScreenScaffold
-import io.carbure.app.shared.theme.CarbureColors
-import io.carbure.app.shared.theme.CarbureText
-import io.carbure.app.shared.theme.secondaryText
+import org.carbure.app.R
+import org.carbure.app.shared.components.ScreenScaffold
+import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.secondaryText
 
 private object SyncLayout {
     val logPadding = 12.dp

@@ -1,4 +1,4 @@
-package io.carbure.app.features.main
+package org.carbure.app.features.main
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -58,15 +58,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.carbure.app.R
-import io.carbure.app.features.budget.BudgetTab
-import io.carbure.app.features.insight.InsightScreen
-import io.carbure.app.features.transaction.TransactionsTab
-import io.carbure.app.shared.components.glassPanel
-import io.carbure.app.shared.monthName
-import io.carbure.app.shared.theme.CarbureColors
-import io.carbure.app.shared.theme.CarbureText
-import io.carbure.app.shared.theme.groupedBackground
+import org.carbure.app.R
+import org.carbure.app.features.budget.BudgetTab
+import org.carbure.app.features.insight.InsightScreen
+import org.carbure.app.features.transaction.TransactionsTab
+import org.carbure.app.shared.components.glassPanel
+import org.carbure.app.shared.monthName
+import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.groupedBackground
 
 private object MainLayout {
     val headerPadding = 12.dp
@@ -93,12 +93,14 @@ fun MainScreen(
     val month by viewModel.selectedMonth.collectAsStateWithLifecycle()
     val hidePointed by viewModel.hidePointed.collectAsStateWithLifecycle()
     val transactionCount by viewModel.transactionCount.collectAsStateWithLifecycle()
+    val isDemo by viewModel.isDemo.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableIntStateOf(MainTab.Transactions.ordinal) }
 
     Box(Modifier.fillMaxSize().background(groupedBackground)) {
         Column(Modifier.fillMaxSize()) {
             Header(
                 monthLabel = month.monthName(),
+                isDemo = isDemo,
                 hidePointed = hidePointed,
                 onMenu = onOpenMenu,
                 onPrevious = viewModel::previousMonth,
@@ -126,6 +128,7 @@ fun MainScreen(
 @Composable
 private fun Header(
     monthLabel: String,
+    isDemo: Boolean,
     hidePointed: Boolean,
     onMenu: () -> Unit,
     onPrevious: () -> Unit,
@@ -151,12 +154,15 @@ private fun Header(
         IconButton(onClick = onPrevious, modifier = Modifier.alpha(MainLayout.ARROW_OPACITY)) {
             Icon(Icons.AutoMirrored.Filled.ArrowLeft, contentDescription = stringResource(R.string.previous_month), tint = Color.White)
         }
-        Text(
-            monthLabel,
-            style = CarbureText.monthName,
-            color = Color.White,
-            modifier = Modifier.semantics { heading() },
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                monthLabel,
+                style = CarbureText.monthName,
+                color = Color.White,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (isDemo) DemoBadge()
+        }
         IconButton(onClick = onNext, modifier = Modifier.alpha(MainLayout.ARROW_OPACITY)) {
             Icon(Icons.AutoMirrored.Filled.ArrowRight, contentDescription = stringResource(R.string.next_month), tint = Color.White)
         }
@@ -271,4 +277,18 @@ private fun TabItem(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/** Reminds that the figures on screen are sample data. */
+@Composable
+private fun DemoBadge() {
+    Text(
+        stringResource(R.string.demo_badge),
+        style = CarbureText.caption2.copy(fontWeight = FontWeight.Bold),
+        color = CarbureColors.Pink,
+        modifier = Modifier
+            .padding(top = 2.dp)
+            .background(Color.White, CircleShape)
+            .padding(horizontal = 8.dp, vertical = 1.dp),
+    )
 }

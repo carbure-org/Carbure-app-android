@@ -1,8 +1,8 @@
-package io.carbure.app
+package org.carbure.app
 
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
-import io.carbure.app.core.services.CarbureMessagingService
+import org.carbure.app.core.services.CarbureMessagingService
 
 @HiltAndroidApp
 class CarbureApplication : Application() {

@@ -1,13 +1,13 @@
-package io.carbure.app.features.budget
+package org.carbure.app.features.budget
 
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.carbure.app.core.data.CarbureRepository
-import io.carbure.app.features.budget.model.Budget
-import io.carbure.app.features.category.CategoryTree
-import io.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.category.CategoryTree
+import org.carbure.app.shared.theme.CarbureColors
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine

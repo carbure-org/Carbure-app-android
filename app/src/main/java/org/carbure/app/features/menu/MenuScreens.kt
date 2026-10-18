@@ -1,4 +1,4 @@
-package io.carbure.app.features.menu
+package org.carbure.app.features.menu
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -37,16 +37,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.carbure.app.BuildConfig
-import io.carbure.app.R
-import io.carbure.app.shared.components.GroupedDivider
-import io.carbure.app.shared.components.GroupedRow
-import io.carbure.app.shared.components.GroupedSection
-import io.carbure.app.shared.components.IconTile
-import io.carbure.app.shared.components.ScreenScaffold
-import io.carbure.app.shared.theme.CarbureColors
-import io.carbure.app.shared.theme.CarbureText
-import io.carbure.app.shared.theme.secondaryText
+import org.carbure.app.BuildConfig
+import org.carbure.app.R
+import org.carbure.app.shared.components.GroupedDivider
+import org.carbure.app.shared.components.GroupedRow
+import org.carbure.app.shared.components.GroupedSection
+import org.carbure.app.shared.components.IconTile
+import org.carbure.app.shared.components.ScreenScaffold
+import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.secondaryText
 
 enum class MenuDestination(@StringRes val title: Int, val icon: ImageVector, val color: Color) {
     Trend(R.string.trend, Icons.AutoMirrored.Filled.ShowChart, CarbureColors.Orange),
@@ -72,7 +72,7 @@ fun MenuScreen(onClose: () -> Unit, onNavigate: (MenuDestination) -> Unit) {
                     AppIcon(60.dp, 14.dp)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(R.string.app_name), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.personal_finance), style = CarbureText.label, color = secondaryText)
+                        Text(stringResource(R.string.slogan), style = CarbureText.label, color = secondaryText)
                         Text(versionLabel, style = CarbureText.caption2, color = secondaryText.copy(alpha = 0.7f))
                     }
                 }
@@ -104,7 +104,7 @@ fun AboutScreen(onBack: () -> Unit) {
                     AppIcon(100.dp, 22.dp)
                     Text(stringResource(R.string.app_name), fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     Text(versionLabel, style = CarbureText.label, color = secondaryText)
-                    Text(stringResource(R.string.about_description), color = secondaryText, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.slogan), color = secondaryText, textAlign = TextAlign.Center)
                 }
             }
             GroupedSection {

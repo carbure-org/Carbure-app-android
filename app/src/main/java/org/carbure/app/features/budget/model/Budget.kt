@@ -1,4 +1,4 @@
-package io.carbure.app.features.budget.model
+package org.carbure.app.features.budget.model
 
 import kotlinx.serialization.Serializable
 

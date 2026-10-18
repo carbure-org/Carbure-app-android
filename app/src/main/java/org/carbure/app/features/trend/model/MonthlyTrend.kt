@@ -1,13 +1,10 @@
-package io.carbure.app.features.trend.model
+package org.carbure.app.features.trend.model
 
-import io.carbure.app.features.insight.model.Insight
-import io.carbure.app.features.insight.model.amountOfAggregate
+import kotlinx.serialization.Serializable
 import java.time.YearMonth
+import java.time.format.DateTimeParseException
 
-/**
- * Aggregated figures for a single month, built from the `budget/insights` aggregate rows:
- * the API is month-scoped, so one value of this type corresponds to exactly one request.
- */
+/** Aggregated figures for a single month, used by the trend screen and the insights chart. */
 data class MonthlyTrend(
     val month: YearMonth,
     val credit: Double,
@@ -26,11 +23,25 @@ data class MonthlyTrend(
     val isEmpty: Boolean get() = credit == 0.0 && plannedBudget == 0.0 && debit == 0.0
 
     companion object {
-        fun fromInsights(month: YearMonth, insights: List<Insight>) = MonthlyTrend(
-            month = month,
-            credit = insights.amountOfAggregate(Insight.AggregateName.CREDIT),
-            plannedBudget = insights.amountOfAggregate(Insight.AggregateName.PLANNED_BUDGET),
-            debit = insights.amountOfAggregate(Insight.AggregateName.DEBIT),
-        )
+        /** A month's figures from a row of `GET budget/trends`; null when its month is unreadable. */
+        fun fromRow(row: TrendRow): MonthlyTrend? {
+            val month = try {
+                YearMonth.parse(row.month)
+            } catch (_: DateTimeParseException) {
+                return null
+            }
+            return MonthlyTrend(month, credit = row.credit, plannedBudget = row.planned, debit = row.debit)
+        }
     }
 }
+
+/** A row of `GET budget/trends`: the totals of one month (`YYYY-MM`), spending as a positive [debit]. */
+@Serializable
+data class TrendRow(
+    val month: String,
+    val debit: Double = 0.0,
+    val credit: Double = 0.0,
+    val offBudget: Double = 0.0,
+    val planned: Double = 0.0,
+    val savings: Double = 0.0,
+)

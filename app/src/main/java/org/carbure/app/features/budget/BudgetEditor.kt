@@ -1,4 +1,4 @@
-package io.carbure.app.features.budget
+package org.carbure.app.features.budget
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,12 +32,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.carbure.app.R
-import io.carbure.app.features.budget.model.Budget
-import io.carbure.app.shared.AmountFormatter
-import io.carbure.app.shared.theme.CarbureColors
-import io.carbure.app.shared.theme.CarbureText
-import io.carbure.app.shared.theme.secondaryText
+import org.carbure.app.R
+import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.shared.AmountFormatter
+import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.secondaryText
 import kotlin.math.roundToInt
 
 /** Parses the editor field: a strictly positive whole number of euros, else null. */

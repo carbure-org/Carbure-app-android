@@ -1,4 +1,4 @@
-package io.carbure.app.features.splash
+package org.carbure.app.features.splash
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -37,10 +37,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.carbure.app.BuildConfig
-import io.carbure.app.R
-import io.carbure.app.shared.theme.CarbureColors
-import io.carbure.app.shared.theme.CarbureText
+import org.carbure.app.BuildConfig
+import org.carbure.app.R
+import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.CarbureText
 
 private object SplashLayout {
     val iconSize = 120.dp

@@ -1,21 +1,27 @@
-package io.carbure.app.features.login
+package org.carbure.app.features.login
 
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.carbure.app.R
-import io.carbure.app.core.data.AppPreferences
-import io.carbure.app.core.data.ServerConfiguration
-import io.carbure.app.core.network.AuthService
-import io.carbure.app.core.services.BiometricAuthService
-import io.carbure.app.core.services.BiometricException
-import io.carbure.app.core.services.CredentialStore
-import io.carbure.app.shared.UiText
+import org.carbure.app.R
+import org.carbure.app.core.data.AppPreferences
+import org.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.core.data.ServerLinks
+import org.carbure.app.core.network.AuthService
+import org.carbure.app.core.network.LoginResult
+import org.carbure.app.core.network.MfaChallenge
+import org.carbure.app.core.network.VerifiedLogin
+import org.carbure.app.core.services.BiometricAuthService
+import org.carbure.app.core.services.BiometricException
+import org.carbure.app.core.services.CredentialStore
+import org.carbure.app.shared.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -27,10 +33,29 @@ data class LoginUiState(
     val isLoading: Boolean = false,
     val errorMessage: UiText? = null,
     val canUseBiometricLogin: Boolean = false,
+    /** Second step of a two-factor login, while the code is asked. */
+    val mfaChallenge: MfaChallenge? = null,
+    val mfaCode: String = "",
+    /** Recovery codes given once when the authenticator was registered at login. */
+    val recoveryCodes: List<String> = emptyList(),
+    /** A server link waits for confirmation: no automatic biometric login meanwhile. */
+    val hasPendingServerLink: Boolean = false,
 ) {
     val isFormValid: Boolean
         get() = username.isNotBlank() && password.isNotEmpty() && ServerConfiguration.isValidUrl(serverUrl)
+
+    val isServerUrlValid: Boolean get() = ServerConfiguration.isValidUrl(serverUrl)
+
+    val isMfaCodeValid: Boolean get() = mfaCode.trim().length >= MIN_MFA_CODE_LENGTH
+
+    private companion object {
+        /** The 6 digits of an authenticator app; a recovery code is longer. */
+        const val MIN_MFA_CODE_LENGTH = 6
+    }
 }
+
+/** Credentials of a login waiting for its second factor, saved once it succeeds. */
+private data class PendingLogin(val username: String, val password: String, val remember: Boolean)
 
 /**
  * Login form state and authentication: password login, and biometric login replaying the
@@ -42,6 +67,7 @@ class LoginViewModel @Inject constructor(
     private val preferences: AppPreferences,
     private val credentialStore: CredentialStore,
     private val biometricService: BiometricAuthService,
+    serverLinks: ServerLinks,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -52,8 +78,29 @@ class LoginViewModel @Inject constructor(
     )
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
+    private var pendingLogin: PendingLogin? = null
+    private var verifiedLogin: VerifiedLogin? = null
+
     init {
         refreshBiometricAvailability()
+        viewModelScope.launch {
+            // The settings may move the app to another server while this form lives
+            preferences.serverUrl.drop(1).collect { url ->
+                _uiState.update { it.copy(serverUrl = url) }
+                refreshBiometricAvailability()
+            }
+        }
+        viewModelScope.launch {
+            serverLinks.pending.collect { link -> _uiState.update { it.copy(hasPendingServerLink = link != null) } }
+        }
+        viewModelScope.launch {
+            serverLinks.applied.filterNotNull().collect { link ->
+                _uiState.update {
+                    it.copy(serverUrl = link.serverUrl, username = link.username ?: it.username, password = "")
+                }
+                refreshBiometricAvailability()
+            }
+        }
     }
 
     fun onUsernameChange(value: String) = _uiState.update { it.copy(username = value) }
@@ -63,6 +110,26 @@ class LoginViewModel @Inject constructor(
     fun onServerUrlChange(value: String) = _uiState.update { it.copy(serverUrl = value) }
 
     fun clearError() = _uiState.update { it.copy(errorMessage = null) }
+
+    /**
+     * Explores the app on the public demo server, whose sample data is shared by every
+     * visitor. The configured server and the saved credentials are untouched.
+     */
+    fun startDemo() {
+        if (_uiState.value.isLoading) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, password = "") }
+            val message = try {
+                authService.startDemo()
+                null
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                UiText.Resource(R.string.error_demo_unavailable)
+            }
+            _uiState.update { it.copy(isLoading = false, errorMessage = message) }
+        }
+    }
 
     fun login() {
         val state = _uiState.value
@@ -76,12 +143,7 @@ class LoginViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
-                authService.login(username, state.password)
-                preferences.savedUsername = username
-                if (preferences.biometricEnabled.value) {
-                    credentialStore.saveCredentials(username, state.password)
-                }
-                _uiState.update { it.copy(password = "", isLoading = false) }
+                handle(authService.login(username, state.password), PendingLogin(username, state.password, remember = true))
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Exception) {
@@ -99,16 +161,35 @@ class LoginViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
-                biometricService.authenticate(activity, promptTitle, promptCancel)
-                val credentials = credentialStore.getCredentials()
+                val locked = credentialStore.lockedCredentials()
+                if (locked == null) {
+                    refreshBiometricAvailability()
+                    _uiState.update {
+                        it.copy(isLoading = false, errorMessage = UiText.Resource(R.string.error_no_saved_credentials))
+                    }
+                    return@launch
+                }
+                // The password is only sent to the server it was typed for, whatever the form shows
+                if (ServerConfiguration.normalize(_uiState.value.serverUrl.trim()) != locked.server) {
+                    _uiState.update {
+                        it.copy(isLoading = false, errorMessage = UiText.Resource(R.string.error_credentials_other_server))
+                    }
+                    return@launch
+                }
+                val cipher = biometricService.authenticate(activity, promptTitle, promptCancel, locked.cipher)
+                val credentials = credentialStore.unlock(locked, cipher)
                 if (credentials == null) {
                     _uiState.update {
                         it.copy(isLoading = false, errorMessage = UiText.Resource(R.string.error_no_saved_credentials))
                     }
                     return@launch
                 }
-                authService.login(credentials.username, credentials.password)
-                _uiState.update { it.copy(username = credentials.username, isLoading = false) }
+                preferences.setServerUrl(credentials.server)
+                _uiState.update { it.copy(username = credentials.username) }
+                handle(
+                    authService.login(credentials.username, credentials.password),
+                    PendingLogin(credentials.username, credentials.password, remember = false),
+                )
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: BiometricException) {
@@ -119,6 +200,43 @@ class LoginViewModel @Inject constructor(
         }
     }
 
+    fun onMfaCodeChange(value: String) = _uiState.update { it.copy(mfaCode = value, errorMessage = null) }
+
+    /** Sends the code of the second factor of the login in progress. */
+    fun submitMfaCode() {
+        val state = _uiState.value
+        val challenge = state.mfaChallenge ?: return
+        if (!state.isMfaCodeValid || state.isLoading) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            try {
+                val verified = authService.verifyMfa(challenge, state.mfaCode)
+                verifiedLogin = verified
+                _uiState.update { it.copy(mfaChallenge = null, mfaCode = "", isLoading = false) }
+                // The session opens once the user has kept his recovery codes
+                if (verified.recoveryCodes.isEmpty()) completeLogin()
+                else _uiState.update { it.copy(recoveryCodes = verified.recoveryCodes) }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                handleMfaError(error)
+            }
+        }
+    }
+
+    /** Gives up the second factor and goes back to the login form. */
+    fun cancelMfa() {
+        pendingLogin = null
+        _uiState.update { it.copy(mfaChallenge = null, mfaCode = "", isLoading = false) }
+    }
+
+    /** The user has kept his recovery codes: open the session. */
+    fun acknowledgeRecoveryCodes() {
+        _uiState.update { it.copy(recoveryCodes = emptyList()) }
+        completeLogin()
+    }
+
     /** Re-evaluated on resume: the user may have enrolled a fingerprint in the meantime. */
     fun refreshBiometricAvailability() {
         _uiState.update {
@@ -127,6 +245,48 @@ class LoginViewModel @Inject constructor(
                     biometricService.isBiometricAvailable &&
                     credentialStore.hasStoredCredentials
             )
+        }
+    }
+
+    private fun handle(result: LoginResult, login: PendingLogin) {
+        pendingLogin = login
+        when (result) {
+            LoginResult.Session -> completeLogin()
+            is LoginResult.Challenge -> _uiState.update {
+                it.copy(mfaChallenge = result.challenge, mfaCode = "", isLoading = false)
+            }
+        }
+    }
+
+    /** Saves what the login needs to remember; the open session shows the app. */
+    private fun completeLogin() {
+        val login = pendingLogin
+        if (login != null && login.remember) {
+            preferences.savedUsername = login.username
+            if (preferences.biometricEnabled.value) {
+                credentialStore.saveCredentials(login.username, login.password, preferences.serverUrl.value.let(ServerConfiguration::normalize))
+            }
+        }
+        pendingLogin = null
+        verifiedLogin?.let(authService::open)
+        verifiedLogin = null
+        _uiState.update { it.copy(password = "", isLoading = false) }
+    }
+
+    private fun handleMfaError(error: Exception) {
+        when (httpCode(error)) {
+            HTTP_UNAUTHORIZED -> _uiState.update {
+                it.copy(isLoading = false, mfaCode = "", errorMessage = UiText.Resource(R.string.error_mfa_invalid_code))
+            }
+            HTTP_FORBIDDEN -> {
+                cancelMfa()
+                _uiState.update { it.copy(errorMessage = UiText.Resource(R.string.error_mfa_expired)) }
+            }
+            HTTP_LOCKED -> {
+                cancelMfa()
+                _uiState.update { it.copy(errorMessage = loginErrorMessage(error)) }
+            }
+            else -> _uiState.update { it.copy(isLoading = false, errorMessage = loginErrorMessage(error)) }
         }
     }
 

@@ -1,4 +1,4 @@
-package io.carbure.app.features.transaction
+package org.carbure.app.features.transaction
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
@@ -8,7 +8,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import io.carbure.app.features.category.CategoryPickerScreen
+import org.carbure.app.features.category.CategoryPickerScreen
 import kotlinx.serialization.Serializable
 
 @Serializable

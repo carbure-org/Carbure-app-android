@@ -1,13 +1,26 @@
-package io.carbure.app
+package org.carbure.app
 
-import io.carbure.app.core.data.CarbureRepository
-import io.carbure.app.core.data.ServerConfiguration
-import io.carbure.app.features.budget.model.Budget
-import io.carbure.app.features.budget.parseBudgetAmount
-import io.carbure.app.features.insight.CreditChart
-import io.carbure.app.features.insight.model.Insight
-import io.carbure.app.features.insight.model.amountOfAggregate
-import io.carbure.app.features.trend.model.MonthlyTrend
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.network.LoginResponse
+import org.carbure.app.core.network.MfaChallenge
+import org.carbure.app.core.network.PushDeviceResult
+import org.carbure.app.core.network.ServerHealth
+import org.carbure.app.core.network.compareVersions
+import org.carbure.app.core.network.requiresUpdate
+import org.carbure.app.features.transaction.model.Transaction
+import org.carbure.app.features.trend.model.TrendRow
+import kotlinx.serialization.json.Json
+import org.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.core.data.ServerLink
+import org.carbure.app.core.theme.AppTheme
+import org.carbure.app.core.theme.UserProfile
+import org.carbure.app.shared.theme.lightenedForDarkMode
+import androidx.compose.ui.graphics.Color
+import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.budget.parseBudgetAmount
+import org.carbure.app.features.insight.CreditChart
+import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.features.trend.model.MonthlyTrend
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -51,17 +64,11 @@ class BudgetTest {
 
 class InsightTest {
 
-    private val insights = listOf(
-        Insight(1, Insight.AggregateName.CREDIT, 5_000.0),
-        Insight(2, Insight.AggregateName.PLANNED_BUDGET, -3_000.0),
-        Insight(3, Insight.AggregateName.DEBIT, -2_000.0),
-    )
-
     @Test
-    fun `aggregates are read as absolute amounts`() {
-        assertEquals(5_000.0, insights.amountOfAggregate(Insight.AggregateName.CREDIT), 0.0)
-        assertEquals(3_000.0, insights.amountOfAggregate(Insight.AggregateName.PLANNED_BUDGET), 0.0)
-        assertEquals(0.0, insights.amountOfAggregate("MISSING"), 0.0)
+    fun `insight amounts are read as absolute values`() {
+        val insight = Insight(1, "Dépenses", -2_000.0, "red", "trending_down")
+        assertEquals(2_000.0, insight.absoluteAmount, 0.0)
+        assertTrue(insight.isNegative)
     }
 
     @Test
@@ -112,18 +119,18 @@ class MonthlyTrendTest {
     }
 
     @Test
-    fun `built from the insight aggregates`() {
-        val trend = MonthlyTrend.fromInsights(
-            month,
-            listOf(Insight(1, "CREDIT", 10.0), Insight(2, "BUDGET-PLANIFIE", -8.0), Insight(3, "DEBIT", -6.0)),
-        )
+    fun `built from a trend row`() {
+        val trend = MonthlyTrend.fromRow(TrendRow("2026-03", debit = 6.0, credit = 10.0, planned = 8.0))
         assertEquals(MonthlyTrend(month, 10.0, 8.0, 6.0), trend)
+        assertNull(MonthlyTrend.fromRow(TrendRow("March")))
     }
 
     @Test
-    fun `month starts end at the given month, oldest first`() {
-        val months = CarbureRepository.monthStarts(3, YearMonth.of(2026, 1))
-        assertEquals(listOf(YearMonth.of(2025, 11), YearMonth.of(2025, 12), YearMonth.of(2026, 1)), months)
+    fun `months before now are negative in the future`() {
+        val now = YearMonth.of(2026, 1)
+        assertEquals(2, CarbureRepository.monthsBeforeNow(YearMonth.of(2025, 11), now))
+        assertEquals(0, CarbureRepository.monthsBeforeNow(now, now))
+        assertEquals(-1, CarbureRepository.monthsBeforeNow(YearMonth.of(2026, 2), now))
     }
 }
 
@@ -141,11 +148,135 @@ class ServerConfigurationTest {
         assertFalse(ServerConfiguration.isValidUrl("ftp://example.com"))
         assertFalse(ServerConfiguration.isValidUrl("example.com"))
         assertFalse(ServerConfiguration.isValidUrl("http://"))
+        assertFalse(ServerConfiguration.isValidUrl("https://carbure.org@evil.example.com/api/"))
+        assertFalse(ServerConfiguration.isValidUrl("http://user:secret@192.168.2.2/api/"))
     }
 
     @Test
     fun `normalize adds the trailing slash once`() {
         assertEquals("http://a/api/", ServerConfiguration.normalize("http://a/api"))
         assertEquals("http://a/api/", ServerConfiguration.normalize("http://a/api/"))
+    }
+}
+
+class ApiResponseTest {
+
+    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; isLenient = true; explicitNulls = false }
+
+    @Test
+    fun `a login answers with the session`() {
+        val response = json.decodeFromString<LoginResponse>("""{"exp":1,"sub":"bob","iat":0,"token":"abc"}""")
+        assertEquals("abc", response.token)
+        assertNull(MfaChallenge.from(response))
+    }
+
+    @Test
+    fun `a login answers with a two-factor registration`() {
+        val response = json.decodeFromString<LoginResponse>(
+            """{"mfa":"enroll","mfa_token":"t","exp":300,"secret":"JBSW","otpauth":"otpauth://totp/x"}""",
+        )
+        assertNull(response.token)
+        assertEquals(MfaChallenge(MfaChallenge.Kind.Enroll, "t", "JBSW", "otpauth://totp/x"), MfaChallenge.from(response))
+    }
+
+    @Test
+    fun `a registration link that does not open an authenticator is ignored`() {
+        val response = json.decodeFromString<LoginResponse>(
+            """{"mfa":"enroll","mfa_token":"t","exp":300,"secret":"JBSW","otpauth":"https://evil.example.com/"}""",
+        )
+        assertEquals(MfaChallenge(MfaChallenge.Kind.Enroll, "t", "JBSW", null), MfaChallenge.from(response))
+    }
+
+    @Test
+    fun `the second factor gives the recovery codes`() {
+        val response = json.decodeFromString<LoginResponse>("""{"token":"abc","recovery_codes":["a-b","c-d"]}""")
+        assertEquals(listOf("a-b", "c-d"), response.recoveryCodes)
+    }
+
+    @Test
+    fun `versions are compared numerically`() {
+        assertTrue(compareVersions("1.10", "1.9") > 0)
+        assertEquals(0, compareVersions("1.0", "1"))
+        assertTrue(ServerHealth(minMobileVersion = "2.0").requiresUpdate("1.1"))
+        assertFalse(ServerHealth(minMobileVersion = "1.0").requiresUpdate("1.1"))
+        assertFalse(ServerHealth().requiresUpdate("1.1"))
+    }
+
+    @Test
+    fun `trend rows decode numbers`() {
+        val rows = json.decodeFromString<List<TrendRow>>(
+            """[{"month":"2026-09","debit":1200.5,"credit":3150,"offBudget":0,"planned":2530,"savings":0}]""",
+        )
+        assertEquals(TrendRow("2026-09", 1200.5, 3150.0, 0.0, 2530.0, 0.0), rows.single())
+    }
+
+    @Test
+    fun `transactions accept a null card and extra fields`() {
+        val transaction = json.decodeFromString<Transaction>(
+            """{"id":1,"date":"2026-09-01","rdate":"2026-09-01","label":"X","amount":-3,"card":null,"uuid":"u","imported":"2026-09-02"}""",
+        )
+        assertEquals("", transaction.card)
+        assertEquals(-3.0, transaction.amount, 0.0)
+    }
+
+    @Test
+    fun `push results are read by device, and an empty list means no device`() {
+        val results = PushDeviceResult.parse(
+            json.parseToJsonElement("""{"tok":{"success":false,"http_code":404,"status":"UNREGISTERED","response":null,"error":null}}"""),
+        )
+        assertEquals(listOf(PushDeviceResult(success = false, status = "UNREGISTERED")), results)
+        assertTrue(PushDeviceResult.parse(json.parseToJsonElement("[]")).isEmpty())
+    }
+}
+
+class ServerLinkTest {
+
+    @Test
+    fun `a link gives the server and the user`() {
+        assertEquals(
+            ServerLink("https://carbure.example.com/api/", "bob"),
+            ServerLink.parse("https://carbure.org/app/?server=https%3A%2F%2Fcarbure.example.com%2Fapi&user=bob"),
+        )
+        assertEquals(
+            ServerLink("http://192.168.1.10:3002/api/"),
+            ServerLink.parse("https://www.carbure.org/app?server=http://192.168.1.10:3002/api/"),
+        )
+    }
+
+    @Test
+    fun `other sites, paths and servers are refused`() {
+        assertNull(ServerLink.parse("https://evil.org/app/?server=https://a.example.com/"))
+        assertNull(ServerLink.parse("http://carbure.org/app/?server=https://a.example.com/"))
+        assertNull(ServerLink.parse("https://carbure.org/docs/?server=https://a.example.com/"))
+        assertNull(ServerLink.parse("https://carbure.org/app/"))
+        assertNull(ServerLink.parse("https://carbure.org/app/?server=javascript:alert(1)"))
+        assertNull(ServerLink.parse(null))
+    }
+}
+
+class AppThemeTest {
+
+    @Test
+    fun `the system theme follows the device, the others force it`() {
+        assertTrue(AppTheme.System.isDark(systemDark = true))
+        assertFalse(AppTheme.System.isDark(systemDark = false))
+        assertTrue(AppTheme.Dark.isDark(systemDark = false))
+        assertFalse(AppTheme.Light.isDark(systemDark = true))
+    }
+
+    @Test
+    fun `themes are read from the profile, unknown ones ignored`() {
+        val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; isLenient = true }
+        val profile = json.decodeFromString<UserProfile>("""{"id":3,"username":"bob","theme":"dark","language":"fr"}""")
+        assertEquals(AppTheme.Dark, AppTheme.fromApi(profile.theme))
+        assertNull(AppTheme.fromApi("sepia"))
+        assertNull(AppTheme.fromApi(json.decodeFromString<UserProfile>("""{"id":3}""").theme))
+    }
+
+    @Test
+    fun `dark colours are lightened, light ones kept`() {
+        val blue = Color(0xFF0000FF).lightenedForDarkMode()
+        assertTrue(blue.red > 0.3f && blue.blue == 1f)
+        assertEquals(Color(0xFFFFFF00), Color(0xFFFFFF00).lightenedForDarkMode())
     }
 }

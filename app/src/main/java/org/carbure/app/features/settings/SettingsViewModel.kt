@@ -1,14 +1,19 @@
-package io.carbure.app.features.settings
+package org.carbure.app.features.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.carbure.app.core.data.AppPreferences
-import io.carbure.app.core.data.CarbureRepository
-import io.carbure.app.core.data.ServerConfiguration
-import io.carbure.app.core.services.BiometricAuthService
-import io.carbure.app.core.services.CredentialStore
-import io.carbure.app.core.services.DeviceService
+import org.carbure.app.R
+import org.carbure.app.core.data.AppPreferences
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.core.data.ServerSwitcher
+import org.carbure.app.core.network.PushDeviceResult
+import org.carbure.app.core.network.SessionManager
+import org.carbure.app.core.services.BiometricAuthService
+import org.carbure.app.core.services.CredentialStore
+import org.carbure.app.core.services.DeviceService
+import org.carbure.app.shared.UiText
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,7 +25,26 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class PushTestResult { Success, Failure }
+sealed interface PushTestResult {
+    data object Success : PushTestResult
+    data class Failure(val message: UiText) : PushTestResult
+
+    companion object {
+        /** Outcome of the test notification from the result of each device. */
+        fun of(results: List<PushDeviceResult>?): PushTestResult = when {
+            results == null -> Failure(UiText.Resource(R.string.push_failed))
+            results.isEmpty() -> Failure(UiText.Resource(R.string.push_no_device))
+            results.any { it.success } -> Success
+            else -> {
+                val reason = results.firstNotNullOfOrNull { it.error ?: it.status }
+                Failure(
+                    reason?.let { UiText.Resource(R.string.push_refused, listOf(it)) }
+                        ?: UiText.Resource(R.string.push_failed)
+                )
+            }
+        }
+    }
+}
 
 data class SettingsUiState(
     val serverUrl: String = ServerConfiguration.DEFAULT_BASE_URL,
@@ -30,6 +54,8 @@ data class SettingsUiState(
     val hasDeviceToken: Boolean = false,
     val isSendingPush: Boolean = false,
     val pushTestResult: PushTestResult? = null,
+    /** Server waiting for the user to confirm the change. */
+    val pendingServerUrl: String? = null,
 ) {
     val isEditedUrlValid: Boolean get() = ServerConfiguration.isValidUrl(editedUrl)
     val hasChanges: Boolean get() = editedUrl != serverUrl
@@ -43,13 +69,16 @@ class SettingsViewModel @Inject constructor(
     private val preferences: AppPreferences,
     private val biometricService: BiometricAuthService,
     private val credentialStore: CredentialStore,
+    private val serverSwitcher: ServerSwitcher,
     private val repository: CarbureRepository,
+    private val session: SessionManager,
     deviceService: DeviceService,
 ) : ViewModel() {
 
     private val editedUrl = MutableStateFlow(preferences.serverUrl.value)
     private val pushState = MutableStateFlow<Pair<Boolean, PushTestResult?>>(false to null)
     private val biometricAvailable = MutableStateFlow(biometricService.isBiometricAvailable)
+    private val pendingServerUrl = MutableStateFlow<String?>(null)
 
     private val _saved = Channel<Unit>(Channel.CONFLATED)
     /** Fires each time a setting is saved, to show the confirmation toast. */
@@ -60,9 +89,10 @@ class SettingsViewModel @Inject constructor(
         editedUrl,
         combine(biometricAvailable, preferences.biometricEnabled, ::Pair),
         deviceService.deviceToken,
-        pushState,
-    ) { server, edited, (available, enabled), token, (sending, result) ->
-        SettingsUiState(server, edited, available, enabled, token != null, sending, result)
+        combine(pushState, pendingServerUrl, ::Pair),
+    ) { server, edited, (available, enabled), token, (push, pending) ->
+        val (sending, result) = push
+        SettingsUiState(server, edited, available, enabled, token != null, sending, result, pending)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -85,16 +115,33 @@ class SettingsViewModel @Inject constructor(
 
     fun save() {
         if (!uiState.value.canSave) return
-        preferences.setServerUrl(editedUrl.value.trim())
+        requestServer(editedUrl.value.trim())
+    }
+
+    fun resetToDefault() = requestServer(ServerConfiguration.DEFAULT_BASE_URL)
+
+    /** Uses the server the user confirmed: the session ends and the saved password is forgotten. */
+    fun confirmServerChange() {
+        val url = pendingServerUrl.value ?: return
+        pendingServerUrl.value = null
+        applyServer(url)
+    }
+
+    fun dismissServerChange() {
+        pendingServerUrl.value = null
+        editedUrl.value = preferences.serverUrl.value
+    }
+
+    /** Asks before using another server: the session and the saved password belong to this one. */
+    private fun requestServer(url: String) {
+        if (serverSwitcher.isOtherServer(url)) pendingServerUrl.value = url else applyServer(url)
+    }
+
+    private fun applyServer(url: String) {
+        serverSwitcher.switchTo(url)
         editedUrl.value = preferences.serverUrl.value
         // The previous result was about the previous server.
         pushState.value = false to null
-        _saved.trySend(Unit)
-    }
-
-    fun resetToDefault() {
-        preferences.setServerUrl(ServerConfiguration.DEFAULT_BASE_URL)
-        editedUrl.value = ServerConfiguration.DEFAULT_BASE_URL
         _saved.trySend(Unit)
     }
 
@@ -108,8 +155,8 @@ class SettingsViewModel @Inject constructor(
         if (pushState.value.first) return
         pushState.value = true to null
         viewModelScope.launch {
-            val sent = repository.sendTestPush()
-            pushState.update { false to if (sent) PushTestResult.Success else PushTestResult.Failure }
+            val result = PushTestResult.of(repository.sendTestPush())
+            pushState.update { false to result }
             repository.clearError()
         }
     }

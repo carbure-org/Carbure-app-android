@@ -1,4 +1,4 @@
-package io.carbure.app.shared
+package org.carbure.app.shared
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable

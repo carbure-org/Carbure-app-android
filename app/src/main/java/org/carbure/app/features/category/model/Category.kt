@@ -1,4 +1,4 @@
-package io.carbure.app.features.category.model
+package org.carbure.app.features.category.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

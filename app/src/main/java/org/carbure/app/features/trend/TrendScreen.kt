@@ -1,4 +1,4 @@
-package io.carbure.app.features.trend
+package org.carbure.app.features.trend
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,17 +45,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.carbure.app.R
-import io.carbure.app.features.trend.model.MonthlyTrend
-import io.carbure.app.shared.AmountFormatter
-import io.carbure.app.shared.components.EmptyState
-import io.carbure.app.shared.components.FailureState
-import io.carbure.app.shared.components.ScreenScaffold
-import io.carbure.app.shared.components.glassPanel
-import io.carbure.app.shared.monthName
-import io.carbure.app.shared.theme.CarbureColors
-import io.carbure.app.shared.theme.CarbureText
-import io.carbure.app.shared.theme.secondaryText
+import org.carbure.app.R
+import org.carbure.app.features.trend.model.MonthlyTrend
+import org.carbure.app.shared.AmountFormatter
+import org.carbure.app.shared.components.EmptyState
+import org.carbure.app.shared.components.FailureState
+import org.carbure.app.shared.components.ScreenScaffold
+import org.carbure.app.shared.components.glassPanel
+import org.carbure.app.shared.monthName
+import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.secondaryText
 import kotlin.math.abs
 
 private object TrendLayout {

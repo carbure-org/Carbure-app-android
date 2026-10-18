@@ -1,4 +1,4 @@
-package io.carbure.app.core.data
+package org.carbure.app.core.data
 
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -9,10 +9,18 @@ object ServerConfiguration {
     /** Server URL used when the user has not configured one. */
     const val DEFAULT_BASE_URL = "http://192.168.2.2:3002/api/"
 
+    /** Public demo server, opened by "Try the demo" with its shared account. */
+    const val DEMO_BASE_URL = "https://demo.carbure.org/api/"
+    const val DEMO_USERNAME = "demo"
+    const val DEMO_PASSWORD = "carbure"
+
     /** The URL with a trailing slash, so endpoints can simply be resolved against it. */
     fun normalize(url: String): String = if (url.endsWith("/")) url else "$url/"
 
-    /** Whether [url] is an absolute http(s) URL with a host. */
+    /**
+     * Whether [url] is an absolute http(s) URL with a host, and without credentials, which
+     * would hide the real host (`https://carbure.org@evil.com`).
+     */
     fun isValidUrl(url: String): Boolean {
         val trimmed = url.trim()
         if (!trimmed.startsWith("http://", ignoreCase = true) &&
@@ -20,7 +28,8 @@ object ServerConfiguration {
         ) {
             return false
         }
-        return trimmed.toHttpUrlOrNull()?.host?.isNotEmpty() == true
+        val parsed = trimmed.toHttpUrlOrNull() ?: return false
+        return parsed.host.isNotEmpty() && parsed.username.isEmpty() && parsed.password.isEmpty()
     }
 
     fun httpUrl(url: String): HttpUrl? = normalize(url.trim()).toHttpUrlOrNull()

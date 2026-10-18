@@ -1,12 +1,12 @@
-package io.carbure.app.features.banksync
+package org.carbure.app.features.banksync
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.carbure.app.R
-import io.carbure.app.core.network.CarbureApi
-import io.carbure.app.core.network.SessionManager
-import io.carbure.app.shared.UiText
+import org.carbure.app.R
+import org.carbure.app.core.network.CarbureApi
+import org.carbure.app.core.network.SessionManager
+import org.carbure.app.shared.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -45,14 +45,27 @@ data class LogLine(
     }
 }
 
-/** Turns one line of the `bank/sync` stream into a log entry, whether it is JSON or plain text. */
+/**
+ * Turns one line of the `bank/sync` event stream (`data: …` messages, `: heartbeat`
+ * comments) into a log entry, whether its message is JSON or plain text.
+ */
 object BankSyncLogParser {
 
     private val json = Json { isLenient = true }
 
-    /** Returns the message and its level, or null for a blank line. */
+    private const val DATA_PREFIX = "data:"
+    private const val COMMENT_PREFIX = ":"
+
+    /** Steps that need the user's attention without failing the synchronization. */
+    private val warningPrefixes = listOf(
+        "coming failed", "bank message", "waiting for a validation", "synchronization already in progress",
+    )
+
+    /** Returns the message and its level, or null for a blank line or a comment. */
     fun parse(line: String): Pair<String, LogLine.Type>? {
-        val trimmed = line.trim()
+        var trimmed = line.trim()
+        if (trimmed.isEmpty() || trimmed.startsWith(COMMENT_PREFIX)) return null
+        if (trimmed.startsWith(DATA_PREFIX)) trimmed = trimmed.removePrefix(DATA_PREFIX).trim()
         if (trimmed.isEmpty()) return null
         val obj = runCatching { json.parseToJsonElement(trimmed).jsonObject }.getOrNull()
         return if (obj != null) parseJson(obj) else trimmed to detectType(trimmed)
@@ -76,9 +89,10 @@ object BankSyncLogParser {
     fun detectType(message: String): LogLine.Type {
         val lower = message.lowercase()
         return when {
+            warningPrefixes.any(lower::startsWith) -> LogLine.Type.Warning
             listOf("error", "failed", "erreur").any(lower::contains) -> LogLine.Type.Error
             listOf("warning", "attention").any(lower::contains) -> LogLine.Type.Warning
-            listOf("success", "completed", "done", "ok").any(lower::contains) -> LogLine.Type.Success
+            listOf("success", "complete", "done", "ok").any(lower::contains) -> LogLine.Type.Success
             else -> LogLine.Type.Info
         }
     }
@@ -142,6 +156,7 @@ class BankSyncViewModel @Inject constructor(
 
         val request = Request.Builder()
             .url(CarbureApi.PLACEHOLDER_BASE_URL + CarbureApi.BANK_SYNC_PATH)
+            .header("Accept", "text/event-stream")
             .get()
             .build()
         val call = streamingClient.newCall(request)

@@ -1,24 +1,28 @@
-package io.carbure.app.features.insight
+package org.carbure.app.features.insight
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.carbure.app.core.data.CarbureRepository
-import io.carbure.app.features.insight.model.Insight
-import io.carbure.app.features.insight.model.amountOfAggregate
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.features.trend.model.MonthlyTrend
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
-data class InsightUiState(val insights: List<Insight> = emptyList()) {
-    val totalCredit: Double get() = insights.amountOfAggregate(Insight.AggregateName.CREDIT)
-    val totalPlannedBudget: Double get() = insights.amountOfAggregate(Insight.AggregateName.PLANNED_BUDGET)
-    val totalDebit: Double get() = insights.amountOfAggregate(Insight.AggregateName.DEBIT)
+data class InsightUiState(
+    val insights: List<Insight> = emptyList(),
+    /** Totals of the month (`budget/trends`), which the chart shows. */
+    val monthSummary: MonthlyTrend? = null,
+) {
+    val totalCredit: Double get() = monthSummary?.credit ?: 0.0
+    val totalPlannedBudget: Double get() = monthSummary?.plannedBudget ?: 0.0
+    val totalDebit: Double get() = monthSummary?.debit ?: 0.0
     val hasInsights: Boolean get() = insights.isNotEmpty()
 
     /** Square chart of the month's income, coloured by what was planned and spent. */
@@ -71,9 +75,12 @@ class InsightViewModel @Inject constructor(
     repository: CarbureRepository,
 ) : ViewModel() {
 
-    val uiState: StateFlow<InsightUiState> = repository.insights
-        .map(::InsightUiState)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), InsightUiState(repository.insights.value))
+    val uiState: StateFlow<InsightUiState> = combine(repository.insights, repository.monthSummary, ::InsightUiState)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            InsightUiState(repository.insights.value, repository.monthSummary.value),
+        )
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

@@ -1,4 +1,4 @@
-package io.carbure.app.features.budget
+package org.carbure.app.features.budget
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,16 +23,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.carbure.app.R
-import io.carbure.app.features.budget.model.Budget
-import io.carbure.app.features.category.CategoryTree
-import io.carbure.app.shared.AmountFormatter
-import io.carbure.app.shared.CategoryIcons
-import io.carbure.app.shared.components.CategoryIconBadge
-import io.carbure.app.shared.components.glassCard
-import io.carbure.app.shared.theme.CarbureColors
-import io.carbure.app.shared.theme.CarbureText
-import io.carbure.app.shared.theme.secondaryText
+import org.carbure.app.R
+import org.carbure.app.shared.theme.forTheme
+import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.category.CategoryTree
+import org.carbure.app.shared.AmountFormatter
+import org.carbure.app.shared.CategoryIcons
+import org.carbure.app.shared.components.CategoryIconBadge
+import org.carbure.app.shared.components.glassCard
+import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.secondaryText
 import kotlin.math.roundToInt
 
 private object BudgetRowLayout {
@@ -53,7 +54,7 @@ fun BudgetRow(
     modifier: Modifier = Modifier,
 ) {
     val category = categories.category(budget.id)
-    val color = categories.color(category)
+    val color = categories.color(category).forTheme()
     val consumed = budget.consummed.roundToInt().toString()
     val description = if (budget.hasBudget) {
         stringResource(

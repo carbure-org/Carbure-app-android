@@ -1,4 +1,4 @@
-package io.carbure.app.shared.components
+package org.carbure.app.shared.components
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -17,8 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import io.carbure.app.R
-import io.carbure.app.shared.theme.groupedBackground
+import org.carbure.app.R
+import org.carbure.app.shared.theme.groupedBackground
 
 /** Pushed screen with a large collapsing title and a back button, like a navigation stack page. */
 @OptIn(ExperimentalMaterial3Api::class)

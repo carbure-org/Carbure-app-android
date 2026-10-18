@@ -1,14 +1,14 @@
-package io.carbure.app.features.trend
+package org.carbure.app.features.trend
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.carbure.app.R
-import io.carbure.app.core.data.CarbureRepository
-import io.carbure.app.features.trend.model.MonthlyTrend
-import io.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.R
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.features.trend.model.MonthlyTrend
+import org.carbure.app.shared.theme.CarbureColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

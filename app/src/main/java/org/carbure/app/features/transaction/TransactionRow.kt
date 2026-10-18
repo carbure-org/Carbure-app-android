@@ -1,4 +1,4 @@
-package io.carbure.app.features.transaction
+package org.carbure.app.features.transaction
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,16 +25,17 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.carbure.app.R
-import io.carbure.app.features.category.CategoryTree
-import io.carbure.app.features.transaction.model.Transaction
-import io.carbure.app.shared.AmountFormatter
-import io.carbure.app.shared.CategoryIcons
-import io.carbure.app.shared.components.CategoryIconBadge
-import io.carbure.app.shared.components.glassCard
-import io.carbure.app.shared.formatApiDate
-import io.carbure.app.shared.theme.CarbureColors
-import io.carbure.app.shared.theme.CarbureText
+import org.carbure.app.R
+import org.carbure.app.shared.theme.forTheme
+import org.carbure.app.features.category.CategoryTree
+import org.carbure.app.features.transaction.model.Transaction
+import org.carbure.app.shared.AmountFormatter
+import org.carbure.app.shared.CategoryIcons
+import org.carbure.app.shared.components.CategoryIconBadge
+import org.carbure.app.shared.components.glassCard
+import org.carbure.app.shared.formatApiDate
+import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.CarbureText
 
 private object RowLayout {
     val iconSize = 22.dp
@@ -57,7 +58,7 @@ fun TransactionRow(
     modifier: Modifier = Modifier,
 ) {
     val category = categories.category(transaction.category)
-    val color = categories.color(category)
+    val color = categories.color(category).forTheme()
     val amount = AmountFormatter.signedCurrency(transaction.amount)
     val date = formatApiDate(transaction.rdate)
     val description = stringResource(R.string.transaction_accessibility_format, transaction.label, amount, date)

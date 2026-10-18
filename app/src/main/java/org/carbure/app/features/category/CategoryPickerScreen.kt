@@ -1,4 +1,4 @@
-package io.carbure.app.features.category
+package org.carbure.app.features.category
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -38,13 +38,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.carbure.app.R
-import io.carbure.app.features.category.model.Category
-import io.carbure.app.features.transaction.TransactionViewModel
-import io.carbure.app.shared.CategoryIcons
-import io.carbure.app.shared.components.EmptyState
-import io.carbure.app.shared.playSuccessFeedback
-import io.carbure.app.shared.theme.CarbureText
+import org.carbure.app.R
+import org.carbure.app.shared.theme.forTheme
+import org.carbure.app.features.category.model.Category
+import org.carbure.app.features.transaction.TransactionViewModel
+import org.carbure.app.shared.CategoryIcons
+import org.carbure.app.shared.components.EmptyState
+import org.carbure.app.shared.playSuccessFeedback
+import org.carbure.app.shared.theme.CarbureText
 import kotlinx.coroutines.launch
 
 /**
@@ -115,7 +116,7 @@ fun CategoryPickerScreen(
 
 @Composable
 private fun CategoryRow(category: Category, tree: CategoryTree, onClick: () -> Unit) {
-    val color = tree.color(category)
+    val color = tree.color(category).forTheme()
     val hint = stringResource(
         if (tree.hasChildren(category)) R.string.shows_subcategories else R.string.selects_category
     )

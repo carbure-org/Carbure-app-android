@@ -1,4 +1,4 @@
-package io.carbure.app.shared.components
+package org.carbure.app.shared.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

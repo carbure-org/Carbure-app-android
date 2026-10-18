@@ -1,10 +1,10 @@
-package io.carbure.app.core.network
+package org.carbure.app.core.network
 
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import io.carbure.app.BuildConfig
+import org.carbure.app.BuildConfig
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient

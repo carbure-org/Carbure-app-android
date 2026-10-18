@@ -1,4 +1,4 @@
-package io.carbure.app.core.services
+package org.carbure.app.core.services
 
 import android.content.Context
 import android.os.Build
@@ -6,7 +6,7 @@ import android.util.Log
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.carbure.app.core.data.AppPreferences
+import org.carbure.app.core.data.AppPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,7 +21,12 @@ class DeviceService @Inject constructor(
     @ApplicationContext private val context: Context,
     private val preferences: AppPreferences,
 ) {
-    private val _deviceToken = MutableStateFlow(preferences.devicePushToken)
+    /** Kept in memory only: [refreshDeviceToken] asks Firebase for it at each login. */
+    private val _deviceToken = MutableStateFlow<String?>(null)
+
+    init {
+        preferences.forgetLegacyDevicePushToken()
+    }
     val deviceToken: StateFlow<String?> = _deviceToken.asStateFlow()
 
     /** Device model, e.g. "Pixel 8": the counterpart of the iOS model identifier. */
@@ -37,7 +42,6 @@ class DeviceService @Inject constructor(
         get() = FirebaseApp.getApps(context).isNotEmpty()
 
     fun updateDeviceToken(token: String) {
-        preferences.devicePushToken = token
         _deviceToken.value = token
     }
 

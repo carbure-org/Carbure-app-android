@@ -1,6 +1,7 @@
-package io.carbure.app.core.data
+package org.carbure.app.core.data
 
 import android.content.Context
+import org.carbure.app.core.theme.AppTheme
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -25,12 +26,21 @@ class AppPreferences @Inject constructor(
     /** Server URL as typed by the user; see [ServerConfiguration.normalize] for the request form. */
     val serverUrl: StateFlow<String> = _serverUrl.asStateFlow()
 
+    private val _theme = MutableStateFlow(AppTheme.fromApi(prefs.getString(Keys.THEME, null)) ?: AppTheme.System)
+    /** Last display theme, applied at launch before the profile loads. */
+    val theme: StateFlow<AppTheme> = _theme.asStateFlow()
+
     private val _biometricEnabled = MutableStateFlow(prefs.getBoolean(Keys.BIOMETRIC_ENABLED, false))
     val biometricEnabled: StateFlow<Boolean> = _biometricEnabled.asStateFlow()
 
     fun setServerUrl(url: String) {
         prefs.edit { putString(Keys.SERVER_URL, url) }
         _serverUrl.value = url
+    }
+
+    fun setTheme(theme: AppTheme) {
+        prefs.edit { putString(Keys.THEME, theme.apiValue) }
+        _theme.value = theme
     }
 
     fun setBiometricEnabled(enabled: Boolean) {
@@ -42,15 +52,17 @@ class AppPreferences @Inject constructor(
         get() = prefs.getString(Keys.SAVED_USERNAME, null).orEmpty()
         set(value) = prefs.edit { putString(Keys.SAVED_USERNAME, value) }
 
-    var devicePushToken: String?
-        get() = prefs.getString(Keys.DEVICE_TOKEN, null)
-        set(value) = prefs.edit { putString(Keys.DEVICE_TOKEN, value) }
+    /** The push token was stored here in clear by earlier versions; it now stays in memory. */
+    fun forgetLegacyDevicePushToken() {
+        if (prefs.contains(Keys.LEGACY_DEVICE_TOKEN)) prefs.edit { remove(Keys.LEGACY_DEVICE_TOKEN) }
+    }
 
     private object Keys {
         const val SERVER_URL = "serverURL"
         const val SAVED_USERNAME = "savedUsername"
         const val BIOMETRIC_ENABLED = "biometricAuthEnabled"
-        const val DEVICE_TOKEN = "devicePushToken"
+        const val LEGACY_DEVICE_TOKEN = "devicePushToken"
+        const val THEME = "appTheme"
     }
 
     private companion object {

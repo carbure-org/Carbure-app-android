@@ -1,7 +1,7 @@
-package io.carbure.app.core.network
+package org.carbure.app.core.network
 
-import io.carbure.app.core.data.AppPreferences
-import io.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.core.data.AppPreferences
+import org.carbure.app.core.data.ServerConfiguration
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -11,9 +11,13 @@ import javax.inject.Inject
 /** Thrown when the configured server URL cannot be turned into a request URL. */
 class InvalidServerUrlException : IOException("Invalid server URL")
 
-/** Resolves the API's relative paths against the server URL currently configured. */
+/**
+ * Resolves the API's relative paths against the server URL currently configured, or the
+ * demo server during a demo session, which leaves the configured one untouched.
+ */
 class BaseUrlInterceptor @Inject constructor(
     private val preferences: AppPreferences,
+    private val session: SessionManager,
 ) : Interceptor {
 
     private val placeholderHost = CarbureApi.PLACEHOLDER_BASE_URL.toHttpUrl().host
@@ -22,7 +26,8 @@ class BaseUrlInterceptor @Inject constructor(
         val request = chain.request()
         if (request.url.host != placeholderHost) return chain.proceed(request)
 
-        val base = ServerConfiguration.httpUrl(preferences.serverUrl.value)
+        val server = if (session.isDemo) ServerConfiguration.DEMO_BASE_URL else preferences.serverUrl.value
+        val base = ServerConfiguration.httpUrl(server)
             ?: throw InvalidServerUrlException()
         val relative = request.url.encodedPath.removePrefix("/") +
             (request.url.encodedQuery?.let { "?$it" } ?: "")

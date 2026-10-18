@@ -1,4 +1,4 @@
-package io.carbure.app.features.transaction
+package org.carbure.app.features.transaction
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,8 +21,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.carbure.app.R
-import io.carbure.app.shared.components.EmptyState
+import org.carbure.app.R
+import org.carbure.app.shared.components.EmptyState
 
 /**
  * Transactions of a category (and its sub-categories), or of every category with

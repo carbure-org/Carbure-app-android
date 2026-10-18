@@ -1,4 +1,4 @@
-package io.carbure.app.core.services
+package org.carbure.app.core.services
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -14,8 +14,8 @@ import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import dagger.hilt.android.AndroidEntryPoint
-import io.carbure.app.MainActivity
-import io.carbure.app.R
+import org.carbure.app.MainActivity
+import org.carbure.app.R
 import javax.inject.Inject
 
 /**
@@ -47,12 +47,13 @@ class CarbureMessagingService : FirebaseMessagingService() {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
 
-        private fun showNotification(context: Context, title: String, body: String) {
+        /** Returns false when notifications are not allowed. */
+        fun showNotification(context: Context, title: String, body: String): Boolean {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
             ) {
-                return
+                return false
             }
 
             val intent = Intent(context, MainActivity::class.java)
@@ -73,6 +74,7 @@ class CarbureMessagingService : FirebaseMessagingService() {
                 .build()
 
             NotificationManagerCompat.from(context).notify(System.currentTimeMillis().toInt(), notification)
+            return true
         }
     }
 }

@@ -1,6 +1,7 @@
-package io.carbure.app.features.login
+package org.carbure.app.features.login
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,6 +30,8 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,6 +39,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,15 +70,16 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.carbure.app.R
-import io.carbure.app.shared.theme.CarbureColors
-import io.carbure.app.shared.theme.secondaryText
+import org.carbure.app.R
+import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.secondaryText
 import kotlinx.coroutines.delay
 
 private object LoginLayout {
@@ -86,6 +91,7 @@ private object LoginLayout {
     val buttonHeight = 50.dp
     val biometricButtonSize = 60.dp
     val biometricIconSize = 32.dp
+    val settingsButtonPadding = 4.dp
     val topPadding = 80.dp
     val horizontalPadding = 24.dp
     const val BIOMETRIC_AUTO_PROMPT_DELAY_MS = 500L
@@ -98,15 +104,19 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
     val promptTitle = stringResource(R.string.biometric_prompt_reason)
     val promptCancel = stringResource(R.string.cancel)
     var autoPromptShown by rememberSaveable { mutableStateOf(false) }
+    /** The server URL field is hidden behind the gear button, unless the URL needs fixing. */
+    var showsServerField by rememberSaveable { mutableStateOf(false) }
 
     val loginWithBiometrics = { viewModel.loginWithBiometrics(activity, promptTitle, promptCancel) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshBiometricAvailability() }
 
-    LaunchedEffect(state.canUseBiometricLogin) {
-        if (state.canUseBiometricLogin && !autoPromptShown) {
-            autoPromptShown = true
+    LaunchedEffect(state.canUseBiometricLogin, state.hasPendingServerLink) {
+        if (state.canUseBiometricLogin && !state.hasPendingServerLink && !autoPromptShown) {
             delay(LoginLayout.BIOMETRIC_AUTO_PROMPT_DELAY_MS)
+            val current = viewModel.uiState.value
+            if (!current.canUseBiometricLogin || current.hasPendingServerLink) return@LaunchedEffect
+            autoPromptShown = true
             loginWithBiometrics()
         }
     }
@@ -138,16 +148,38 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
                 onPasswordChange = viewModel::onPasswordChange,
                 onServerUrlChange = viewModel::onServerUrlChange,
                 onLogin = viewModel::login,
+                showsServerField = showsServerField,
             )
             if (state.canUseBiometricLogin) {
                 Spacer(Modifier.height(24.dp))
                 BiometricSection(enabled = !state.isLoading, onClick = loginWithBiometrics)
             }
+            Spacer(Modifier.height(24.dp))
+            DemoButton(enabled = !state.isLoading, onClick = viewModel::startDemo)
             Spacer(Modifier.height(40.dp))
         }
+        ServerSettingsButton(
+            checked = showsServerField || !state.isServerUrlValid,
+            onCheckedChange = { showsServerField = it },
+            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(LoginLayout.settingsButtonPadding),
+        )
     }
 
-    state.errorMessage?.let { message ->
+    state.mfaChallenge?.let { challenge ->
+        MfaDialog(
+            state = state,
+            challenge = challenge,
+            onCodeChange = viewModel::onMfaCodeChange,
+            onSubmit = viewModel::submitMfaCode,
+            onCancel = viewModel::cancelMfa,
+        )
+    }
+
+    if (state.recoveryCodes.isNotEmpty()) {
+        RecoveryCodesDialog(state.recoveryCodes, onDone = viewModel::acknowledgeRecoveryCodes)
+    }
+
+    state.errorMessage?.takeIf { state.mfaChallenge == null }?.let { message ->
         AlertDialog(
             onDismissRequest = viewModel::clearError,
             title = { Text(stringResource(R.string.app_name)) },
@@ -191,6 +223,7 @@ private fun LoginForm(
     onPasswordChange: (String) -> Unit,
     onServerUrlChange: (String) -> Unit,
     onLogin: () -> Unit,
+    showsServerField: Boolean,
 ) {
     val focusManager = LocalFocusManager.current
     val passwordFocus = remember { FocusRequester() }
@@ -234,7 +267,9 @@ private fun LoginForm(
 
             LoginButton(state = state, onClick = submit)
 
-            ServerUrlField(value = state.serverUrl, onValueChange = onServerUrlChange)
+            AnimatedVisibility(visible = showsServerField || !state.isServerUrlValid) {
+                ServerUrlField(value = state.serverUrl, onValueChange = onServerUrlChange, focusOnShow = showsServerField)
+            }
         }
     }
 }
@@ -313,8 +348,18 @@ private fun LoginButton(state: LoginUiState, onClick: () -> Unit) {
     }
 }
 
+/** Gear showing or hiding the server URL field of the form. */
 @Composable
-private fun ServerUrlField(value: String, onValueChange: (String) -> Unit) {
+private fun ServerSettingsButton(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    IconToggleButton(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier) {
+        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.server_settings), tint = Color.White)
+    }
+}
+
+@Composable
+private fun ServerUrlField(value: String, onValueChange: (String) -> Unit, focusOnShow: Boolean) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (focusOnShow) focus.requestFocus() }
     Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)) {
         Column(Modifier.padding(top = 8.dp, start = 12.dp, end = 12.dp)) {
             FieldLabel(stringResource(R.string.server_url), Icons.Filled.Dns)
@@ -326,7 +371,7 @@ private fun ServerUrlField(value: String, onValueChange: (String) -> Unit) {
                 textStyle = MaterialTheme.typography.bodySmall,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
                 colors = transparentFieldColors(),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         }
     }
@@ -361,5 +406,22 @@ private fun BiometricSection(enabled: Boolean, onClick: () -> Unit) {
             )
         }
         Text(stringResource(R.string.biometrics), style = MaterialTheme.typography.labelSmall, color = Color.White)
+    }
+}
+
+@Composable
+private fun DemoButton(enabled: Boolean, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton(onClick = onClick, enabled = enabled) {
+            Icon(Icons.Filled.PlayCircle, contentDescription = null, tint = CarbureColors.Pink)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.demo_try), color = CarbureColors.Pink, fontWeight = FontWeight.SemiBold)
+        }
+        Text(
+            stringResource(R.string.demo_try_description),
+            style = MaterialTheme.typography.labelSmall,
+            color = secondaryText,
+            textAlign = TextAlign.Center,
+        )
     }
 }

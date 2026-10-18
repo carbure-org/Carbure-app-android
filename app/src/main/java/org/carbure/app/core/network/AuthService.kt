@@ -1,7 +1,10 @@
-package io.carbure.app.core.network
+package org.carbure.app.core.network
 
-import io.carbure.app.core.data.CarbureRepository
-import io.carbure.app.core.services.DeviceService
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.BuildConfig
+import org.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.core.services.DeviceService
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -14,19 +17,69 @@ class AuthService @Inject constructor(
     private val repository: CarbureRepository,
 ) {
     /**
-     * Authenticates and starts the session. The device name and push token are sent
-     * along so the server can target this device with notifications.
+     * Authenticates and starts the session, unless the server asks for a second factor:
+     * its challenge is then answered with [verifyMfa]. The device name and push token are
+     * sent along so the server can target this device with notifications.
      */
-    suspend fun login(username: String, password: String) {
-        val pushToken = deviceService.refreshDeviceToken().orEmpty()
-        val response = api.login(
-            LoginRequest(
-                username = username,
-                password = password,
-                device = LoginRequest.DeviceInfo(name = deviceService.deviceName, token = pushToken),
-            )
-        )
-        session.start(response.token)
+    suspend fun login(username: String, password: String): LoginResult {
+        session.useDemoServer(false)
+        return authenticate(username, password)
+    }
+
+    private suspend fun authenticate(username: String, password: String): LoginResult {
+        checkServerVersion()
+        val response = api.login(LoginRequest(username, password, device(), mfa = true))
+        response.token?.takeIf { it.isNotEmpty() }?.let {
+            session.start(it)
+            return LoginResult.Session
+        }
+        return MfaChallenge.from(response)?.let(LoginResult::Challenge)
+            ?: throw IllegalStateException("Unexpected login response")
+    }
+
+    /**
+     * Second step of a two-factor login: the code of the authenticator app, or a recovery
+     * code. The session is opened by [open], once the recovery codes (given when the
+     * authenticator was just registered) have been shown.
+     */
+    suspend fun verifyMfa(challenge: MfaChallenge, code: String): VerifiedLogin {
+        val response = api.loginMfa(MfaLoginRequest(challenge.token, code.trim(), device()))
+        val token = response.token?.takeIf { it.isNotEmpty() } ?: throw IllegalStateException("Unexpected login response")
+        return VerifiedLogin(token, response.recoveryCodes)
+    }
+
+    fun open(login: VerifiedLogin) = session.start(login.token)
+
+    private suspend fun device(): DeviceInfo =
+        DeviceInfo(deviceService.deviceName, deviceService.refreshDeviceToken().orEmpty(), DeviceInfo.PLATFORM)
+
+    /** A server that does not answer the health check is left to the login request. */
+    private suspend fun checkServerVersion() {
+        val health = try {
+            api.health()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            return
+        }
+        if (health.requiresUpdate(BuildConfig.VERSION_NAME)) throw AppUpdateRequiredException()
+    }
+
+    /**
+     * Signs in to the public demo server with its shared account. On failure the app stays
+     * signed out, on the configured server.
+     */
+    suspend fun startDemo() {
+        repository.clear()
+        session.useDemoServer(true)
+        try {
+            check(authenticate(ServerConfiguration.DEMO_USERNAME, ServerConfiguration.DEMO_PASSWORD) == LoginResult.Session) {
+                "Unexpected demo login response"
+            }
+        } catch (error: Exception) {
+            logout()
+            throw error
+        }
     }
 
     fun logout() {

@@ -1,4 +1,4 @@
-package io.carbure.app.features.budget
+package org.carbure.app.features.budget
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -49,15 +49,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import io.carbure.app.R
-import io.carbure.app.features.budget.model.Budget
-import io.carbure.app.features.transaction.TransactionDetailRoute
-import io.carbure.app.features.transaction.TransactionList
-import io.carbure.app.features.transaction.transactionDestinations
-import io.carbure.app.shared.components.EmptyState
-import io.carbure.app.shared.components.glassPanel
-import io.carbure.app.shared.theme.CarbureColors
-import io.carbure.app.shared.theme.groupedBackground
+import org.carbure.app.R
+import org.carbure.app.shared.theme.forTheme
+import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.transaction.TransactionDetailRoute
+import org.carbure.app.features.transaction.TransactionList
+import org.carbure.app.features.transaction.transactionDestinations
+import org.carbure.app.shared.components.EmptyState
+import org.carbure.app.shared.components.glassPanel
+import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.groupedBackground
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -168,7 +169,7 @@ fun BudgetDetailScreen(
     }
 
     val category = state.categories.category(budget.id)
-    val categoryColor = state.categories.color(category)
+    val categoryColor = state.categories.color(category).forTheme()
 
     Column(
         Modifier

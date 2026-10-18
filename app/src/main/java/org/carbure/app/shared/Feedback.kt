@@ -1,4 +1,4 @@
-package io.carbure.app.shared
+package org.carbure.app.shared
 
 import android.os.Build
 import android.view.HapticFeedbackConstants

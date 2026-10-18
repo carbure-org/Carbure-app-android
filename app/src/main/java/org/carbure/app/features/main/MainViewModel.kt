@@ -1,9 +1,10 @@
-package io.carbure.app.features.main
+package org.carbure.app.features.main
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.network.SessionManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -16,11 +17,14 @@ import javax.inject.Inject
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val repository: CarbureRepository,
+    session: SessionManager,
 ) : ViewModel() {
 
     val selectedMonth = repository.selectedMonth
 
     val hidePointed = repository.hidePointed
+
+    val isDemo: StateFlow<Boolean> = session.isDemoFlow
 
     /** Count shown in the transactions tab label, honouring the pointed filter. */
     val transactionCount: StateFlow<Int> =

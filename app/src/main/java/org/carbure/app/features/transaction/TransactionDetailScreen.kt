@@ -1,4 +1,4 @@
-package io.carbure.app.features.transaction
+package org.carbure.app.features.transaction
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -51,16 +51,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.carbure.app.R
-import io.carbure.app.shared.AmountFormatter
-import io.carbure.app.shared.CategoryIcons
-import io.carbure.app.shared.components.CategoryIconBadge
-import io.carbure.app.shared.components.glassPanel
-import io.carbure.app.shared.playSuccessFeedback
-import io.carbure.app.shared.theme.CarbureColors
-import io.carbure.app.shared.theme.CarbureText
-import io.carbure.app.shared.theme.groupedBackground
-import io.carbure.app.shared.theme.secondaryText
+import org.carbure.app.R
+import org.carbure.app.shared.theme.forTheme
+import org.carbure.app.shared.formatApiDate
+import org.carbure.app.shared.AmountFormatter
+import org.carbure.app.shared.CategoryIcons
+import org.carbure.app.shared.components.CategoryIconBadge
+import org.carbure.app.shared.components.glassPanel
+import org.carbure.app.shared.playSuccessFeedback
+import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.groupedBackground
+import org.carbure.app.shared.theme.secondaryText
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -98,7 +100,7 @@ fun TransactionDetailScreen(
     if (transaction == null) return
 
     val category = state.categories.category(transaction.category)
-    val color = state.categories.color(category)
+    val color = state.categories.color(category).forTheme()
     val formattedAmount = AmountFormatter.currency(abs(transaction.amount))
     val amountLabel = stringResource(R.string.amount_format, formattedAmount)
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -141,7 +143,7 @@ fun TransactionDetailScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(DetailLayout.cardSpacing)) {
                     DetailRow(stringResource(R.string.description), transaction.label, Icons.AutoMirrored.Filled.Notes, color)
                     HorizontalDivider(color = secondaryText.copy(alpha = 0.3f))
-                    DetailRow(stringResource(R.string.date), transaction.date, Icons.Filled.CalendarToday, color)
+                    DetailRow(stringResource(R.string.date), formatApiDate(transaction.date), Icons.Filled.CalendarToday, color)
                     if (transaction.card.isNotEmpty()) {
                         HorizontalDivider(color = secondaryText.copy(alpha = 0.3f))
                         DetailRow(stringResource(R.string.card), transaction.card, Icons.Filled.CreditCard, color)

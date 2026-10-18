@@ -1,4 +1,4 @@
-package io.carbure.app.features.budget
+package org.carbure.app.features.budget
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -24,13 +24,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.carbure.app.R
-import io.carbure.app.features.budget.model.Budget
-import io.carbure.app.features.category.CategoryTree
-import io.carbure.app.shared.AmountFormatter
-import io.carbure.app.shared.CategoryIcons
-import io.carbure.app.shared.theme.CarbureText
-import io.carbure.app.shared.theme.secondaryText
+import org.carbure.app.R
+import org.carbure.app.shared.theme.forTheme
+import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.category.CategoryTree
+import org.carbure.app.shared.AmountFormatter
+import org.carbure.app.shared.CategoryIcons
+import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.secondaryText
 
 private object GraphLayout {
     val ringWidth = 30.dp
@@ -49,7 +50,7 @@ private object GraphLayout {
 @Composable
 fun BudgetGraph(budget: Budget, categories: CategoryTree, modifier: Modifier = Modifier) {
     val category = categories.category(budget.id)
-    val categoryColor = categories.color(category)
+    val categoryColor = categories.color(category).forTheme()
     val progressColor = budget.graphColor()
     val ratio by animateFloatAsState((budget.progress / 100).coerceIn(0.0, 1.0).toFloat(), label = "budgetRing")
 

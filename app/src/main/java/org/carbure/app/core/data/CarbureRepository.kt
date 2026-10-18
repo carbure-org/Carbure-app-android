@@ -1,12 +1,13 @@
-package io.carbure.app.core.data
+package org.carbure.app.core.data
 
 import android.util.Log
-import io.carbure.app.core.network.CarbureApi
-import io.carbure.app.features.budget.model.Budget
-import io.carbure.app.features.category.model.Category
-import io.carbure.app.features.insight.model.Insight
-import io.carbure.app.features.transaction.model.Transaction
-import io.carbure.app.features.trend.model.MonthlyTrend
+import org.carbure.app.core.network.CarbureApi
+import org.carbure.app.core.network.PushDeviceResult
+import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.category.model.Category
+import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.features.transaction.model.Transaction
+import org.carbure.app.features.trend.model.MonthlyTrend
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -15,10 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import java.time.YearMonth
-import java.util.concurrent.atomic.AtomicInteger
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -49,6 +48,10 @@ class CarbureRepository @Inject constructor(
 
     private val _insights = MutableStateFlow<List<Insight>>(emptyList())
     val insights: StateFlow<List<Insight>> = _insights.asStateFlow()
+
+    /** Totals of the selected month (`budget/trends`); null for a month after the current one. */
+    private val _monthSummary = MutableStateFlow<MonthlyTrend?>(null)
+    val monthSummary: StateFlow<MonthlyTrend?> = _monthSummary.asStateFlow()
 
     /** Month-by-month aggregates, oldest first. */
     private val _monthlyTrends = MutableStateFlow<List<MonthlyTrend>>(emptyList())
@@ -101,8 +104,19 @@ class CarbureRepository @Inject constructor(
         _transactions.value = api.transactions(month.monthValue, month.year)
     }
 
+    /** The insights of the month and its totals, which the insights chart shows. */
     suspend fun loadInsights(month: YearMonth): Boolean = load("insights") {
-        _insights.value = api.insights(month.monthValue, month.year)
+        coroutineScope {
+            val summary = async { loadMonthSummary(month) }
+            _insights.value = api.insights(month.monthValue, month.year)
+            _monthSummary.value = summary.await()
+        }
+    }
+
+    private suspend fun loadMonthSummary(month: YearMonth): MonthlyTrend? {
+        val offset = monthsBeforeNow(month)
+        if (offset < 0) return null
+        return api.trends(months = 1, offset = offset).firstOrNull()?.let(MonthlyTrend::fromRow)
     }
 
     /** Reloads everything month-scoped, in parallel. */
@@ -114,51 +128,18 @@ class CarbureRepository @Inject constructor(
         ).awaitAll().all { it }
     }
 
-    /**
-     * Loads [monthCount] months of aggregates ending with [endingAt]. The API is
-     * month-scoped, so this issues one request per month, [TREND_CONCURRENCY] at a time.
-     * Months that fail individually are kept with zero values; [error] is only set when
-     * every month failed.
-     */
+    /** Loads [monthCount] months of aggregates ending with [endingAt], in one request. */
     suspend fun loadMonthlyTrends(monthCount: Int, endingAt: YearMonth = YearMonth.now()): Boolean {
         if (monthCount <= 0) return true
         _error.value = null
         _trendProgress.value = 0f
-
-        val months = monthStarts(monthCount, endingAt)
-        val semaphore = Semaphore(TREND_CONCURRENCY)
-        val completed = AtomicInteger(0)
-
-        val results = coroutineScope {
-            months.map { month ->
-                async {
-                    val result = semaphore.withPermit {
-                        try {
-                            Result.success(api.insights(month.monthValue, month.year))
-                        } catch (cancellation: CancellationException) {
-                            throw cancellation
-                        } catch (failure: Exception) {
-                            Log.e(TAG, "Failed to load trend month $month", failure)
-                            Result.failure(failure)
-                        }
-                    }
-                    _trendProgress.value = completed.incrementAndGet().toFloat() / months.size
-                    month to result
-                }
-            }.awaitAll()
+        val loaded = load("trends") {
+            val rows = api.trends(months = monthCount, offset = monthsBeforeNow(endingAt).coerceAtLeast(0))
+            _monthlyTrends.value = rows.mapNotNull(MonthlyTrend::fromRow)
         }
-
-        val failures = results.mapNotNull { it.second.exceptionOrNull() }
-        return if (failures.size == months.size) {
-            _error.value = failures.last()
-            _monthlyTrends.value = emptyList()
-            false
-        } else {
-            _monthlyTrends.value = results.map { (month, result) ->
-                MonthlyTrend.fromInsights(month, result.getOrDefault(emptyList()))
-            }
-            true
-        }
+        if (!loaded) _monthlyTrends.value = emptyList()
+        _trendProgress.value = 1f
+        return loaded
     }
 
     // Mutations
@@ -189,7 +170,12 @@ class CarbureRepository @Inject constructor(
         return reloaded
     }
 
-    suspend fun sendTestPush(): Boolean = load("test push") { api.sendTestPush() }
+    /** Result of each registered device, or null when the request failed. */
+    suspend fun sendTestPush(): List<PushDeviceResult>? {
+        var results: List<PushDeviceResult>? = null
+        load("test push") { results = PushDeviceResult.parse(api.sendTestPush()) }
+        return results
+    }
 
     // Lookups
 
@@ -207,6 +193,7 @@ class CarbureRepository @Inject constructor(
         _subBudgets.value = emptyList()
         _transactions.value = emptyList()
         _insights.value = emptyList()
+        _monthSummary.value = null
         _monthlyTrends.value = emptyList()
         _error.value = null
         categoryLookup = emptyMap()
@@ -233,11 +220,8 @@ class CarbureRepository @Inject constructor(
     companion object {
         private const val TAG = "CarbureRepository"
 
-        /** Requests kept in flight at once while loading a trend. */
-        const val TREND_CONCURRENCY = 4
-
-        /** The [count] months ending with [endingAt], oldest first. */
-        fun monthStarts(count: Int, endingAt: YearMonth): List<YearMonth> =
-            (count - 1 downTo 0).map { endingAt.minusMonths(it.toLong()) }
+        /** Months between [month] and the current one, negative in the future. */
+        fun monthsBeforeNow(month: YearMonth, now: YearMonth = YearMonth.now()): Int =
+            ChronoUnit.MONTHS.between(month, now).toInt()
     }
 }

@@ -1,4 +1,4 @@
-package io.carbure.app.features.insight
+package org.carbure.app.features.insight
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import org.carbure.app.shared.CategoryIcons
+import org.carbure.app.shared.theme.forTheme
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -34,17 +38,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.carbure.app.R
-import io.carbure.app.features.insight.model.Insight
-import io.carbure.app.shared.AmountFormatter
-import io.carbure.app.shared.components.EmptyState
-import io.carbure.app.shared.components.glassPanel
-import io.carbure.app.shared.theme.CarbureColors
-import io.carbure.app.shared.theme.CarbureText
-import io.carbure.app.shared.theme.namedColor
-import io.carbure.app.shared.theme.secondaryText
+import org.carbure.app.R
+import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.shared.AmountFormatter
+import org.carbure.app.shared.components.EmptyState
+import org.carbure.app.shared.components.glassPanel
+import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.namedColor
+import org.carbure.app.shared.theme.secondaryText
 
 private object InsightLayout {
+    val iconSize = 16.dp
+    val iconSpacing = 6.dp
     const val SQUARES_PER_ROW = 10
     val squareSpacing = 4.dp
     val squareRadius = 6.dp
@@ -96,7 +102,7 @@ private fun InsightBoxes(insights: List<Insight>) {
 
 @Composable
 private fun InsightBox(insight: Insight, modifier: Modifier = Modifier) {
-    val color = namedColor(insight.color)
+    val color = namedColor(insight.color).forTheme()
     Column(
         modifier = modifier
             .shadow(4.dp, RoundedCornerShape(InsightLayout.boxRadius), spotColor = color)
@@ -105,7 +111,12 @@ private fun InsightBox(insight: Insight, modifier: Modifier = Modifier) {
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(insight.name, style = CarbureText.insightName.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(horizontalArrangement = Arrangement.spacedBy(InsightLayout.iconSpacing), verticalAlignment = Alignment.CenterVertically) {
+            insight.icon?.takeIf { it.isNotBlank() }?.let {
+                Icon(CategoryIcons.forSymbol(it), contentDescription = null, tint = color, modifier = Modifier.size(InsightLayout.iconSize))
+            }
+            Text(insight.name, style = CarbureText.insightName.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         Text(AmountFormatter.wholeCurrency(insight.amount), style = CarbureText.insightAmount)
     }
 }
