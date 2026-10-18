@@ -94,6 +94,8 @@ private object LoginLayout {
     val settingsButtonPadding = 4.dp
     val topPadding = 80.dp
     val horizontalPadding = 24.dp
+    val demoPadding = 14.dp
+    val demoElevation = 6.dp
     const val BIOMETRIC_AUTO_PROMPT_DELAY_MS = 500L
 }
 
@@ -409,19 +411,34 @@ private fun BiometricSection(enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** A filled card: the screen goes from pink to the background, a bare link would be unreadable on one of them. */
 @Composable
 private fun DemoButton(enabled: Boolean, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextButton(onClick = onClick, enabled = enabled) {
-            Icon(Icons.Filled.PlayCircle, contentDescription = null, tint = CarbureColors.Pink)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.demo_try), color = CarbureColors.Pink, fontWeight = FontWeight.SemiBold)
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(LoginLayout.cornerRadius),
+        color = CarbureColors.Pink,
+        contentColor = Color.White,
+        shadowElevation = LoginLayout.demoElevation,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(LoginLayout.demoPadding),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.PlayCircle, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.demo_try), fontWeight = FontWeight.SemiBold)
+            }
+            Text(
+                stringResource(R.string.demo_try_description),
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.9f),
+                textAlign = TextAlign.Center,
+            )
         }
-        Text(
-            stringResource(R.string.demo_try_description),
-            style = MaterialTheme.typography.labelSmall,
-            color = secondaryText,
-            textAlign = TextAlign.Center,
-        )
     }
 }
