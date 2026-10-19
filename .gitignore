@@ -10,3 +10,7 @@
 .cxx/
 .kotlin/
 app/google-services.json
+# Release signing: the upload key and its passwords never go into the repository
+keystore.properties
+*.jks
+*.keystore
