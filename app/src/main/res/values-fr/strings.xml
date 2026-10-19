@@ -26,6 +26,11 @@
     <string name="server_url">URL du serveur</string>
     <string name="server_settings">Réglages du serveur</string>
     <string name="server_url_placeholder">https://api.example.com/</string>
+    <string name="server_test">Tester</string>
+    <string name="server_testing">Test en cours…</string>
+    <string name="server_reachable">Serveur joignable</string>
+    <string name="server_reachable_version">Serveur joignable (version %1$s)</string>
+    <string name="server_unreachable">Impossible de joindre le serveur. Vérifiez l\'URL</string>
     <string name="biometrics">Biométrie</string>
     <string name="biometric_prompt_reason">Authentifiez-vous pour accéder à Carbure</string>
     <string name="error_fill_fields">Veuillez remplir correctement tous les champs</string>

@@ -14,6 +14,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Query
+import retrofit2.http.Url
 
 /**
  * Carbure REST API. Paths are relative: [BaseUrlInterceptor] resolves them against the
@@ -33,6 +34,10 @@ interface CarbureApi {
     /** Public: version of the server and lowest version of the app it supports. */
     @GET("health")
     suspend fun health(): ServerHealth
+
+    /** [health] of a server given by its absolute [url], e.g. typed on the login screen before being saved. */
+    @GET
+    suspend fun healthAt(@Url url: String): ServerHealth
 
     /** Totals of [months] months, the last one [offset] months before the current one. */
     @GET("budget/trends")

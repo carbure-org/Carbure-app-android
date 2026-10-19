@@ -1,13 +1,14 @@
 package org.carbure.app.features.login
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,12 +27,16 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowCircleRight
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -41,6 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -65,6 +71,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -92,6 +101,7 @@ private object LoginLayout {
     val biometricButtonSize = 60.dp
     val biometricIconSize = 32.dp
     val settingsButtonPadding = 4.dp
+    val serverButtonSpacing = 12.dp
     val topPadding = 80.dp
     val horizontalPadding = 24.dp
     val demoPadding = 14.dp
@@ -106,8 +116,10 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
     val promptTitle = stringResource(R.string.biometric_prompt_reason)
     val promptCancel = stringResource(R.string.cancel)
     var autoPromptShown by rememberSaveable { mutableStateOf(false) }
-    /** The server URL field is hidden behind the gear button, unless the URL needs fixing. */
-    var showsServerField by rememberSaveable { mutableStateOf(false) }
+    /** The gear button replaces the credentials with the server URL, also shown while the URL needs fixing. */
+    var showsServerSettings by rememberSaveable { mutableStateOf(false) }
+    val serverSettingsVisible = showsServerSettings || !state.isServerUrlValid
+    val closeServerSettings = { if (state.isServerUrlValid) showsServerSettings = false }
 
     val loginWithBiometrics = { viewModel.loginWithBiometrics(activity, promptTitle, promptCancel) }
 
@@ -144,15 +156,25 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
             Spacer(Modifier.height(LoginLayout.topPadding))
             Header()
             Spacer(Modifier.height(40.dp))
-            LoginForm(
-                state = state,
-                onUsernameChange = viewModel::onUsernameChange,
-                onPasswordChange = viewModel::onPasswordChange,
-                onServerUrlChange = viewModel::onServerUrlChange,
-                onLogin = viewModel::login,
-                showsServerField = showsServerField,
-            )
-            if (state.canUseBiometricLogin) {
+            FormCard {
+                if (serverSettingsVisible) {
+                    ServerSettingsForm(
+                        state = state,
+                        onServerUrlChange = viewModel::onServerUrlChange,
+                        onTest = viewModel::testServer,
+                        onDone = closeServerSettings,
+                        focusOnShow = showsServerSettings,
+                    )
+                } else {
+                    LoginForm(
+                        state = state,
+                        onUsernameChange = viewModel::onUsernameChange,
+                        onPasswordChange = viewModel::onPasswordChange,
+                        onLogin = viewModel::login,
+                    )
+                }
+            }
+            if (state.canUseBiometricLogin && !serverSettingsVisible) {
                 Spacer(Modifier.height(24.dp))
                 BiometricSection(enabled = !state.isLoading, onClick = loginWithBiometrics)
             }
@@ -161,8 +183,8 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
             Spacer(Modifier.height(40.dp))
         }
         ServerSettingsButton(
-            checked = showsServerField || !state.isServerUrlValid,
-            onCheckedChange = { showsServerField = it },
+            checked = serverSettingsVisible,
+            onCheckedChange = { checked -> if (checked) showsServerSettings = true else closeServerSettings() },
             modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(LoginLayout.settingsButtonPadding),
         )
     }
@@ -219,13 +241,27 @@ private fun Header() {
 }
 
 @Composable
+private fun FormCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(LoginLayout.formRadius),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+        shadowElevation = 10.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            Modifier.padding(24.dp).animateContentSize(),
+            verticalArrangement = Arrangement.spacedBy(LoginLayout.fieldSpacing),
+            content = content,
+        )
+    }
+}
+
+@Composable
 private fun LoginForm(
     state: LoginUiState,
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
-    onServerUrlChange: (String) -> Unit,
     onLogin: () -> Unit,
-    showsServerField: Boolean,
 ) {
     val focusManager = LocalFocusManager.current
     val passwordFocus = remember { FocusRequester() }
@@ -234,45 +270,128 @@ private fun LoginForm(
         onLogin()
     }
 
-    Surface(
-        shape = RoundedCornerShape(LoginLayout.formRadius),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-        shadowElevation = 10.dp,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(LoginLayout.fieldSpacing)) {
-            Surface(shape = RoundedCornerShape(LoginLayout.cornerRadius), color = MaterialTheme.colorScheme.surface) {
-                Column {
-                    LabeledField(
-                        label = stringResource(R.string.login_username),
-                        icon = Icons.Filled.Person,
-                        value = state.username,
-                        placeholder = stringResource(R.string.login_username_placeholder),
-                        onValueChange = onUsernameChange,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, autoCorrectEnabled = false),
-                        keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
-                    )
-                    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                    LabeledField(
-                        label = stringResource(R.string.login_password),
-                        icon = Icons.Filled.Lock,
-                        value = state.password,
-                        placeholder = stringResource(R.string.login_password_placeholder),
-                        onValueChange = onPasswordChange,
-                        isPassword = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
-                        keyboardActions = KeyboardActions(onGo = { if (state.isFormValid) submit() }),
-                        modifier = Modifier.focusRequester(passwordFocus),
-                    )
-                }
-            }
+    Surface(shape = RoundedCornerShape(LoginLayout.cornerRadius), color = MaterialTheme.colorScheme.surface) {
+        Column {
+            LabeledField(
+                label = stringResource(R.string.login_username),
+                icon = Icons.Filled.Person,
+                value = state.username,
+                placeholder = stringResource(R.string.login_username_placeholder),
+                onValueChange = onUsernameChange,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, autoCorrectEnabled = false),
+                keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
+            )
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            LabeledField(
+                label = stringResource(R.string.login_password),
+                icon = Icons.Filled.Lock,
+                value = state.password,
+                placeholder = stringResource(R.string.login_password_placeholder),
+                onValueChange = onPasswordChange,
+                isPassword = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { if (state.isFormValid) submit() }),
+                modifier = Modifier.focusRequester(passwordFocus),
+            )
+        }
+    }
 
-            LoginButton(state = state, onClick = submit)
+    LoginButton(state = state, onClick = submit)
+}
 
-            AnimatedVisibility(visible = showsServerField || !state.isServerUrlValid) {
-                ServerUrlField(value = state.serverUrl, onValueChange = onServerUrlChange, focusOnShow = showsServerField)
+/** Server URL shown by the gear in place of the credentials: Test checks it answers, OK goes back. */
+@Composable
+private fun ServerSettingsForm(
+    state: LoginUiState,
+    onServerUrlChange: (String) -> Unit,
+    onTest: () -> Unit,
+    onDone: () -> Unit,
+    focusOnShow: Boolean,
+) {
+    val focusManager = LocalFocusManager.current
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (focusOnShow) focus.requestFocus() }
+    val test = {
+        focusManager.clearFocus()
+        onTest()
+    }
+
+    Surface(shape = RoundedCornerShape(LoginLayout.cornerRadius), color = MaterialTheme.colorScheme.surface) {
+        LabeledField(
+            label = stringResource(R.string.server_url),
+            icon = Icons.Filled.Dns,
+            value = state.serverUrl,
+            placeholder = stringResource(R.string.server_url_placeholder),
+            onValueChange = onServerUrlChange,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+            keyboardActions = KeyboardActions(onDone = { test() }),
+            modifier = Modifier.focusRequester(focus),
+        )
+    }
+
+    ServerCheckStatus(state.serverCheck)
+
+    Row(horizontalArrangement = Arrangement.spacedBy(LoginLayout.serverButtonSpacing)) {
+        val checking = state.serverCheck == ServerCheck.Checking
+        OutlinedButton(
+            onClick = test,
+            enabled = state.isServerUrlValid && !checking,
+            shape = RoundedCornerShape(LoginLayout.cornerRadius),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = CarbureColors.Pink,
+            ),
+            modifier = Modifier.weight(1f).height(LoginLayout.buttonHeight),
+        ) {
+            if (checking) {
+                CircularProgressIndicator(color = CarbureColors.Pink, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.server_testing), fontWeight = FontWeight.SemiBold)
+            } else {
+                Icon(Icons.Filled.NetworkCheck, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.server_test), fontWeight = FontWeight.SemiBold)
             }
         }
+        Button(
+            onClick = onDone,
+            enabled = state.isServerUrlValid,
+            shape = RoundedCornerShape(LoginLayout.cornerRadius),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = CarbureColors.Pink,
+                disabledContainerColor = CarbureColors.Gray,
+                contentColor = Color.White,
+                disabledContentColor = Color.White,
+            ),
+            modifier = Modifier.weight(1f).height(LoginLayout.buttonHeight),
+        ) {
+            Icon(Icons.Filled.CheckCircle, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.ok), fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun ServerCheckStatus(check: ServerCheck) {
+    val (text, icon, tint) = when (check) {
+        ServerCheck.Idle, ServerCheck.Checking -> return
+        is ServerCheck.Reachable -> Triple(
+            if (check.version.isEmpty()) stringResource(R.string.server_reachable)
+            else stringResource(R.string.server_reachable_version, check.version),
+            Icons.Filled.CheckCircle,
+            CarbureColors.Green,
+        )
+        ServerCheck.UpdateRequired -> Triple(stringResource(R.string.error_update_required), Icons.Filled.Warning, CarbureColors.Orange)
+        ServerCheck.Unreachable -> Triple(stringResource(R.string.server_unreachable), Icons.Filled.Error, CarbureColors.Red)
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -355,27 +474,6 @@ private fun LoginButton(state: LoginUiState, onClick: () -> Unit) {
 private fun ServerSettingsButton(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     IconToggleButton(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier) {
         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.server_settings), tint = Color.White)
-    }
-}
-
-@Composable
-private fun ServerUrlField(value: String, onValueChange: (String) -> Unit, focusOnShow: Boolean) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (focusOnShow) focus.requestFocus() }
-    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)) {
-        Column(Modifier.padding(top = 8.dp, start = 12.dp, end = 12.dp)) {
-            FieldLabel(stringResource(R.string.server_url), Icons.Filled.Dns)
-            TextField(
-                value = value,
-                onValueChange = onValueChange,
-                placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodySmall,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                colors = transparentFieldColors(),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
-        }
     }
 }
 

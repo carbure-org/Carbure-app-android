@@ -53,6 +53,12 @@ class AuthService @Inject constructor(
     private suspend fun device(): DeviceInfo =
         DeviceInfo(deviceService.deviceName, deviceService.refreshDeviceToken().orEmpty(), DeviceInfo.PLATFORM)
 
+    /** Health of [serverUrl], checked from the login screen without saving it. */
+    suspend fun health(serverUrl: String): ServerHealth {
+        val url = ServerConfiguration.httpUrl(serverUrl)?.resolve("health") ?: throw InvalidServerUrlException()
+        return api.healthAt(url.toString())
+    }
+
     /** A server that does not answer the health check is left to the login request. */
     private suspend fun checkServerVersion() {
         val health = try {

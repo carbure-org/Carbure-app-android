@@ -4,6 +4,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import org.carbure.app.BuildConfig
 import org.carbure.app.R
 import org.carbure.app.core.data.AppPreferences
 import org.carbure.app.core.data.ServerConfiguration
@@ -12,11 +13,13 @@ import org.carbure.app.core.network.AuthService
 import org.carbure.app.core.network.LoginResult
 import org.carbure.app.core.network.MfaChallenge
 import org.carbure.app.core.network.VerifiedLogin
+import org.carbure.app.core.network.requiresUpdate
 import org.carbure.app.core.services.BiometricAuthService
 import org.carbure.app.core.services.BiometricException
 import org.carbure.app.core.services.CredentialStore
 import org.carbure.app.shared.UiText
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +43,8 @@ data class LoginUiState(
     val recoveryCodes: List<String> = emptyList(),
     /** A server link waits for confirmation: no automatic biometric login meanwhile. */
     val hasPendingServerLink: Boolean = false,
+    /** Result of the last test of [serverUrl], reset when the URL changes. */
+    val serverCheck: ServerCheck = ServerCheck.Idle,
 ) {
     val isFormValid: Boolean
         get() = username.isNotBlank() && password.isNotEmpty() && ServerConfiguration.isValidUrl(serverUrl)
@@ -52,6 +57,16 @@ data class LoginUiState(
         /** The 6 digits of an authenticator app; a recovery code is longer. */
         const val MIN_MFA_CODE_LENGTH = 6
     }
+}
+
+/** Result of the test of a server URL from the login screen. */
+sealed interface ServerCheck {
+    data object Idle : ServerCheck
+    data object Checking : ServerCheck
+    data class Reachable(val version: String) : ServerCheck
+    /** The server answers but needs a newer version of the app. */
+    data object UpdateRequired : ServerCheck
+    data object Unreachable : ServerCheck
 }
 
 /** Credentials of a login waiting for its second factor, saved once it succeeds. */
@@ -80,13 +95,14 @@ class LoginViewModel @Inject constructor(
 
     private var pendingLogin: PendingLogin? = null
     private var verifiedLogin: VerifiedLogin? = null
+    private var serverCheckJob: Job? = null
 
     init {
         refreshBiometricAvailability()
         viewModelScope.launch {
             // The settings may move the app to another server while this form lives
             preferences.serverUrl.drop(1).collect { url ->
-                _uiState.update { it.copy(serverUrl = url) }
+                _uiState.update { it.withServerUrl(url) }
                 refreshBiometricAvailability()
             }
         }
@@ -96,7 +112,7 @@ class LoginViewModel @Inject constructor(
         viewModelScope.launch {
             serverLinks.applied.filterNotNull().collect { link ->
                 _uiState.update {
-                    it.copy(serverUrl = link.serverUrl, username = link.username ?: it.username, password = "")
+                    it.withServerUrl(link.serverUrl).copy(username = link.username ?: it.username, password = "")
                 }
                 refreshBiometricAvailability()
             }
@@ -107,7 +123,34 @@ class LoginViewModel @Inject constructor(
 
     fun onPasswordChange(value: String) = _uiState.update { it.copy(password = value) }
 
-    fun onServerUrlChange(value: String) = _uiState.update { it.copy(serverUrl = value) }
+    fun onServerUrlChange(value: String) = _uiState.update { it.withServerUrl(value) }
+
+    /** Checks that the typed server URL answers `GET health`, without saving it. */
+    fun testServer() {
+        val serverUrl = _uiState.value.serverUrl
+        if (!ServerConfiguration.isValidUrl(serverUrl)) return
+        serverCheckJob?.cancel()
+        _uiState.update { it.copy(serverCheck = ServerCheck.Checking) }
+        serverCheckJob = viewModelScope.launch {
+            val result = try {
+                val health = authService.health(serverUrl.trim())
+                if (health.requiresUpdate(BuildConfig.VERSION_NAME)) ServerCheck.UpdateRequired
+                else ServerCheck.Reachable(health.version.orEmpty())
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                ServerCheck.Unreachable
+            }
+            // The URL may have been edited while the server was answering
+            _uiState.update { if (it.serverUrl == serverUrl) it.copy(serverCheck = result) else it }
+        }
+    }
+
+    private fun LoginUiState.withServerUrl(url: String): LoginUiState {
+        if (url == serverUrl) return this
+        serverCheckJob?.cancel()
+        return copy(serverUrl = url, serverCheck = ServerCheck.Idle)
+    }
 
     fun clearError() = _uiState.update { it.copy(errorMessage = null) }
 

@@ -32,6 +32,11 @@ S = [
     ("server_url", "Server URL", "URL du serveur"),
     ("server_settings", "Server settings", "Réglages du serveur"),
     ("server_url_placeholder", "https://api.example.com/", "https://api.example.com/"),
+    ("server_test", "Test", "Tester"),
+    ("server_testing", "Testing...", "Test en cours..."),
+    ("server_reachable", "Server reachable", "Serveur joignable"),
+    ("server_reachable_version", "Server reachable (version %1$s)", "Serveur joignable (version %1$s)"),
+    ("server_unreachable", "Unable to reach the server. Please check the URL", "Impossible de joindre le serveur. Vérifiez l'URL"),
     ("biometrics", "Biometrics", "Biométrie"),
     ("biometric_prompt_reason", "Authenticate to access Carbure", "Authentifiez-vous pour accéder à Carbure"),
     # Errors
