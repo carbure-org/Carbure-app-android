@@ -65,8 +65,44 @@ sera prochainement disponible sur **Google Play**.
 ./gradlew assembleDebug          # APK de debug : app/build/outputs/apk/debug/
 ./gradlew installDebug           # installer sur l'appareil ou l'émulateur connecté
 ./gradlew testDebugUnitTest      # tests unitaires (modèles, logique des écrans)
-./gradlew assembleRelease        # APK minifiée (R8) ; signature de release à configurer
+./gradlew bundleRelease          # App Bundle de Google Play (R8), signé : voir ci-dessous
 ```
+
+## Publier sur Google Play
+
+L'App Bundle (`.aab`) est signé avec la **clé d'upload** ; Google Play le re-signe avec la
+clé de l'app (Play App Signing). La clé d'upload et ses mots de passe ne sont **jamais**
+versionnés (`.gitignore` : `keystore.properties`, `*.jks`).
+
+**En local**, avec un fichier `keystore.properties` à la racine du projet (ou un lien vers
+celui gardé hors du dépôt) :
+
+```properties
+storeFile=/chemin/vers/carbure-upload.jks
+storePassword=…
+keyAlias=upload
+keyPassword=…
+```
+
+```bash
+./gradlew bundleRelease -PversionCode=2 -PversionName=1.2.0
+# app/build/outputs/bundle/release/app-release.aab
+```
+
+Chaque envoi sur Google Play exige un `versionCode` plus grand que le précédent.
+Sans `keystore.properties` ni les variables ci-dessous, l'App Bundle n'est pas signé.
+
+**Par la CI** : le workflow `Release` construit l'App Bundle signé à chaque tag `vX.Y.Z`
+(joint à la release GitHub, avec son SHA-256) ou à la demande (*Run workflow*, artefact
+du run). Son `versionName` est celui du tag, son `versionCode` 100 + le numéro du run.
+Secrets du dépôt :
+
+| Secret | Contenu |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | le fichier `.jks` en base64 (`base64 -w0 carbure-upload.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` | mot de passe du keystore |
+| `ANDROID_KEY_ALIAS` | alias de la clé (`upload`) |
+| `ANDROID_KEY_PASSWORD` | mot de passe de la clé |
 
 **Notifications push** : sans `app/google-services.json` (jamais versionné, voir
 `.gitignore`), l'app se compile et fonctionne, sans push. Avec ce fichier du projet
@@ -104,7 +140,8 @@ python3 scripts/gen_strings.py
   (`platform: "android"`) ; le serveur passe par le relais Carbure Push, qui détient le
   compte de service du projet Firebase.
 - **App Links** : le site `carbure.org` doit servir `/.well-known/assetlinks.json` avec
-  l'empreinte SHA-256 de la clé de signature de release (ou de Play App Signing) pour que
+  l'empreinte SHA-256 de la clé de signature de l'app affichée par la Play Console
+(Play App Signing ; pas celle de la clé d'upload) pour que
   les liens `https://carbure.org/app/…` ouvrent l'app directement
   (`adb shell pm get-app-links org.carbure.app` → `verified`).
 - **Compatibilité** : le serveur n'est pas mis à jour en même temps que l'app ; il
