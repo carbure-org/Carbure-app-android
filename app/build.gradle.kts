@@ -34,12 +34,12 @@ val releaseKeystore = signingValue("storeFile", "ANDROID_KEYSTORE_FILE")
 
 android {
     namespace = "org.carbure.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "org.carbure.app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         // Given by the release workflow (-PversionCode, -PversionName): each upload to
         // Google Play needs a greater versionCode
         versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
