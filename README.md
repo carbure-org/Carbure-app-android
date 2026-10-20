@@ -53,7 +53,7 @@ sera prochainement disponible sur **Google Play**.
 
 - **JDK 17** et le SDK Android (Android Studio, ou les outils en ligne de commande) ;
   Gradle 9 par le wrapper `./gradlew`.
-- Android **8.0** (API 26) minimum, cible API 35.
+- Android **8.0** (API 26) minimum, cible API 36.
 - Un serveur Carbure (ou le serveur de démo) ; pour développer en local, le serveur se
   lance avec `./start.sh` dans le dépôt [Carbure](https://github.com/ltoinel/Carbure)
   (`http://10.0.2.2:8000/api/` depuis l'émulateur). Le HTTP en clair est autorisé pour
