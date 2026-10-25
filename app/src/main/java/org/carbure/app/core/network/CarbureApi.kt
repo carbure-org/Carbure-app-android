@@ -28,6 +28,10 @@ interface CarbureApi {
     suspend fun login(@Body request: LoginRequest): LoginResponse
 
     /** Second step of a two-factor login. */
+    /** Push token received after the login or renewed by Firebase (server 1.11.0 and later). */
+    @POST("device")
+    suspend fun registerDevice(@Body device: DeviceInfo): JsonElement
+
     @POST("user/login/mfa")
     suspend fun loginMfa(@Body request: MfaLoginRequest): LoginResponse
 
@@ -117,9 +121,19 @@ data class LoginRequest(
     val mfa: Boolean,
 )
 
-/** Device registered at login for the push notifications (FCM token). */
+/**
+ * Device registered at login, or by `POST device` once signed in, for the push
+ * notifications (FCM token), with its model and versions shown in "My devices".
+ */
 @Serializable
-data class DeviceInfo(val name: String, val token: String, val platform: String) {
+data class DeviceInfo(
+    val name: String,
+    val token: String,
+    val platform: String,
+    val model: String? = null,
+    @SerialName("os_version") val osVersion: String? = null,
+    @SerialName("app_version") val appVersion: String? = null,
+) {
     companion object {
         const val PLATFORM = "android"
     }

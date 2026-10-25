@@ -42,8 +42,11 @@ data class MfaChallenge(
     }
 }
 
-/** A login whose second factor was accepted, waiting to open its session. */
-data class VerifiedLogin(val token: String, val recoveryCodes: List<String>)
+/**
+ * A login whose second factor was accepted, waiting to open its session, with the push
+ * token sent with it (empty: none).
+ */
+data class VerifiedLogin(val token: String, val recoveryCodes: List<String>, val deviceToken: String = "")
 
 /** The server needs a newer version of the app (`min_mobile_version` of `GET health`). */
 class AppUpdateRequiredException : Exception("This server needs a newer version of the app")

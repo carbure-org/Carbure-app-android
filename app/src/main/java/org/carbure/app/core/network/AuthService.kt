@@ -4,6 +4,7 @@ import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.BuildConfig
 import org.carbure.app.core.data.ServerConfiguration
 import org.carbure.app.core.services.DeviceService
+import org.carbure.app.core.services.PushRegistrar
 import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,6 +16,7 @@ class AuthService @Inject constructor(
     private val session: SessionManager,
     private val deviceService: DeviceService,
     private val repository: CarbureRepository,
+    private val pushRegistrar: PushRegistrar,
 ) {
     /**
      * Authenticates and starts the session, unless the server asks for a second factor:
@@ -28,9 +30,11 @@ class AuthService @Inject constructor(
 
     private suspend fun authenticate(username: String, password: String): LoginResult {
         checkServerVersion()
-        val response = api.login(LoginRequest(username, password, device(), mfa = true))
+        val device = device()
+        val response = api.login(LoginRequest(username, password, device, mfa = true))
         response.token?.takeIf { it.isNotEmpty() }?.let {
             session.start(it)
+            pushRegistrar.loggedIn(device.token)
             return LoginResult.Session
         }
         return MfaChallenge.from(response)?.let(LoginResult::Challenge)
@@ -43,15 +47,18 @@ class AuthService @Inject constructor(
      * authenticator was just registered) have been shown.
      */
     suspend fun verifyMfa(challenge: MfaChallenge, code: String): VerifiedLogin {
-        val response = api.loginMfa(MfaLoginRequest(challenge.token, code.trim(), device()))
+        val device = device()
+        val response = api.loginMfa(MfaLoginRequest(challenge.token, code.trim(), device))
         val token = response.token?.takeIf { it.isNotEmpty() } ?: throw IllegalStateException("Unexpected login response")
-        return VerifiedLogin(token, response.recoveryCodes)
+        return VerifiedLogin(token, response.recoveryCodes, device.token)
     }
 
-    fun open(login: VerifiedLogin) = session.start(login.token)
+    fun open(login: VerifiedLogin) {
+        session.start(login.token)
+        pushRegistrar.loggedIn(login.deviceToken)
+    }
 
-    private suspend fun device(): DeviceInfo =
-        DeviceInfo(deviceService.deviceName, deviceService.refreshDeviceToken().orEmpty(), DeviceInfo.PLATFORM)
+    private suspend fun device(): DeviceInfo = deviceService.deviceInfo(deviceService.refreshDeviceToken().orEmpty())
 
     /** Health of [serverUrl], checked from the login screen without saving it. */
     suspend fun health(serverUrl: String): ServerHealth {
