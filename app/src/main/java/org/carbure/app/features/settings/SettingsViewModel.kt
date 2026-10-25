@@ -52,6 +52,8 @@ data class SettingsUiState(
     val biometricAvailable: Boolean = false,
     val biometricEnabled: Boolean = false,
     val hasDeviceToken: Boolean = false,
+    /** False when the build has no Firebase configuration: no notification at all. */
+    val pushConfigured: Boolean = true,
     val isSendingPush: Boolean = false,
     val pushTestResult: PushTestResult? = null,
     /** Server waiting for the user to confirm the change. */
@@ -72,7 +74,7 @@ class SettingsViewModel @Inject constructor(
     private val serverSwitcher: ServerSwitcher,
     private val repository: CarbureRepository,
     private val session: SessionManager,
-    deviceService: DeviceService,
+    private val deviceService: DeviceService,
 ) : ViewModel() {
 
     private val editedUrl = MutableStateFlow(preferences.serverUrl.value)
@@ -92,7 +94,7 @@ class SettingsViewModel @Inject constructor(
         combine(pushState, pendingServerUrl, ::Pair),
     ) { server, edited, (available, enabled), token, (push, pending) ->
         val (sending, result) = push
-        SettingsUiState(server, edited, available, enabled, token != null, sending, result, pending)
+        SettingsUiState(server, edited, available, enabled, token != null, deviceService.isPushConfigured, sending, result, pending)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -102,6 +104,7 @@ class SettingsViewModel @Inject constructor(
             biometricAvailable = biometricAvailable.value,
             biometricEnabled = preferences.biometricEnabled.value,
             hasDeviceToken = deviceService.deviceToken.value != null,
+            pushConfigured = deviceService.isPushConfigured,
         ),
     )
 

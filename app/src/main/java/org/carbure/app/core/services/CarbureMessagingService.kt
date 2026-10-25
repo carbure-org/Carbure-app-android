@@ -25,10 +25,10 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class CarbureMessagingService : FirebaseMessagingService() {
 
-    @Inject lateinit var deviceService: DeviceService
+    @Inject lateinit var pushRegistrar: PushRegistrar
 
     override fun onNewToken(token: String) {
-        deviceService.updateDeviceToken(token)
+        pushRegistrar.tokenChanged(token)
     }
 
     override fun onMessageReceived(message: RemoteMessage) {

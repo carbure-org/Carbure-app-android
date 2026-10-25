@@ -218,7 +218,13 @@ private fun BiometricSection(state: SettingsUiState, onToggle: (Boolean) -> Unit
 private fun NotificationsSection(state: SettingsUiState, onTestPush: () -> Unit) {
     GroupedSection(
         header = stringResource(R.string.notifications),
-        footer = stringResource(if (state.hasDeviceToken) R.string.test_push_description else R.string.push_not_available_description),
+        footer = stringResource(
+            when {
+                state.hasDeviceToken -> R.string.test_push_description
+                state.pushConfigured -> R.string.push_not_available_description
+                else -> R.string.push_not_configured_description
+            }
+        ),
     ) {
         if (state.hasDeviceToken) {
             GroupedRow(onClick = onTestPush, enabled = !state.isSendingPush) {

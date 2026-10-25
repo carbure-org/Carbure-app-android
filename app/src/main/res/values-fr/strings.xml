@@ -184,6 +184,7 @@
     <string name="push_refused">La notification n\'a pas été envoyée : %1$s</string>
     <string name="push_not_available">Notifications Push non disponibles</string>
     <string name="push_not_available_description">Activez les notifications dans Paramètres pour tester</string>
+    <string name="push_not_configured_description">Cette version de l\'application ne peut pas recevoir de notifications</string>
     <string name="copyright">© 2023-2026 Tous droits réservés</string>
     <string name="logout_message">Êtes-vous sûr de vouloir vous déconnecter ?</string>
     <string name="logout_description">Vous devrez vous reconnecter pour accéder à vos données.</string>

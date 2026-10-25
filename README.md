@@ -103,10 +103,13 @@ Secrets du dépôt :
 | `ANDROID_KEYSTORE_PASSWORD` | mot de passe du keystore |
 | `ANDROID_KEY_ALIAS` | alias de la clé (`upload`) |
 | `ANDROID_KEY_PASSWORD` | mot de passe de la clé |
+| `GOOGLE_SERVICES_JSON_BASE64` | `app/google-services.json` du projet Firebase, en base64 (`base64 -w0 google-services.json`) : sans lui, la release échoue |
 
 **Notifications push** : sans `app/google-services.json` (jamais versionné, voir
 `.gitignore`), l'app se compile et fonctionne, sans push. Avec ce fichier du projet
-Firebase de Carbure, le plugin Google Services est appliqué automatiquement.
+Firebase de Carbure, le plugin Google Services est appliqué automatiquement ; la release
+l'écrit depuis le secret `GOOGLE_SERVICES_JSON_BASE64`. La CI des pull requests
+(`.github/workflows/ci.yml`) compile et teste l'app sans Firebase.
 
 ## Organisation du code
 
@@ -137,8 +140,10 @@ python3 scripts/gen_strings.py
   la valeur par défaut est dans `core/data/ServerConfiguration.kt`.
 - **Identifiant** : `org.carbure.app` (`applicationId` et `namespace`).
 - **Notifications push** : le jeton FCM est envoyé au serveur à chaque connexion
-  (`platform: "android"`) ; le serveur passe par le relais Carbure Push, qui détient le
-  compte de service du projet Firebase.
+  (`platform: "android"`, avec le modèle et les versions d'Android et de l'app). Un jeton
+  arrivé après la connexion, ou renouvelé par Firebase, est envoyé par `POST /device`
+  (`PushRegistrar`, serveur 1.11.0 et plus) ; le serveur passe par le relais Carbure Push,
+  qui détient le compte de service du projet Firebase.
 - **App Links** : le site `carbure.org` doit servir `/.well-known/assetlinks.json` avec
   l'empreinte SHA-256 de la clé de signature de l'app affichée par la Play Console
 (Play App Signing ; pas celle de la clé d'upload) pour que

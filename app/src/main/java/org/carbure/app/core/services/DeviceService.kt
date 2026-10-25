@@ -6,6 +6,8 @@ import android.util.Log
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.qualifiers.ApplicationContext
+import org.carbure.app.BuildConfig
+import org.carbure.app.core.network.DeviceInfo
 import org.carbure.app.core.data.AppPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +22,7 @@ import javax.inject.Singleton
 class DeviceService @Inject constructor(
     @ApplicationContext private val context: Context,
     private val preferences: AppPreferences,
-) {
+) : PushTokenSource {
     /** Kept in memory only: [refreshDeviceToken] asks Firebase for it at each login. */
     private val _deviceToken = MutableStateFlow<String?>(null)
 
@@ -37,16 +39,26 @@ class DeviceService @Inject constructor(
             "${Build.MANUFACTURER} ${Build.MODEL}"
         }
 
+    /** The device sent to the server with [token] (empty: no push token). */
+    override fun deviceInfo(token: String): DeviceInfo = DeviceInfo(
+        name = deviceName,
+        token = token,
+        platform = DeviceInfo.PLATFORM,
+        model = deviceName,
+        osVersion = "Android ${Build.VERSION.RELEASE}",
+        appVersion = BuildConfig.VERSION_NAME,
+    )
+
     /** False until a `google-services.json` is bundled with the build. */
-    val isPushConfigured: Boolean
+    override val isPushConfigured: Boolean
         get() = FirebaseApp.getApps(context).isNotEmpty()
 
-    fun updateDeviceToken(token: String) {
+    override fun updateDeviceToken(token: String) {
         _deviceToken.value = token
     }
 
     /** Fetches the current FCM token, keeping the stored one if Firebase does not answer. */
-    suspend fun refreshDeviceToken(): String? {
+    override suspend fun refreshDeviceToken(): String? {
         if (!isPushConfigured) return _deviceToken.value
         val token = try {
             withTimeoutOrNull(TOKEN_TIMEOUT_MS) { FirebaseMessaging.getInstance().token.await() }
