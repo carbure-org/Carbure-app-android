@@ -12,10 +12,3 @@ history keeps track of what was done).
       `org.carbure.app`, store `app/google-services.json` (never committed) in base64 as the
       secret `GOOGLE_SERVICES_JSON_BASE64` (the release fails without it), and give its
       service account to Carbure Push (`fcm_service_account`, checked by `push-admin check`).
-- [ ] **Dark mode**: the theme is saved in the profile (`PUT /user`) only once the migration
-      `2026-10-19_user_theme` is applied on the server (409 before: the theme stays on the
-      device).
-- [ ] **Bank sync**: the interactive synchronisation (validation by code, SMS OTP) is not
-      supported by the app.
-- [ ] Commit the pending changes (API update, App Links, package `org.carbure.app`, dark
-      mode).
