@@ -88,8 +88,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes --title "Carbure Android $VERSION_NAME"
-          gh release upload "$GITHUB_REF_NAME" carbure-*.aab* --clobber
+          # Immutable releases: the files are attached when the release is created (gh
+          # uploads them to a draft, then publishes it), never added to a published one
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "::error::The release $GITHUB_REF_NAME already exists: its files cannot be changed, push a new tag"
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" carbure-*.aab* --generate-notes --title "Carbure Android $VERSION_NAME"
 
       - name: Remove the upload key
         if: always()
