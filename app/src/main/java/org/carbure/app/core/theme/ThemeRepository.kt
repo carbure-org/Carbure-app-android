@@ -37,17 +37,23 @@ class ThemeRepository @Inject constructor(
 
     enum class SaveError { MigrationPending, Failed }
 
-    /** Reads the theme of the user profile; a profile without theme keeps the current one. */
-    suspend fun refresh() {
-        if (!session.isAuthenticated) return
-        try {
+    /**
+     * Reads the theme of the user profile; a profile without theme keeps the current one.
+     *
+     * @return the profile read, null when it could not be loaded
+     */
+    suspend fun refresh(): UserProfile? {
+        if (!session.isAuthenticated) return null
+        return try {
             val profile = api.profile()
             userId = profile.id
             AppTheme.fromApi(profile.theme)?.let(preferences::setTheme)
+            profile
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (failure: Exception) {
             Log.e(TAG, "Theme of the profile not loaded", failure)
+            null
         }
     }
 

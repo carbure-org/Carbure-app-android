@@ -155,7 +155,9 @@ fun BudgetDetailScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var lastKnown by remember { mutableStateOf<Budget?>(null) }
     val budget = state.budget(budgetId)?.also { lastKnown = it } ?: lastKnown
+    val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
     var isEditing by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(readOnly) { if (readOnly) isEditing = false }
     var graphExpanded by rememberSaveable { mutableStateOf(true) }
     val hasSubcategories = state.hasSubcategories(budgetId)
 
@@ -186,7 +188,11 @@ fun BudgetDetailScreen(
                 GraphToggle(expanded = false, onToggle = { graphExpanded = true })
             }
             Spacer(Modifier.weight(1f))
-            GlassIconButton(Icons.Filled.Settings, stringResource(R.string.edit_budget)) { isEditing = !isEditing }
+            if (readOnly) {
+                Spacer(Modifier.size(BudgetLayout.buttonContainer))
+            } else {
+                GlassIconButton(Icons.Filled.Settings, stringResource(R.string.edit_budget)) { isEditing = !isEditing }
+            }
         }
 
         Column(Modifier.animateContentSize()) {

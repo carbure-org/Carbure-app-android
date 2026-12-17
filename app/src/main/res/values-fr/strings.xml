@@ -193,4 +193,7 @@
     <string name="demo_try_description">Découvrez Carbure avec des données d\'exemple sur le serveur de démo</string>
     <string name="error_demo_unavailable">Le serveur de démo n\'est pas disponible. Veuillez réessayer plus tard</string>
     <string name="demo_badge">DÉMO</string>
+    <string name="read_only_account">Compte en lecture seule</string>
+    <string name="read_only_notice">Compte en lecture seule : consultation uniquement</string>
+    <string name="error_read_only">Votre compte est en lecture seule : demandez à un administrateur de changer votre rôle</string>
 </resources>

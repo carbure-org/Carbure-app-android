@@ -26,6 +26,7 @@ import okhttp3.Request
 import java.io.IOException
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import org.carbure.app.core.data.UserAccess
 import javax.inject.Inject
 
 enum class SyncState { Idle, Syncing, Completed, Failed }
@@ -167,7 +168,12 @@ class BankSyncViewModel @Inject constructor(
             try {
                 call.execute().use { response ->
                     if (!response.isSuccessful) {
-                        throw SyncError(UiText.Resource(R.string.error_server_code, listOf(response.code)))
+                        val readOnly = response.code == HTTP_FORBIDDEN &&
+                            UserAccess.isReadOnlyError(response.peekBody(MAX_ERROR_BYTES).string())
+                        throw SyncError(
+                            if (readOnly) UiText.Resource(R.string.error_read_only)
+                            else UiText.Resource(R.string.error_server_code, listOf(response.code))
+                        )
                     }
                     addLog(UiText.Resource(R.string.sync_log_connected), LogLine.Type.Success)
                     val source = response.body?.source() ?: throw SyncError(UiText.Resource(R.string.error_invalid_response))
@@ -194,4 +200,9 @@ class BankSyncViewModel @Inject constructor(
     }
 
     private class SyncError(val reason: UiText) : Exception()
+
+    private companion object {
+        const val HTTP_FORBIDDEN = 403
+        const val MAX_ERROR_BYTES = 4_096L
+    }
 }
