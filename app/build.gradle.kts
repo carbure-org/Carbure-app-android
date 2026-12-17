@@ -1,4 +1,5 @@
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
@@ -12,7 +13,7 @@ plugins {
 // Firebase is only wired in once the project's google-services.json has been dropped
 // into app/: without it the plugin fails the build, and the app runs without push.
 if (file("google-services.json").exists()) {
-    apply(plugin = libs.plugins.google.services.get().pluginId)
+    pluginManager.apply(libs.plugins.google.services.get().pluginId)
 }
 
 // Release signing with the upload key (Play App Signing signs the published app): the
@@ -34,16 +35,16 @@ val releaseKeystore = signingValue("storeFile", "ANDROID_KEYSTORE_FILE")
 
 android {
     namespace = "org.carbure.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "org.carbure.app"
-        minSdk = 26
+        minSdk = 31
         targetSdk = 36
         // Given by the release workflow (-PversionCode, -PversionName): each upload to
         // Google Play needs a greater versionCode
         versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
-        versionName = findProperty("versionName") as String? ?: "1.1"
+        versionName = (findProperty("versionName") as String?) ?: "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -66,7 +67,7 @@ android {
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
         }
     }
@@ -76,10 +77,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -87,6 +84,12 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
     }
 }
 
