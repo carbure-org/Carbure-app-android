@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.Serializable
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import org.carbure.app.core.data.UserAccess
 import javax.inject.Inject
 
 @Serializable private data object SplashRoute
@@ -53,17 +54,26 @@ class RootViewModel @Inject constructor(
     session: SessionManager,
     private val authService: AuthService,
     themeRepository: ThemeRepository,
+    userAccess: UserAccess,
 ) : ViewModel() {
+
+    /** A read-only member (role viewer) does not see the actions that write. */
+    val readOnly: StateFlow<Boolean> = userAccess.readOnly
 
     val isAuthenticated: StateFlow<Boolean> = session.tokenFlow
         .map { !it.isNullOrEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, session.isAuthenticated)
 
     init {
-        // The theme of the profile applies once signed in
+        // The theme and the role of the profile apply once signed in
         viewModelScope.launch {
             isAuthenticated.collect { signedIn ->
-                if (signedIn) themeRepository.refresh() else themeRepository.sessionEnded()
+                if (signedIn) {
+                    themeRepository.refresh()?.let { userAccess.update(it.role) }
+                } else {
+                    themeRepository.sessionEnded()
+                    userAccess.sessionEnded()
+                }
             }
         }
     }
@@ -75,6 +85,7 @@ class RootViewModel @Inject constructor(
 @Composable
 fun CarbureApp(viewModel: RootViewModel = hiltViewModel()) {
     val isAuthenticated by viewModel.isAuthenticated.collectAsStateWithLifecycle()
+    val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
 
     AnimatedContent(
         targetState = isAuthenticated,
@@ -83,13 +94,17 @@ fun CarbureApp(viewModel: RootViewModel = hiltViewModel()) {
         },
         label = "session",
     ) { authenticated ->
-        if (authenticated) AuthenticatedNavHost(onLogout = viewModel::logout) else LoginScreen()
+        if (authenticated) {
+            AuthenticatedNavHost(readOnly = readOnly, onLogout = viewModel::logout)
+        } else {
+            LoginScreen()
+        }
     }
     ServerLinkDialog()
 }
 
 @Composable
-private fun AuthenticatedNavHost(onLogout: () -> Unit) {
+private fun AuthenticatedNavHost(readOnly: Boolean, onLogout: () -> Unit) {
     val navController = rememberNavController()
     NavHost(navController = navController, startDestination = SplashRoute) {
         composable<SplashRoute> {
@@ -104,6 +119,7 @@ private fun AuthenticatedNavHost(onLogout: () -> Unit) {
             MenuScreen(
                 onClose = { navController.popBackStack() },
                 onNavigate = { navController.navigate(it.route()) },
+                readOnly = readOnly,
             )
         }
         composable<TrendRoute> { TrendScreen(onBack = navController::navigateUpSafely) }

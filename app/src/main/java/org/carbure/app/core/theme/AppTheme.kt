@@ -22,6 +22,9 @@ enum class AppTheme(val apiValue: String) {
     }
 }
 
-/** The part of `GET user/me` the app uses; [theme] is absent on servers without themes. */
+/**
+ * The part of `GET user/me` the app uses; [theme] is absent on servers without themes, and
+ * [role] (`admin`, `member` or `viewer`) on servers without roles (before 1.14.0).
+ */
 @Serializable
-data class UserProfile(val id: Int, val theme: String? = null)
+data class UserProfile(val id: Int, val theme: String? = null, val role: String? = null)

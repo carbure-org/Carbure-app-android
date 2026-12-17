@@ -34,10 +34,12 @@ object NetworkModule {
     fun provideOkHttpClient(
         baseUrlInterceptor: BaseUrlInterceptor,
         authInterceptor: AuthInterceptor,
+        readOnlyInterceptor: ReadOnlyInterceptor,
     ): OkHttpClient {
         val builder = OkHttpClient.Builder()
             .addInterceptor(baseUrlInterceptor)
             .addInterceptor(authInterceptor)
+            .addInterceptor(readOnlyInterceptor)
             .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
 

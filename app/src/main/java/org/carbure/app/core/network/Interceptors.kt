@@ -2,6 +2,7 @@ package org.carbure.app.core.network
 
 import org.carbure.app.core.data.AppPreferences
 import org.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.core.data.UserAccess
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -50,5 +51,27 @@ class AuthInterceptor @Inject constructor(
             chain.request().newBuilder().header("Authorization", "Bearer $token").build()
         }
         return chain.proceed(request)
+    }
+}
+
+/**
+ * Turns the app read-only when the server refuses a request with `403 read_only`: the
+ * role of the user changed to viewer since the profile was read, or was not read.
+ */
+class ReadOnlyInterceptor @Inject constructor(
+    private val access: UserAccess,
+) : Interceptor {
+
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val response = chain.proceed(chain.request())
+        if (response.code == HTTP_FORBIDDEN && UserAccess.isReadOnlyError(response.peekBody(MAX_ERROR_BYTES).string())) {
+            access.markReadOnly()
+        }
+        return response
+    }
+
+    private companion object {
+        const val HTTP_FORBIDDEN = 403
+        const val MAX_ERROR_BYTES = 4_096L
     }
 }
