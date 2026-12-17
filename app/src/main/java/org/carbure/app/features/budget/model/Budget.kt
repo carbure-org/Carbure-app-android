@@ -16,7 +16,8 @@ data class Budget(
 ) {
     val remaining: Double get() = budget - consummed
 
-    val isExceeded: Boolean get() = consummed > budget
+    /** Only a defined budget can be exceeded: without one, what is spent is no overspending. */
+    val isExceeded: Boolean get() = budget > 0 && consummed > budget
 
     val isWarning: Boolean get() = progress > WARNING_PROGRESS && !isExceeded
 
