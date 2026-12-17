@@ -22,14 +22,9 @@ sealed class BiometricException : Exception() {
     data class Failed(val reason: String) : BiometricException()
 }
 
-/** Wraps `BiometricPrompt` (fingerprint, face) behind a suspending call. */
-@Singleton
-class BiometricAuthService @Inject constructor(
-    @ApplicationContext private val context: Context,
-) {
+/** Strong biometric authentication (fingerprint, face) of one Keystore operation. */
+interface BiometricAuthService {
     val isBiometricAvailable: Boolean
-        get() = BiometricManager.from(context).canAuthenticate(BIOMETRIC_STRONG) ==
-            BiometricManager.BIOMETRIC_SUCCESS
 
     /**
      * Shows the system prompt and returns [cipher] once the user is recognised, authorized
@@ -37,7 +32,19 @@ class BiometricAuthService @Inject constructor(
      *
      * @throws BiometricException when the prompt cannot be shown or is dismissed.
      */
-    suspend fun authenticate(
+    suspend fun authenticate(activity: FragmentActivity, title: String, negativeButton: String, cipher: Cipher): Cipher
+}
+
+/** [BiometricAuthService] wrapping `BiometricPrompt` behind a suspending call. */
+@Singleton
+class SystemBiometricAuthService @Inject constructor(
+    @ApplicationContext private val context: Context,
+) : BiometricAuthService {
+    override val isBiometricAvailable: Boolean
+        get() = BiometricManager.from(context).canAuthenticate(BIOMETRIC_STRONG) ==
+            BiometricManager.BIOMETRIC_SUCCESS
+
+    override suspend fun authenticate(
         activity: FragmentActivity,
         title: String,
         negativeButton: String,
