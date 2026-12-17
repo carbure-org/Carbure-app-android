@@ -39,7 +39,7 @@ android {
 
     defaultConfig {
         applicationId = "org.carbure.app"
-        minSdk = 26
+        minSdk = 31
         targetSdk = 36
         // Given by the release workflow (-PversionCode, -PversionName): each upload to
         // Google Play needs a greater versionCode
