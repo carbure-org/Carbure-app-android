@@ -132,14 +132,15 @@ class BankSyncViewModel @Inject constructor(
         streamJob = viewModelScope.launch {
             try {
                 stream()
-                _state.value = SyncState.Completed
+                // The last log line is written before the final state, which closes the stream.
                 addLog(UiText.Resource(R.string.sync_log_completed), LogLine.Type.Success)
+                _state.value = SyncState.Completed
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 if (_state.value != SyncState.Syncing) return@launch
-                _state.value = SyncState.Failed
                 addLog(UiText.Resource(R.string.sync_log_failed, listOf(errorReason(e))), LogLine.Type.Error)
+                _state.value = SyncState.Failed
             }
         }
     }
