@@ -51,7 +51,8 @@ private object GraphLayout {
 fun BudgetGraph(budget: Budget, categories: CategoryTree, modifier: Modifier = Modifier) {
     val category = categories.category(budget.id)
     val categoryColor = categories.color(category).forTheme()
-    val progressColor = budget.graphColor()
+    // Without a budget, nothing to judge: the colour of the category (#612)
+    val progressColor = if (budget.hasBudget) budget.graphColor() else categoryColor
     val ratio by animateFloatAsState((budget.progress / 100).coerceIn(0.0, 1.0).toFloat(), label = "budgetRing")
 
     Column(
