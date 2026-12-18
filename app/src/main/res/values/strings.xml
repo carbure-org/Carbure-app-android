@@ -194,4 +194,7 @@
     <string name="demo_try_description">Explore Carbure with sample data on the demo server</string>
     <string name="error_demo_unavailable">The demo server is not available. Please try again later</string>
     <string name="demo_badge">DEMO</string>
+    <string name="read_only_account">Read-only account</string>
+    <string name="read_only_notice">Read-only account: you can view, not change</string>
+    <string name="error_read_only">Your account is read-only: ask an administrator to change your role</string>
 </resources>

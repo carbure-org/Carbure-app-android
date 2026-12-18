@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.UserAccess
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.category.CategoryTree
 import org.carbure.app.shared.theme.CarbureColors
@@ -63,7 +64,11 @@ private const val FULL_PROGRESS = 100.0
 @HiltViewModel
 class BudgetViewModel @Inject constructor(
     private val repository: CarbureRepository,
+    userAccess: UserAccess,
 ) : ViewModel() {
+
+    /** A read-only member cannot set a budget. */
+    val readOnly: StateFlow<Boolean> = userAccess.readOnly
 
     val uiState: StateFlow<BudgetUiState> = combine(
         repository.budgets,

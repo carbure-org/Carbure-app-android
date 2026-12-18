@@ -39,6 +39,13 @@ class BudgetTest {
     }
 
     @Test
+    fun `not exceeded without a budget (carbure-org Carbure 612)`() {
+        val budget = Budget(id = 1, budget = 0.0, consummed = 45.0, progress = 0.0)
+        assertFalse(budget.isExceeded)
+        assertFalse(budget.isWarning)
+    }
+
+    @Test
     fun `warning above 80 percent while not exceeded`() {
         assertTrue(Budget(id = 1, budget = 100.0, consummed = 85.0, progress = 85.0).isWarning)
         assertFalse(Budget(id = 1, budget = 100.0, consummed = 80.0, progress = 80.0).isWarning)

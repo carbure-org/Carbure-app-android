@@ -57,7 +57,9 @@ import org.carbure.app.shared.formatApiDate
 import org.carbure.app.shared.AmountFormatter
 import org.carbure.app.shared.CategoryIcons
 import org.carbure.app.shared.components.CategoryIconBadge
+import org.carbure.app.shared.components.ReadOnlyNotice
 import org.carbure.app.shared.components.glassPanel
+import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.playSuccessFeedback
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
@@ -90,6 +92,7 @@ fun TransactionDetailScreen(
     viewModel: TransactionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
     val transaction = state.transactions.firstOrNull { it.id == transactionId }
     val scope = rememberCoroutineScope()
     val view = LocalView.current
@@ -109,6 +112,7 @@ fun TransactionDetailScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(color.copy(alpha = DetailLayout.BACKGROUND_TINT), groupedBackground)))
+            .readableWidth()
             .padding(horizontal = DetailLayout.horizontalPadding),
         verticalArrangement = Arrangement.spacedBy(DetailLayout.sectionSpacing),
     ) {
@@ -152,33 +156,38 @@ fun TransactionDetailScreen(
             }
         }
 
-        Row(
-            modifier = Modifier.padding(bottom = DetailLayout.horizontalPadding + contentBottomPadding + bottomInset),
-            horizontalArrangement = Arrangement.spacedBy(DetailLayout.cardSpacing),
-        ) {
-            ActionButton(
-                label = stringResource(R.string.categorize),
-                icon = Icons.Filled.Layers,
-                color = color,
-                enabled = true,
-                onClick = { onCategorize(transaction.id) },
-                modifier = Modifier.weight(1f),
-            )
-            ActionButton(
-                label = stringResource(R.string.point),
-                icon = Icons.Filled.CheckBox,
-                color = if (transaction.isPointed) CarbureColors.Gray else color,
-                enabled = !transaction.isPointed,
-                onClick = {
-                    scope.launch {
-                        if (viewModel.pointTransaction(transaction)) {
-                            view.playSuccessFeedback()
-                            onBack()
+        val actionsPadding = Modifier.padding(bottom = DetailLayout.horizontalPadding + contentBottomPadding + bottomInset)
+        if (readOnly) {
+            ReadOnlyNotice(actionsPadding.fillMaxWidth())
+        } else {
+            Row(
+                modifier = actionsPadding,
+                horizontalArrangement = Arrangement.spacedBy(DetailLayout.cardSpacing),
+            ) {
+                ActionButton(
+                    label = stringResource(R.string.categorize),
+                    icon = Icons.Filled.Layers,
+                    color = color,
+                    enabled = true,
+                    onClick = { onCategorize(transaction.id) },
+                    modifier = Modifier.weight(1f),
+                )
+                ActionButton(
+                    label = stringResource(R.string.point),
+                    icon = Icons.Filled.CheckBox,
+                    color = if (transaction.isPointed) CarbureColors.Gray else color,
+                    enabled = !transaction.isPointed,
+                    onClick = {
+                        scope.launch {
+                            if (viewModel.pointTransaction(transaction)) {
+                                view.playSuccessFeedback()
+                                onBack()
+                            }
                         }
-                    }
-                },
-                modifier = Modifier.weight(1f),
-            )
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

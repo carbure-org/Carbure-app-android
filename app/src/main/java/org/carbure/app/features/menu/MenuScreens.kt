@@ -44,22 +44,30 @@ import org.carbure.app.shared.components.GroupedRow
 import org.carbure.app.shared.components.GroupedSection
 import org.carbure.app.shared.components.IconTile
 import org.carbure.app.shared.components.ScreenScaffold
+import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
 import org.carbure.app.shared.theme.secondaryText
 
-enum class MenuDestination(@StringRes val title: Int, val icon: ImageVector, val color: Color) {
+/** Entries of the menu; [writes] ones are hidden from a read-only member. */
+enum class MenuDestination(@StringRes val title: Int, val icon: ImageVector, val color: Color, val writes: Boolean = false) {
     Trend(R.string.trend, Icons.AutoMirrored.Filled.ShowChart, CarbureColors.Orange),
-    BankSync(R.string.sync, Icons.Filled.Sync, CarbureColors.Green),
+    BankSync(R.string.sync, Icons.Filled.Sync, CarbureColors.Green, writes = true),
     Settings(R.string.settings, Icons.Filled.Settings, CarbureColors.Blue),
     About(R.string.about, Icons.Filled.Info, CarbureColors.Purple),
     Logout(R.string.logout, Icons.AutoMirrored.Filled.Logout, CarbureColors.Red),
+    ;
+
+    companion object {
+        /** The entries shown to the user, without the ones that write for a read-only member. */
+        fun visible(readOnly: Boolean): List<MenuDestination> = entries.filter { !readOnly || !it.writes }
+    }
 }
 
 private val versionLabel = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
 
 @Composable
-fun MenuScreen(onClose: () -> Unit, onNavigate: (MenuDestination) -> Unit) {
+fun MenuScreen(onClose: () -> Unit, onNavigate: (MenuDestination) -> Unit, readOnly: Boolean = false) {
     ScreenScaffold(
         title = stringResource(R.string.menu),
         onBack = onClose,
@@ -74,11 +82,14 @@ fun MenuScreen(onClose: () -> Unit, onNavigate: (MenuDestination) -> Unit) {
                         Text(stringResource(R.string.app_name), fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Text(stringResource(R.string.slogan), style = CarbureText.label, color = secondaryText)
                         Text(versionLabel, style = CarbureText.caption2, color = secondaryText.copy(alpha = 0.7f))
+                        if (readOnly) {
+                            Text(stringResource(R.string.read_only_account), style = CarbureText.caption2, color = secondaryText)
+                        }
                     }
                 }
             }
             GroupedSection {
-                MenuDestination.entries.forEachIndexed { index, destination ->
+                MenuDestination.visible(readOnly).forEachIndexed { index, destination ->
                     if (index > 0) GroupedDivider()
                     GroupedRow(onClick = { onNavigate(destination) }) {
                         IconTile(destination.icon, destination.color, size = 36.dp)
@@ -172,6 +183,7 @@ private fun ScrollingColumn(modifier: Modifier = Modifier, content: @Composable 
     Column(
         modifier
             .verticalScroll(rememberScrollState())
+            .readableWidth()
             .padding(16.dp)
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(24.dp),

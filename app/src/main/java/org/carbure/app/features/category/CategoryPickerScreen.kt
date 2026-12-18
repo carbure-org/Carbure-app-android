@@ -44,6 +44,7 @@ import org.carbure.app.features.category.model.Category
 import org.carbure.app.features.transaction.TransactionViewModel
 import org.carbure.app.shared.CategoryIcons
 import org.carbure.app.shared.components.EmptyState
+import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.playSuccessFeedback
 import org.carbure.app.shared.theme.CarbureText
 import kotlinx.coroutines.launch
@@ -87,7 +88,7 @@ fun CategoryPickerScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().readableWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (parentCategory != 0) goUp() else onBack() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
             }
@@ -107,8 +108,10 @@ fun CategoryPickerScreen(
             contentPadding = PaddingValues(bottom = contentBottomPadding + bottomInset),
         ) {
             items(categories, key = { it.id }) { category ->
-                CategoryRow(category = category, tree = tree, onClick = { onSelect(category) })
-                HorizontalDivider(Modifier.padding(start = 56.dp))
+                Column(Modifier.readableWidth()) {
+                    CategoryRow(category = category, tree = tree, onClick = { onSelect(category) })
+                    HorizontalDivider(Modifier.padding(start = 56.dp))
+                }
             }
         }
     }

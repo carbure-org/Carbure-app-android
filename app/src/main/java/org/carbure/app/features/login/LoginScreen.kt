@@ -87,6 +87,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.carbure.app.R
+import org.carbure.app.shared.components.ContentWidth
+import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.secondaryText
 import kotlinx.coroutines.delay
@@ -150,6 +152,7 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
                 .statusBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
+                .readableWidth(ContentWidth.form)
                 .padding(horizontal = LoginLayout.horizontalPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

@@ -57,6 +57,7 @@ import org.carbure.app.features.transaction.TransactionList
 import org.carbure.app.features.transaction.transactionDestinations
 import org.carbure.app.shared.components.EmptyState
 import org.carbure.app.shared.components.glassPanel
+import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.groupedBackground
 import kotlinx.serialization.Serializable
@@ -138,7 +139,12 @@ private fun BudgetColumn(
         verticalArrangement = Arrangement.spacedBy(BudgetLayout.listSpacing),
     ) {
         items(budgets, key = { it.id }) { budget ->
-            BudgetRow(budget = budget, categories = state.categories, onClick = { onBudgetClick(budget.id) })
+            BudgetRow(
+                budget = budget,
+                categories = state.categories,
+                onClick = { onBudgetClick(budget.id) },
+                modifier = Modifier.readableWidth(),
+            )
         }
     }
 }
@@ -155,7 +161,9 @@ fun BudgetDetailScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var lastKnown by remember { mutableStateOf<Budget?>(null) }
     val budget = state.budget(budgetId)?.also { lastKnown = it } ?: lastKnown
+    val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
     var isEditing by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(readOnly) { if (readOnly) isEditing = false }
     var graphExpanded by rememberSaveable { mutableStateOf(true) }
     val hasSubcategories = state.hasSubcategories(budgetId)
 
@@ -175,6 +183,7 @@ fun BudgetDetailScreen(
         Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(categoryColor.copy(alpha = BudgetLayout.BACKGROUND_TINT), groupedBackground)))
+            .readableWidth()
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(BudgetLayout.listPadding),
@@ -186,7 +195,11 @@ fun BudgetDetailScreen(
                 GraphToggle(expanded = false, onToggle = { graphExpanded = true })
             }
             Spacer(Modifier.weight(1f))
-            GlassIconButton(Icons.Filled.Settings, stringResource(R.string.edit_budget)) { isEditing = !isEditing }
+            if (readOnly) {
+                Spacer(Modifier.size(BudgetLayout.buttonContainer))
+            } else {
+                GlassIconButton(Icons.Filled.Settings, stringResource(R.string.edit_budget)) { isEditing = !isEditing }
+            }
         }
 
         Column(Modifier.animateContentSize()) {
