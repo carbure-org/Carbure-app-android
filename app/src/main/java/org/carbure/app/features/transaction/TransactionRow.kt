@@ -50,6 +50,7 @@ private object RowLayout {
     const val NEGATIVE_DANGER = -100.0
 }
 
+/** Row of the transaction list: category icon, label, date and amount, marked once pointed. */
 @Composable
 fun TransactionRow(
     transaction: Transaction,

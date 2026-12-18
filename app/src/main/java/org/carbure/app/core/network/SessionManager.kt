@@ -30,6 +30,7 @@ class SessionManager @Inject constructor() {
     val isDemoFlow: StateFlow<Boolean> = _isDemo.asStateFlow()
     val isDemo: Boolean get() = _isDemo.value
 
+    /** Opens the session with the JWT given by the login. */
     fun start(token: String) {
         _token.value = token
     }
@@ -39,6 +40,7 @@ class SessionManager @Inject constructor() {
         _isDemo.value = demo
     }
 
+    /** Ends the session and leaves the demo server. */
     fun clear() {
         _token.value = null
         _isDemo.value = false

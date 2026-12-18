@@ -44,6 +44,7 @@ class ServerLinks @Inject constructor(
         _applied.value = link
     }
 
+    /** Ignores the pending link: the app stays on its server. */
     fun dismiss() {
         _pending.value = null
     }

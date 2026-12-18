@@ -11,12 +11,15 @@ import androidx.navigation.toRoute
 import org.carbure.app.features.category.CategoryPickerScreen
 import kotlinx.serialization.Serializable
 
+/** Route of the transaction list. */
 @Serializable
 data object TransactionListRoute
 
+/** Route of the detail of a transaction. */
 @Serializable
 data class TransactionDetailRoute(val transactionId: Int)
 
+/** Route of the category picker of a transaction. */
 @Serializable
 data class CategoryPickerRoute(val transactionId: Int)
 

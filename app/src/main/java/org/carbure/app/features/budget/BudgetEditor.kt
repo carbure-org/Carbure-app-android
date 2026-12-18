@@ -40,9 +40,6 @@ import org.carbure.app.shared.theme.CarbureText
 import org.carbure.app.shared.theme.secondaryText
 import kotlin.math.roundToInt
 
-/** Parses the editor field: a strictly positive whole number of euros, else null. */
-fun parseBudgetAmount(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it > 0 }
-
 /** Inline editor replacing the donut while the budget amount is being changed. */
 @Composable
 fun BudgetEditor(

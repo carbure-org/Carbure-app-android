@@ -10,6 +10,7 @@ sealed interface UiText {
     data class Resource(@StringRes val id: Int, val args: List<Any> = emptyList()) : UiText
     data class Raw(val value: String) : UiText
 
+    /** The text in the language of the device. */
     @Composable
     fun asString(): String = when (this) {
         is Resource -> {

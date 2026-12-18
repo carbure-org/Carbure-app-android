@@ -111,6 +111,7 @@ private object LoginLayout {
     const val BIOMETRIC_AUTO_PROMPT_DELAY_MS = 500L
 }
 
+/** Sign-in with a password or biometrics, on the server of the user or the demo one; asks the second factor when needed. */
 @Composable
 fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()

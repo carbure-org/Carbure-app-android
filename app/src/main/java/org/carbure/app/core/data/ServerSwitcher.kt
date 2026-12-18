@@ -21,6 +21,7 @@ class ServerSwitcher @Inject constructor(
     /** The configured server, normalized like the links and the saved credentials. */
     val currentServer: String get() = ServerConfiguration.normalize(preferences.serverUrl.value.trim())
 
+    /** Whether [url] names another server than the configured one, spaces and trailing slash aside. */
     fun isOtherServer(url: String): Boolean = ServerConfiguration.normalize(url.trim()) != currentServer
 
     /** Uses [url]; [endSession] also ends the session on the same server (other account, demo). */

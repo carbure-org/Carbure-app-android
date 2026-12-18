@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,10 +31,10 @@ class PushRegistrar internal constructor(
     private val scope: CoroutineScope,
     private val retryDelaysMs: List<Long>,
 ) {
-    @Inject constructor(api: CarbureApi, session: SessionManager, deviceService: DeviceService) : this(
+    @Inject constructor(api: CarbureApi, session: SessionManager, tokens: PushTokenSource) : this(
         send = { api.registerDevice(it) },
         isSignedIn = { session.isAuthenticated },
-        tokens = deviceService,
+        tokens = tokens,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
         retryDelaysMs = RETRY_DELAYS_MS,
     )
@@ -95,10 +96,23 @@ class PushRegistrar internal constructor(
     }
 }
 
-/** The push token of the device, as [PushRegistrar] needs it (see [DeviceService]). */
+/**
+ * The device and its push token, as the login and [PushRegistrar] send them to the server.
+ * Implemented by [DeviceService] with Firebase, and by a fake in the tests.
+ */
 interface PushTokenSource {
+    /** Last FCM token known, null until Firebase gives one. */
+    val deviceToken: StateFlow<String?>
+
+    /** False when the build has no Firebase configuration: no push token at all. */
     val isPushConfigured: Boolean
+
+    /** Keeps [token], given by Firebase when it renews it. */
     fun updateDeviceToken(token: String)
+
+    /** Asks Firebase for the current token; returns the one known if it does not answer. */
     suspend fun refreshDeviceToken(): String?
+
+    /** The device as registered on the server, with [token] (empty: no push token). */
     fun deviceInfo(token: String): DeviceInfo
 }

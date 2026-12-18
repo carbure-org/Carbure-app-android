@@ -62,6 +62,7 @@ private object SyncLayout {
     val lineIconSize = 14.dp
 }
 
+/** Bank synchronisation: starts it and shows its logs as the server streams them. */
 @Composable
 fun BankSyncScreen(onBack: () -> Unit, viewModel: BankSyncViewModel = hiltViewModel()) {
     val lines by viewModel.logLines.collectAsStateWithLifecycle()

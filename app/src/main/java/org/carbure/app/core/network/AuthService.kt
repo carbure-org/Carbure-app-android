@@ -1,11 +1,11 @@
 package org.carbure.app.core.network
 
-import org.carbure.app.core.data.CarbureRepository
-import org.carbure.app.BuildConfig
-import org.carbure.app.core.data.ServerConfiguration
-import org.carbure.app.core.services.DeviceService
-import org.carbure.app.core.services.PushRegistrar
 import kotlinx.coroutines.CancellationException
+import org.carbure.app.BuildConfig
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.core.services.PushRegistrar
+import org.carbure.app.core.services.PushTokenSource
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,6 +25,7 @@ interface AuthService {
      */
     suspend fun verifyMfa(challenge: MfaChallenge, code: String): VerifiedLogin
 
+    /** Opens the session of a two-factor login checked by [verifyMfa]. */
     fun open(login: VerifiedLogin)
 
     /** Health of [serverUrl], checked from the login screen without saving it. */
@@ -36,6 +37,7 @@ interface AuthService {
      */
     suspend fun startDemo()
 
+    /** Ends the session and drops the data loaded with it. */
     fun logout()
 }
 
@@ -44,7 +46,7 @@ interface AuthService {
 class ApiAuthService @Inject constructor(
     private val api: CarbureApi,
     private val session: SessionManager,
-    private val deviceService: DeviceService,
+    private val pushTokens: PushTokenSource,
     private val repository: CarbureRepository,
     private val pushRegistrar: PushRegistrar,
 ) : AuthService {
@@ -78,7 +80,7 @@ class ApiAuthService @Inject constructor(
         pushRegistrar.loggedIn(login.deviceToken)
     }
 
-    private suspend fun device(): DeviceInfo = deviceService.deviceInfo(deviceService.refreshDeviceToken().orEmpty())
+    private suspend fun device(): DeviceInfo = pushTokens.deviceInfo(pushTokens.refreshDeviceToken().orEmpty())
 
     override suspend fun health(serverUrl: String): ServerHealth {
         val url = ServerConfiguration.httpUrl(serverUrl)?.resolve("health") ?: throw InvalidServerUrlException()

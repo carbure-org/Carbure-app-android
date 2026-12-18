@@ -44,6 +44,7 @@ interface CredentialStore {
     /** Decrypts the password with the cipher of [locked], authorized by the biometric prompt. */
     fun unlock(locked: LockedCredentials, cipher: Cipher): Credentials?
 
+    /** Forgets the saved credentials. */
     fun deleteCredentials()
 }
 

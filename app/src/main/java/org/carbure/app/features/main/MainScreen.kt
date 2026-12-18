@@ -84,6 +84,7 @@ private object MainLayout {
 
 private enum class MainTab { Transactions, Budget, Insights }
 
+/** Main screen: the month header and the transactions, budgets and insights tabs. */
 @Composable
 fun MainScreen(
     onOpenMenu: () -> Unit,

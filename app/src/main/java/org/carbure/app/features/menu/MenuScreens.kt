@@ -66,6 +66,7 @@ enum class MenuDestination(@StringRes val title: Int, val icon: ImageVector, val
 
 private val versionLabel = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
 
+/** Menu of the secondary screens; the actions that write are hidden when [readOnly]. */
 @Composable
 fun MenuScreen(onClose: () -> Unit, onNavigate: (MenuDestination) -> Unit, readOnly: Boolean = false) {
     ScreenScaffold(
@@ -102,6 +103,7 @@ fun MenuScreen(onClose: () -> Unit, onNavigate: (MenuDestination) -> Unit, readO
     }
 }
 
+/** About the app: its version and where to find out more. */
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     ScreenScaffold(title = stringResource(R.string.about), onBack = onBack) { padding ->
@@ -132,6 +134,7 @@ fun AboutScreen(onBack: () -> Unit) {
     }
 }
 
+/** Asks the user to confirm the logout. */
 @Composable
 fun LogoutScreen(onLogout: () -> Unit, onCancel: () -> Unit) {
     ScreenScaffold(title = stringResource(R.string.logout), onBack = onCancel) { padding ->

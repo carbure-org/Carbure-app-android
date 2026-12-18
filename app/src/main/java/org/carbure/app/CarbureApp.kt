@@ -9,8 +9,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -34,9 +36,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.serialization.Serializable
-import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import org.carbure.app.core.data.UserAccess
 import javax.inject.Inject
 
@@ -49,6 +50,7 @@ import javax.inject.Inject
 @Serializable private data object AboutRoute
 @Serializable private data object LogoutRoute
 
+/** Session state of the whole app: signed in or not, and what the signed-in user may change. */
 @HiltViewModel
 class RootViewModel @Inject constructor(
     session: SessionManager,
@@ -78,6 +80,7 @@ class RootViewModel @Inject constructor(
         }
     }
 
+    /** Ends the session: the login screen replaces the app. */
     fun logout() = authService.logout()
 }
 
@@ -142,7 +145,7 @@ private fun MenuDestination.route(): Any = when (this) {
 
 /** Ignores repeated taps that would otherwise pop past the current screen. */
 private fun NavHostController.navigateUpSafely() {
-    if (currentBackStackEntry?.lifecycle?.currentState == androidx.lifecycle.Lifecycle.State.RESUMED) {
+    if (currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
         popBackStack()
     }
 }

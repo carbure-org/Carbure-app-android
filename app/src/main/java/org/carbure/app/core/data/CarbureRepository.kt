@@ -75,31 +75,37 @@ class CarbureRepository @Inject constructor(
     private var categoryLookup: Map<Int, Category> = emptyMap()
     private var subBudgetParent: Int? = null
 
+    /** Shows [month] in every tab; the caller loads it. */
     fun selectMonth(month: YearMonth) {
         _selectedMonth.value = month
     }
 
+    /** Hides or shows the transactions already pointed. */
     fun setHidePointed(hide: Boolean) {
         _hidePointed.value = hide
     }
 
     // Loading
 
+    /** Loads every category, which [category] then looks up. */
     suspend fun loadCategories(): Boolean = load("categories") {
         val fetched = api.categories()
         categoryLookup = fetched.associateBy { it.id }
         _categories.value = fetched
     }
 
+    /** Loads the budgets of the top-level categories for [month]. */
     suspend fun loadBudgets(month: YearMonth): Boolean = load("budgets") {
         _budgets.value = api.budgets(month.monthValue, month.year)
     }
 
+    /** Loads the budgets of the sub-categories of [parentCategory] into [subBudgets]. */
     suspend fun loadSubBudgets(month: YearMonth, parentCategory: Int): Boolean = load("sub-budgets") {
         subBudgetParent = parentCategory
         _subBudgets.value = api.budgets(month.monthValue, month.year, parentCategory)
     }
 
+    /** Loads the transactions of [month]. */
     suspend fun loadTransactions(month: YearMonth): Boolean = load("transactions") {
         _transactions.value = api.transactions(month.monthValue, month.year)
     }
@@ -144,6 +150,7 @@ class CarbureRepository @Inject constructor(
 
     // Mutations
 
+    /** Marks [transaction] as pointed on the server, then in the local list. */
     suspend fun pointTransaction(transaction: Transaction): Boolean = load("point transaction") {
         api.pointTransaction(transaction.id)
         updateTransaction(transaction.id) { it.copy(pointed = 1) }
@@ -182,6 +189,7 @@ class CarbureRepository @Inject constructor(
     /** The category with [id], or [Category.Unknown] when it is not loaded. */
     fun category(id: Int): Category = categoryLookup[id] ?: Category.Unknown
 
+    /** Forgets the last failure once it has been shown. */
     fun clearError() {
         _error.value = null
     }

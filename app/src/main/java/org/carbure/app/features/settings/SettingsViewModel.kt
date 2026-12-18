@@ -9,22 +9,22 @@ import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.ServerConfiguration
 import org.carbure.app.core.data.ServerSwitcher
 import org.carbure.app.core.network.PushDeviceResult
-import org.carbure.app.core.network.SessionManager
 import org.carbure.app.core.services.BiometricAuthService
 import org.carbure.app.core.services.CredentialStore
-import org.carbure.app.core.services.DeviceService
+import org.carbure.app.core.services.PushTokenSource
 import org.carbure.app.shared.UiText
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.carbure.app.shared.WhileUiSubscribed
 import javax.inject.Inject
 
+/** Outcome of the test notification sent from the settings. */
 sealed interface PushTestResult {
     data object Success : PushTestResult
     data class Failure(val message: UiText) : PushTestResult
@@ -46,6 +46,7 @@ sealed interface PushTestResult {
     }
 }
 
+/** What the settings screen shows; [editedUrl] is the server being typed. */
 data class SettingsUiState(
     val serverUrl: String = ServerConfiguration.DEFAULT_BASE_URL,
     val editedUrl: String = serverUrl,
@@ -66,6 +67,7 @@ data class SettingsUiState(
     val isDefaultServer: Boolean get() = serverUrl == ServerConfiguration.DEFAULT_BASE_URL
 }
 
+/** Settings of the app: the server, confirmed before a change, the biometric login and the test notification. */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val preferences: AppPreferences,
@@ -73,8 +75,7 @@ class SettingsViewModel @Inject constructor(
     private val credentialStore: CredentialStore,
     private val serverSwitcher: ServerSwitcher,
     private val repository: CarbureRepository,
-    private val session: SessionManager,
-    private val deviceService: DeviceService,
+    private val pushTokens: PushTokenSource,
 ) : ViewModel() {
 
     private val editedUrl = MutableStateFlow(preferences.serverUrl.value)
@@ -90,37 +91,41 @@ class SettingsViewModel @Inject constructor(
         preferences.serverUrl,
         editedUrl,
         combine(biometricAvailable, preferences.biometricEnabled, ::Pair),
-        deviceService.deviceToken,
+        pushTokens.deviceToken,
         combine(pushState, pendingServerUrl, ::Pair),
     ) { server, edited, (available, enabled), token, (push, pending) ->
         val (sending, result) = push
-        SettingsUiState(server, edited, available, enabled, token != null, deviceService.isPushConfigured, sending, result, pending)
+        SettingsUiState(server, edited, available, enabled, token != null, pushTokens.isPushConfigured, sending, result, pending)
     }.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        WhileUiSubscribed,
         SettingsUiState(
             serverUrl = preferences.serverUrl.value,
             editedUrl = preferences.serverUrl.value,
             biometricAvailable = biometricAvailable.value,
             biometricEnabled = preferences.biometricEnabled.value,
-            hasDeviceToken = deviceService.deviceToken.value != null,
-            pushConfigured = deviceService.isPushConfigured,
+            hasDeviceToken = pushTokens.deviceToken.value != null,
+            pushConfigured = pushTokens.isPushConfigured,
         ),
     )
 
+    /** Reads again whether biometrics can be used, e.g. back from the system settings. */
     fun refreshBiometricAvailability() {
         biometricAvailable.value = biometricService.isBiometricAvailable
     }
 
+    /** Updates the server being typed. */
     fun onUrlChange(value: String) {
         editedUrl.value = value
     }
 
+    /** Uses the typed server once valid and changed; another server is confirmed first. */
     fun save() {
         if (!uiState.value.canSave) return
         requestServer(editedUrl.value.trim())
     }
 
+    /** Goes back to the default server, confirmed first like any other one. */
     fun resetToDefault() = requestServer(ServerConfiguration.DEFAULT_BASE_URL)
 
     /** Uses the server the user confirmed: the session ends and the saved password is forgotten. */
@@ -130,6 +135,7 @@ class SettingsViewModel @Inject constructor(
         applyServer(url)
     }
 
+    /** Keeps the current server and restores the field. */
     fun dismissServerChange() {
         pendingServerUrl.value = null
         editedUrl.value = preferences.serverUrl.value
@@ -154,6 +160,7 @@ class SettingsViewModel @Inject constructor(
         if (!enabled) credentialStore.deleteCredentials()
     }
 
+    /** Asks the server to notify every device of the user, unless a test is running. */
     fun sendTestPush() {
         if (pushState.value.first) return
         pushState.value = true to null
@@ -162,9 +169,5 @@ class SettingsViewModel @Inject constructor(
             pushState.update { false to result }
             repository.clearError()
         }
-    }
-
-    private companion object {
-        const val STOP_TIMEOUT_MS = 5_000L
     }
 }

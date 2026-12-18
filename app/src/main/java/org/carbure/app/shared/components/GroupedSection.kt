@@ -92,6 +92,7 @@ fun GroupedRow(
     )
 }
 
+/** Divider between the rows of a [GroupedSection]. */
 @Composable
 fun GroupedDivider() {
     HorizontalDivider(Modifier.padding(start = GroupedLayout.horizontalPadding), color = MaterialTheme.colorScheme.outlineVariant)

@@ -33,16 +33,19 @@ class AppPreferences @Inject constructor(
     private val _biometricEnabled = MutableStateFlow(prefs.getBoolean(Keys.BIOMETRIC_ENABLED, false))
     val biometricEnabled: StateFlow<Boolean> = _biometricEnabled.asStateFlow()
 
+    /** Saves the server URL as typed by the user. */
     fun setServerUrl(url: String) {
         prefs.edit { putString(Keys.SERVER_URL, url) }
         _serverUrl.value = url
     }
 
+    /** Saves the display theme, applied at the next launch before the profile loads. */
     fun setTheme(theme: AppTheme) {
         prefs.edit { putString(Keys.THEME, theme.apiValue) }
         _theme.value = theme
     }
 
+    /** Saves whether the user signs in with biometrics. */
     fun setBiometricEnabled(enabled: Boolean) {
         prefs.edit { putBoolean(Keys.BIOMETRIC_ENABLED, enabled) }
         _biometricEnabled.value = enabled

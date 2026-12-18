@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import javax.crypto.Cipher
 import javax.inject.Inject
 
+/** What the login screen shows: the form, the progress and the second factor being asked. */
 data class LoginUiState(
     val username: String = "",
     val password: String = "",
@@ -120,10 +121,13 @@ class LoginViewModel @Inject constructor(
         }
     }
 
+    /** Updates the username typed. */
     fun onUsernameChange(value: String) = _uiState.update { it.copy(username = value) }
 
+    /** Updates the password typed. */
     fun onPasswordChange(value: String) = _uiState.update { it.copy(password = value) }
 
+    /** Updates the server typed, whose previous test no longer applies. */
     fun onServerUrlChange(value: String) = _uiState.update { it.withServerUrl(value) }
 
     /** Checks that the typed server URL answers `GET health`, without saving it. */
@@ -153,6 +157,7 @@ class LoginViewModel @Inject constructor(
         return copy(serverUrl = url, serverCheck = ServerCheck.Idle)
     }
 
+    /** Hides the error shown. */
     fun clearError() = _uiState.update { it.copy(errorMessage = null) }
 
     /**
@@ -175,6 +180,7 @@ class LoginViewModel @Inject constructor(
         }
     }
 
+    /** Signs in with the form; the password is kept for the biometric login when it is enabled. */
     fun login() {
         val state = _uiState.value
         if (!state.isFormValid) {
@@ -196,6 +202,7 @@ class LoginViewModel @Inject constructor(
         }
     }
 
+    /** Signs in with the saved credentials once the system prompt has recognised the user. */
     fun loginWithBiometrics(activity: FragmentActivity, promptTitle: String, promptCancel: String) =
         loginWithBiometrics { cipher -> biometricService.authenticate(activity, promptTitle, promptCancel, cipher) }
 
@@ -248,6 +255,7 @@ class LoginViewModel @Inject constructor(
         }
     }
 
+    /** Updates the code of the second factor and hides the previous error. */
     fun onMfaCodeChange(value: String) = _uiState.update { it.copy(mfaCode = value, errorMessage = null) }
 
     /** Sends the code of the second factor of the login in progress. */

@@ -62,9 +62,11 @@ import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.groupedBackground
 import kotlinx.serialization.Serializable
 
+/** Route of the budget list. */
 @Serializable
 data object BudgetListRoute
 
+/** Route of the budget of a category. */
 @Serializable
 data class BudgetDetailRoute(val budgetId: Int)
 
@@ -103,6 +105,7 @@ fun BudgetTab(contentBottomPadding: Dp) {
     }
 }
 
+/** Budgets of the month, the budgeted ones first, with their totals. */
 @Composable
 fun BudgetListScreen(
     onBudgetClick: (Int) -> Unit,
@@ -149,6 +152,7 @@ private fun BudgetColumn(
     }
 }
 
+/** Budget of a category: its chart, its editor and the budgets of its sub-categories. */
 @Composable
 fun BudgetDetailScreen(
     budgetId: Int,

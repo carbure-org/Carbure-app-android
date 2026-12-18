@@ -44,6 +44,7 @@ fun EmptyState(
     }
 }
 
+/** Progress indicator with [message] while a screen loads. */
 @Composable
 fun LoadingState(message: String, modifier: Modifier = Modifier, topPadding: Dp = 100.dp) {
     Column(
@@ -56,6 +57,7 @@ fun LoadingState(message: String, modifier: Modifier = Modifier, topPadding: Dp 
     }
 }
 
+/** Message of a failed load, with a button to try again. */
 @Composable
 fun FailureState(
     icon: ImageVector,

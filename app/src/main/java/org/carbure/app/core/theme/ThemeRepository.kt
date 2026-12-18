@@ -35,6 +35,7 @@ class ThemeRepository @Inject constructor(
 
     private var userId: Int? = null
 
+    /** Why a theme was not saved: the server database is not migrated yet, or the request failed. */
     enum class SaveError { MigrationPending, Failed }
 
     /**
