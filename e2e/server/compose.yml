@@ -1,0 +1,39 @@
+# Carbure server for the server compatibility tests of the app (see ../README.md):
+# the real API of a Carbure checkout (CARBURE_SERVER_DIR), on a MariaDB database that
+# the tests recreate with the server's e2e data set before each test.
+#
+# Its own project name and port (8092), so it runs next to the one of the iOS app (8091).
+name: carbure-android-e2e
+
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    tmpfs:
+      - /var/lib/mysql
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    # The e2e router of the server: the API, and /api/__e2e/reset (APP_ENV=e2e only)
+    command: ["php", "-S", "0.0.0.0:8091", "-t", "/carbure", "/carbure/tests/e2e/server/router.php"]
+    environment:
+      APP_ENV: e2e
+      E2E_DB_HOST: db
+      E2E_DB_PORT: "3306"
+      E2E_DB_USER: root
+      E2E_DB_PASSWORD: root
+      CARBURE_TEST_TMP: /tmp/carbure-e2e
+      PHP_CLI_SERVER_WORKERS: "4"
+    volumes:
+      - ${CARBURE_SERVER_DIR:?Set CARBURE_SERVER_DIR to a checkout of the Carbure server}:/carbure
+    ports:
+      - "127.0.0.1:${E2E_PORT:-8092}:8091"

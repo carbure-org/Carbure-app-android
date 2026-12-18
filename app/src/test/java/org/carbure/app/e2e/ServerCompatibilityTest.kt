@@ -1,0 +1,303 @@
+package org.carbure.app.e2e
+
+import kotlinx.coroutines.runBlocking
+import org.carbure.app.BuildConfig
+import org.carbure.app.FakePushTokens
+import org.carbure.app.R
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.UserAccess
+import org.carbure.app.core.network.ApiAuthService
+import org.carbure.app.core.network.AuthInterceptor
+import org.carbure.app.core.network.BaseUrlInterceptor
+import org.carbure.app.core.network.CarbureApi
+import org.carbure.app.core.network.LoginResult
+import org.carbure.app.core.network.MfaChallenge
+import org.carbure.app.core.network.NetworkModule
+import org.carbure.app.core.network.ReadOnlyInterceptor
+import org.carbure.app.core.network.SessionManager
+import org.carbure.app.core.network.compareVersions
+import org.carbure.app.core.network.requiresUpdate
+import org.carbure.app.core.services.PushRegistrar
+import org.carbure.app.core.theme.AppTheme
+import org.carbure.app.core.theme.ThemeRepository
+import org.carbure.app.features.login.loginErrorMessage
+import org.carbure.app.features.transaction.model.Transaction
+import org.carbure.app.shared.UiText
+import org.carbure.app.testPreferences
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import retrofit2.HttpException
+import java.time.YearMonth
+
+/**
+ * The app against a real Carbure server: every request the app sends is accepted, and every
+ * answer is read as the screens need it. Run before a release with `e2e/run.sh`, against the
+ * server version to support (see `e2e/README.md`); skipped otherwise.
+ *
+ * The tests go through the app's own network stack, wired as in the app by Hilt
+ * ([NetworkModule] and its interceptors, [ApiAuthService], [CarbureRepository],
+ * [ThemeRepository]), on the server's data set, recreated before each test (one database:
+ * the tests run one after the other, as Gradle runs them).
+ */
+class ServerCompatibilityTest {
+
+    /** The server's data set (`tests/e2e/server/seed.php` of the server repository). */
+    private object DataSet {
+        const val CATEGORY_COUNT = 8
+        const val TRANSACTIONS_THIS_MONTH = 6
+        const val FOOD = 1
+        const val SUPERMARKET = 2
+        const val RESTAURANT = 3
+        const val HOUSING = 4
+        const val SUPERMARKET_BUDGET = 300.0
+        const val RESTAURANT_BUDGET = 100.0
+        const val HOUSING_BUDGET = 1000.0
+        const val UNPOINTED_LABEL = "CB SUPERMARCHE CASINO"
+        const val UNCATEGORIZED_LABEL = "CB BOULANGERIE PAUL"
+        const val UNCATEGORIZED = 0
+    }
+
+    private object Values {
+        const val NEW_BUDGET = 150.0
+        const val TREND_MONTHS = 3
+        const val MEMBER_ROLE = "member"
+        const val DEVICE_TOKEN = "e2e-android-device"
+        const val RENEWED_TOKEN = "e2e-android-renewed"
+
+        /** First server with `POST device`, to give a push token once signed in. */
+        const val DEVICE_REGISTRATION_VERSION = "1.11.0"
+    }
+
+    private val session = SessionManager()
+    private val access = UserAccess()
+    private val preferences = testPreferences()
+    private val pushTokens = FakePushTokens(Values.DEVICE_TOKEN)
+    private lateinit var api: CarbureApi
+    private lateinit var repository: CarbureRepository
+    private lateinit var auth: ApiAuthService
+    private val month = YearMonth.now()
+
+    @Before
+    fun setUp() {
+        assumeTrue("Set the test server with e2e/run.sh, see e2e/README.md", TestServer.isConfigured)
+        TestServer.reset()
+        preferences.setServerUrl(checkNotNull(TestServer.baseUrl))
+        val client = NetworkModule.provideOkHttpClient(
+            BaseUrlInterceptor(preferences, session),
+            AuthInterceptor(session),
+            ReadOnlyInterceptor(access),
+        )
+        api = NetworkModule.provideCarbureApi(client, NetworkModule.provideJson())
+        repository = CarbureRepository(api)
+        auth = ApiAuthService(api, session, pushTokens, repository, PushRegistrar(api, session, pushTokens))
+    }
+
+    // Helpers
+
+    private suspend fun signIn(user: TestServer.User = TestServer.User.Marie) {
+        assertEquals(LoginResult.Session, auth.login(user.username, user.password))
+        assertTrue(session.isAuthenticated)
+    }
+
+    private fun transaction(label: String): Transaction =
+        repository.transactions.value.firstOrNull { it.label == label } ?: error("No transaction $label")
+
+    /** Whether the server is [version] or later; a development build (`dev`, no number) is the latest. */
+    private suspend fun serverIsAtLeast(version: String): Boolean {
+        val server = api.health().version?.takeIf { it.firstOrNull()?.isDigit() == true } ?: return true
+        return compareVersions(server, version) >= 0
+    }
+
+    // Server
+
+    @Test
+    fun `the server accepts this version of the app`() = runBlocking<Unit> {
+        val health = auth.health(checkNotNull(TestServer.baseUrl))
+
+        assertFalse(
+            "The server needs the app ${health.minMobileVersion}, this is ${BuildConfig.VERSION_NAME}",
+            health.requiresUpdate(BuildConfig.VERSION_NAME),
+        )
+    }
+
+    // Login
+
+    @Test
+    fun `a member signs in, and reads their profile`() = runBlocking<Unit> {
+        signIn()
+
+        val profile = api.profile()
+        // No role before server 1.14.0: the app then gives full access
+        assertTrue(profile.role == null || profile.role == Values.MEMBER_ROLE)
+        assertFalse(UserAccess.isReadOnly(profile.role))
+        assertNotNull(AppTheme.fromApi(profile.theme))
+    }
+
+    @Test
+    fun `a wrong password is refused with the message of wrong credentials`() = runBlocking<Unit> {
+        val error = runCatching { auth.login(TestServer.User.Marie.username, "wrong") }.exceptionOrNull()
+
+        assertEquals(401, (error as? HttpException)?.code())
+        assertEquals(UiText.Resource(R.string.error_invalid_credentials), loginErrorMessage(error!!))
+        assertFalse(session.isAuthenticated)
+    }
+
+    @Test
+    fun `when the server requires it, a member registers an authenticator, then signs in with a code`() = runBlocking<Unit> {
+        TestServer.requireMfa()
+        val user = TestServer.User.Marie
+
+        val enrollment = auth.login(user.username, user.password)
+        val challenge = (enrollment as? LoginResult.Challenge)?.challenge
+            ?: return@runBlocking fail("Expected a two-factor enrollment, got $enrollment")
+        assertEquals(MfaChallenge.Kind.Enroll, challenge.kind)
+        val secret = checkNotNull(challenge.secret) { "No secret to register" }
+        val verified = auth.verifyMfa(challenge, TestServer.totp(secret))
+        assertTrue("No recovery codes", verified.recoveryCodes.isNotEmpty())
+        auth.open(verified)
+        assertTrue(session.isAuthenticated)
+
+        auth.logout()
+        when (val nextLogin = auth.login(user.username, user.password)) {
+            // The server skips the code for a device it knows: the push token sent at login
+            LoginResult.Session -> assertEquals(Values.DEVICE_TOKEN, verified.deviceToken)
+            is LoginResult.Challenge -> {
+                assertEquals(MfaChallenge.Kind.Verify, nextLogin.challenge.kind)
+                // A recovery code: the authenticator code of this 30 s window was just used
+                auth.open(auth.verifyMfa(nextLogin.challenge, verified.recoveryCodes.first()))
+                assertTrue(session.isAuthenticated)
+            }
+        }
+    }
+
+    // Reading
+
+    @Test
+    fun `every screen's data of the month is read`() = runBlocking<Unit> {
+        signIn()
+
+        assertTrue(repository.loadCategories())
+        assertTrue(repository.loadMonth(month))
+
+        assertNull(repository.error.value)
+        assertEquals(DataSet.CATEGORY_COUNT, repository.categories.value.size)
+        assertEquals(DataSet.TRANSACTIONS_THIS_MONTH, repository.transactions.value.size)
+        assertEquals(DataSet.HOUSING_BUDGET, repository.budgets.value.first { it.id == DataSet.HOUSING }.budget, 0.0)
+        assertTrue(repository.insights.value.isNotEmpty())
+        assertNotNull("No totals of the month", repository.monthSummary.value)
+    }
+
+    @Test
+    fun `the budgets of a category's sub-categories are read`() = runBlocking<Unit> {
+        signIn()
+
+        assertTrue(repository.loadSubBudgets(month, DataSet.FOOD))
+
+        val amounts = repository.subBudgets.value.associate { it.id to it.budget }
+        assertEquals(DataSet.SUPERMARKET_BUDGET, amounts[DataSet.SUPERMARKET])
+        assertEquals(DataSet.RESTAURANT_BUDGET, amounts[DataSet.RESTAURANT])
+    }
+
+    @Test
+    fun `the trends of the last months are read`() = runBlocking<Unit> {
+        signIn()
+
+        assertTrue(repository.loadMonthlyTrends(Values.TREND_MONTHS, month))
+
+        assertEquals(Values.TREND_MONTHS, repository.monthlyTrends.value.size)
+    }
+
+    // Writing
+
+    @Test
+    fun `a pointed transaction stays pointed on the server`() = runBlocking<Unit> {
+        signIn()
+        repository.loadTransactions(month)
+        val unpointed = transaction(DataSet.UNPOINTED_LABEL)
+        assertFalse(unpointed.isPointed)
+
+        assertTrue(repository.pointTransaction(unpointed))
+
+        repository.loadTransactions(month)
+        assertTrue(transaction(DataSet.UNPOINTED_LABEL).isPointed)
+    }
+
+    @Test
+    fun `a recategorized transaction keeps its new category on the server, and is pointed`() = runBlocking<Unit> {
+        signIn()
+        repository.loadTransactions(month)
+        val uncategorized = transaction(DataSet.UNCATEGORIZED_LABEL)
+        assertEquals(DataSet.UNCATEGORIZED, uncategorized.category)
+
+        assertTrue(repository.updateTransactionCategory(uncategorized, DataSet.SUPERMARKET))
+
+        repository.loadTransactions(month)
+        val updated = transaction(DataSet.UNCATEGORIZED_LABEL)
+        assertEquals(DataSet.SUPERMARKET, updated.category)
+        assertTrue(updated.isPointed)
+    }
+
+    @Test
+    fun `a budget set in the app is the budget of the month`() = runBlocking<Unit> {
+        signIn()
+
+        assertTrue(repository.createBudget(DataSet.RESTAURANT, Values.NEW_BUDGET, month))
+
+        repository.loadSubBudgets(month, DataSet.FOOD)
+        assertEquals(Values.NEW_BUDGET, repository.subBudgets.value.first { it.id == DataSet.RESTAURANT }.budget, 0.0)
+    }
+
+    @Test
+    fun `the theme chosen in the app is saved in the profile`() = runBlocking<Unit> {
+        signIn()
+        val themes = ThemeRepository(api, session, preferences)
+        themes.refresh()
+
+        themes.select(if (themes.theme.value == AppTheme.Dark) AppTheme.Light else AppTheme.Dark)
+
+        assertNull(themes.saveError.value)
+        assertEquals(themes.theme.value.apiValue, api.profile().theme)
+    }
+
+    @Test
+    fun `a push token renewed once signed in is registered`() = runBlocking<Unit> {
+        assumeTrue(
+            "POST device came with server ${Values.DEVICE_REGISTRATION_VERSION}",
+            serverIsAtLeast(Values.DEVICE_REGISTRATION_VERSION),
+        )
+        signIn()
+        val registrar = PushRegistrar(api, session, pushTokens)
+
+        assertTrue(registrar.register(Values.RENEWED_TOKEN))
+
+        assertEquals(Values.RENEWED_TOKEN, registrar.registeredToken)
+    }
+
+    // Read-only member
+
+    @Test
+    fun `a read-only member reads the month, and their writes are refused as read-only`() = runBlocking<Unit> {
+        signIn()
+        // Roles came with server 1.14.0: before, every member can write (see the profile test)
+        if (api.profile().role == null) return@runBlocking
+        TestServer.setRole(UserAccess.ROLE_VIEWER, TestServer.User.Marie)
+
+        assertTrue(UserAccess.isReadOnly(api.profile().role))
+        assertTrue(repository.loadMonth(month))
+        assertEquals(DataSet.TRANSACTIONS_THIS_MONTH, repository.transactions.value.size)
+
+        val unpointed = transaction(DataSet.UNPOINTED_LABEL)
+        val error = runCatching { api.pointTransaction(unpointed.id) }.exceptionOrNull() as? HttpException
+        assertEquals(403, error?.code())
+        assertTrue(UserAccess.isReadOnlyError(error?.response()?.errorBody()?.string()))
+        // The interceptor turns the app read-only, as after a role change during a session
+        assertTrue(access.readOnly.value)
+    }
+}

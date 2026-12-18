@@ -92,6 +92,15 @@ android {
     }
 }
 
+// Server compatibility tests (e2e/run.sh, see e2e/README.md): the URL of the test server is
+// given by -Pcarbure.e2e.server; without it ServerCompatibilityTest is skipped. The URL is an
+// input of the task, so a run without server is never taken for one with.
+tasks.withType<Test>().configureEach {
+    val e2eServer = providers.gradleProperty("carbure.e2e.server").orElse("")
+    inputs.property("carbureE2eServer", e2eServer)
+    systemProperty("carbure.e2e.server", e2eServer.get())
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_17

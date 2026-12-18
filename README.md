@@ -70,6 +70,13 @@ sera prochainement disponible sur **Google Play**.
 ./gradlew bundleRelease          # App Bundle de Google Play (R8), signé : voir ci-dessous
 ```
 
+Avant une release, vérifier la compatibilité avec le serveur (vrai serveur Carbure dans
+Docker, voir [e2e/README.md](e2e/README.md)) :
+
+```bash
+e2e/run.sh
+```
+
 ## Publier sur Google Play
 
 L'App Bundle (`.aab`) est signé avec la **clé d'upload** ; Google Play le re-signe avec la
