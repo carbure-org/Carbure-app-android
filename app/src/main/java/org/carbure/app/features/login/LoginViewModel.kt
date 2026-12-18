@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.crypto.Cipher
 import javax.inject.Inject
 
 data class LoginUiState(
@@ -195,7 +196,11 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    fun loginWithBiometrics(activity: FragmentActivity, promptTitle: String, promptCancel: String) {
+    fun loginWithBiometrics(activity: FragmentActivity, promptTitle: String, promptCancel: String) =
+        loginWithBiometrics { cipher -> biometricService.authenticate(activity, promptTitle, promptCancel, cipher) }
+
+    /** [authenticate] shows the biometric prompt and returns the cipher it authorized. */
+    internal fun loginWithBiometrics(authenticate: suspend (Cipher) -> Cipher) {
         if (!_uiState.value.canUseBiometricLogin) {
             _uiState.update { it.copy(errorMessage = UiText.Resource(R.string.error_biometric_login_unavailable)) }
             return
@@ -219,7 +224,7 @@ class LoginViewModel @Inject constructor(
                     }
                     return@launch
                 }
-                val cipher = biometricService.authenticate(activity, promptTitle, promptCancel, locked.cipher)
+                val cipher = authenticate(locked.cipher)
                 val credentials = credentialStore.unlock(locked, cipher)
                 if (credentials == null) {
                     _uiState.update {

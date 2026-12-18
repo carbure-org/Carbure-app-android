@@ -21,22 +21,42 @@ import javax.inject.Singleton
 
 /**
  * Stores the login credentials used by biometric sign-in: the counterpart of the iOS
- * Keychain entries.
- *
- * The password is encrypted with an RSA key of the Android Keystore whose private key only
- * decrypts after a strong biometric authentication of this very operation ([decryptionCipher]
- * goes in the `BiometricPrompt`), so no code can read it without the user's finger or face.
- * The credentials are bound to the server they were typed for.
+ * Keychain entries. The credentials are bound to the server they were typed for.
  */
-@Singleton
-class CredentialStore @Inject constructor(
-    @ApplicationContext context: Context,
-) {
+interface CredentialStore {
     data class Credentials(val username: String, val password: String, val server: String)
 
     /** Credentials whose password is still encrypted, waiting for the biometric prompt. */
     data class LockedCredentials(val username: String, val server: String, val cipher: Cipher)
 
+    val hasStoredCredentials: Boolean
+
+    /** Saving needs no authentication, only reading does; false when it failed. */
+    fun saveCredentials(username: String, password: String, server: String): Boolean
+
+    /**
+     * The stored credentials with a cipher ready to decrypt the password once the user has
+     * authenticated; `null` when there are none, or when they can no longer be decrypted
+     * (they are then forgotten).
+     */
+    fun lockedCredentials(): LockedCredentials?
+
+    /** Decrypts the password with the cipher of [locked], authorized by the biometric prompt. */
+    fun unlock(locked: LockedCredentials, cipher: Cipher): Credentials?
+
+    fun deleteCredentials()
+}
+
+/**
+ * [CredentialStore] of the Android Keystore: the password is encrypted with an RSA key whose
+ * private key only decrypts after a strong biometric authentication of this very operation
+ * (the cipher of [lockedCredentials] goes in the `BiometricPrompt`), so no code can read it
+ * without the user's finger or face.
+ */
+@Singleton
+class KeystoreCredentialStore @Inject constructor(
+    @ApplicationContext context: Context,
+) : CredentialStore {
     private val prefs = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
 
     init {
@@ -49,11 +69,11 @@ class CredentialStore @Inject constructor(
         }
     }
 
-    val hasStoredCredentials: Boolean
+    override val hasStoredCredentials: Boolean
         get() = prefs.contains(Keys.PASSWORD) && prefs.contains(Keys.USERNAME) && prefs.contains(Keys.SERVER)
 
     /** Encrypts with the public key: saving needs no authentication, only reading does. */
-    fun saveCredentials(username: String, password: String, server: String): Boolean = try {
+    override fun saveCredentials(username: String, password: String, server: String): Boolean = try {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, publicKey(), OAEP_SPEC)
         val encrypted = Base64.encodeToString(cipher.doFinal(password.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
@@ -71,12 +91,8 @@ class CredentialStore @Inject constructor(
         false
     }
 
-    /**
-     * The stored credentials with a cipher ready to decrypt the password once the user has
-     * authenticated; `null` when there are none, or when the key was invalidated by a new
-     * fingerprint or face (the credentials are then forgotten).
-     */
-    fun lockedCredentials(): LockedCredentials? {
+    /** `null` also when the key was invalidated by a new fingerprint or face. */
+    override fun lockedCredentials(): CredentialStore.LockedCredentials? {
         val username = prefs.getString(Keys.USERNAME, null)
         val server = prefs.getString(Keys.SERVER, null)
         if (username == null || server == null || !prefs.contains(Keys.PASSWORD)) return null
@@ -84,7 +100,7 @@ class CredentialStore @Inject constructor(
             val privateKey = keyStore().getKey(KEY_ALIAS, null) as? PrivateKey ?: return null.also { deleteCredentials() }
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, privateKey, OAEP_SPEC)
-            LockedCredentials(username, server, cipher)
+            CredentialStore.LockedCredentials(username, server, cipher)
         } catch (invalidated: KeyPermanentlyInvalidatedException) {
             Log.w(TAG, "Biometrics changed: saved credentials forgotten", invalidated)
             deleteCredentials()
@@ -95,11 +111,10 @@ class CredentialStore @Inject constructor(
         }
     }
 
-    /** Decrypts the password with the cipher of [locked], authorized by the biometric prompt. */
-    fun unlock(locked: LockedCredentials, cipher: Cipher): Credentials? = try {
+    override fun unlock(locked: CredentialStore.LockedCredentials, cipher: Cipher): CredentialStore.Credentials? = try {
         val encrypted = prefs.getString(Keys.PASSWORD, null) ?: return null
         val password = String(cipher.doFinal(Base64.decode(encrypted, Base64.NO_WRAP)), Charsets.UTF_8)
-        Credentials(locked.username, password, locked.server)
+        CredentialStore.Credentials(locked.username, password, locked.server)
     } catch (error: GeneralSecurityException) {
         Log.e(TAG, "Unable to decrypt credentials", error)
         null
@@ -108,7 +123,7 @@ class CredentialStore @Inject constructor(
         null
     }
 
-    fun deleteCredentials() {
+    override fun deleteCredentials() {
         prefs.edit {
             remove(Keys.USERNAME)
             remove(Keys.PASSWORD)

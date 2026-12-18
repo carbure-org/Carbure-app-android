@@ -10,20 +10,45 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Login and logout against the Carbure server. */
-@Singleton
-class AuthService @Inject constructor(
-    private val api: CarbureApi,
-    private val session: SessionManager,
-    private val deviceService: DeviceService,
-    private val repository: CarbureRepository,
-    private val pushRegistrar: PushRegistrar,
-) {
+interface AuthService {
     /**
      * Authenticates and starts the session, unless the server asks for a second factor:
      * its challenge is then answered with [verifyMfa]. The device name and push token are
      * sent along so the server can target this device with notifications.
      */
-    suspend fun login(username: String, password: String): LoginResult {
+    suspend fun login(username: String, password: String): LoginResult
+
+    /**
+     * Second step of a two-factor login: the code of the authenticator app, or a recovery
+     * code. The session is opened by [open], once the recovery codes (given when the
+     * authenticator was just registered) have been shown.
+     */
+    suspend fun verifyMfa(challenge: MfaChallenge, code: String): VerifiedLogin
+
+    fun open(login: VerifiedLogin)
+
+    /** Health of [serverUrl], checked from the login screen without saving it. */
+    suspend fun health(serverUrl: String): ServerHealth
+
+    /**
+     * Signs in to the public demo server with its shared account. On failure the app stays
+     * signed out, on the configured server.
+     */
+    suspend fun startDemo()
+
+    fun logout()
+}
+
+/** [AuthService] of the Carbure API. */
+@Singleton
+class ApiAuthService @Inject constructor(
+    private val api: CarbureApi,
+    private val session: SessionManager,
+    private val deviceService: DeviceService,
+    private val repository: CarbureRepository,
+    private val pushRegistrar: PushRegistrar,
+) : AuthService {
+    override suspend fun login(username: String, password: String): LoginResult {
         session.useDemoServer(false)
         return authenticate(username, password)
     }
@@ -41,27 +66,21 @@ class AuthService @Inject constructor(
             ?: throw IllegalStateException("Unexpected login response")
     }
 
-    /**
-     * Second step of a two-factor login: the code of the authenticator app, or a recovery
-     * code. The session is opened by [open], once the recovery codes (given when the
-     * authenticator was just registered) have been shown.
-     */
-    suspend fun verifyMfa(challenge: MfaChallenge, code: String): VerifiedLogin {
+    override suspend fun verifyMfa(challenge: MfaChallenge, code: String): VerifiedLogin {
         val device = device()
         val response = api.loginMfa(MfaLoginRequest(challenge.token, code.trim(), device))
         val token = response.token?.takeIf { it.isNotEmpty() } ?: throw IllegalStateException("Unexpected login response")
         return VerifiedLogin(token, response.recoveryCodes, device.token)
     }
 
-    fun open(login: VerifiedLogin) {
+    override fun open(login: VerifiedLogin) {
         session.start(login.token)
         pushRegistrar.loggedIn(login.deviceToken)
     }
 
     private suspend fun device(): DeviceInfo = deviceService.deviceInfo(deviceService.refreshDeviceToken().orEmpty())
 
-    /** Health of [serverUrl], checked from the login screen without saving it. */
-    suspend fun health(serverUrl: String): ServerHealth {
+    override suspend fun health(serverUrl: String): ServerHealth {
         val url = ServerConfiguration.httpUrl(serverUrl)?.resolve("health") ?: throw InvalidServerUrlException()
         return api.healthAt(url.toString())
     }
@@ -78,11 +97,7 @@ class AuthService @Inject constructor(
         if (health.requiresUpdate(BuildConfig.VERSION_NAME)) throw AppUpdateRequiredException()
     }
 
-    /**
-     * Signs in to the public demo server with its shared account. On failure the app stays
-     * signed out, on the configured server.
-     */
-    suspend fun startDemo() {
+    override suspend fun startDemo() {
         repository.clear()
         session.useDemoServer(true)
         try {
@@ -95,7 +110,7 @@ class AuthService @Inject constructor(
         }
     }
 
-    fun logout() {
+    override fun logout() {
         session.clear()
         repository.clear()
     }
