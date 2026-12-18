@@ -43,6 +43,7 @@ import org.carbure.app.features.insight.model.Insight
 import org.carbure.app.shared.AmountFormatter
 import org.carbure.app.shared.components.EmptyState
 import org.carbure.app.shared.components.glassPanel
+import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
 import org.carbure.app.shared.theme.namedColor
@@ -75,6 +76,7 @@ fun InsightScreen(
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
+            .readableWidth()
             .padding(16.dp)
             .padding(bottom = contentBottomPadding + bottomInset),
         verticalArrangement = Arrangement.spacedBy(InsightLayout.sectionSpacing),

@@ -44,6 +44,7 @@ import org.carbure.app.shared.components.GroupedRow
 import org.carbure.app.shared.components.GroupedSection
 import org.carbure.app.shared.components.IconTile
 import org.carbure.app.shared.components.ScreenScaffold
+import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
 import org.carbure.app.shared.theme.secondaryText
@@ -172,6 +173,7 @@ private fun ScrollingColumn(modifier: Modifier = Modifier, content: @Composable 
     Column(
         modifier
             .verticalScroll(rememberScrollState())
+            .readableWidth()
             .padding(16.dp)
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(24.dp),

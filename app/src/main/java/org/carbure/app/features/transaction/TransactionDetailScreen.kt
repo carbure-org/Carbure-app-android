@@ -58,6 +58,7 @@ import org.carbure.app.shared.AmountFormatter
 import org.carbure.app.shared.CategoryIcons
 import org.carbure.app.shared.components.CategoryIconBadge
 import org.carbure.app.shared.components.glassPanel
+import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.playSuccessFeedback
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
@@ -109,6 +110,7 @@ fun TransactionDetailScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(color.copy(alpha = DetailLayout.BACKGROUND_TINT), groupedBackground)))
+            .readableWidth()
             .padding(horizontal = DetailLayout.horizontalPadding),
         verticalArrangement = Arrangement.spacedBy(DetailLayout.sectionSpacing),
     ) {

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -62,6 +62,7 @@ import org.carbure.app.R
 import org.carbure.app.features.budget.BudgetTab
 import org.carbure.app.features.insight.InsightScreen
 import org.carbure.app.features.transaction.TransactionsTab
+import org.carbure.app.shared.components.ContentWidth
 import org.carbure.app.shared.components.glassPanel
 import org.carbure.app.shared.monthName
 import org.carbure.app.shared.theme.CarbureColors
@@ -77,10 +78,8 @@ private object MainLayout {
     /** Keeps the end of every list reachable above the floating tab bar. */
     val contentBottomPadding = tabBarHeight + tabBarBottomPadding * 2
     val tabIconSize = 24.dp
-    val tabGlowSize = 30.dp
     const val ARROW_OPACITY = 0.4f
     const val TAB_SELECTED_SCALE = 1.05f
-    const val TAB_GLOW_OPACITY = 0.15f
 }
 
 private enum class MainTab { Transactions, Budget, Insights }
@@ -194,6 +193,7 @@ private fun TabBar(
     Row(
         modifier = modifier
             .navigationBarsPadding()
+            .widthIn(max = ContentWidth.content)
             .padding(horizontal = MainLayout.tabBarPadding, vertical = MainLayout.tabBarBottomPadding)
             .shadow(10.dp, shape)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), shape)
@@ -258,14 +258,6 @@ private fun TabItem(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(30.dp)) {
-            if (isSelected) {
-                Box(
-                    Modifier
-                        .size(MainLayout.tabGlowSize)
-                        .blur(5.dp)
-                        .background(CarbureColors.Pink.copy(alpha = MainLayout.TAB_GLOW_OPACITY), CircleShape)
-                )
-            }
             Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(MainLayout.tabIconSize).scale(scale))
         }
         Text(

@@ -48,6 +48,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.carbure.app.R
 import org.carbure.app.shared.components.ScreenScaffold
+import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
 import org.carbure.app.shared.theme.secondaryText
@@ -74,6 +75,7 @@ fun BankSyncScreen(onBack: () -> Unit, viewModel: BankSyncViewModel = hiltViewMo
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
+                .readableWidth()
                 .padding(16.dp)
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
