@@ -47,7 +47,9 @@ sera prochainement disponible sur **Google Play**.
   biométrie, notification push de test.
 - **Notifications push** (FCM, canal « Notifications ») : synchronisation, dépense
   importante, règle surveillée, budget atteint.
-- **Langues** : français et anglais (celle du téléphone).
+- **Langues** : français, anglais, allemand, espagnol, italien et portugais, comme le
+  portail web et l'app iOS (celle du téléphone, ou celle choisie pour l'app dans les
+  réglages d'Android 13 et suivants).
 
 ## Prérequis
 
@@ -134,7 +136,7 @@ Navigation Compose, androidx.biometric, Firebase Messaging. Même découpage que
 | `core/` | `data/` (dépôt, configuration du serveur, liens de connexion), `network/` (API, session, intercepteurs), `services/` (identifiants chiffrés, appareil, notifications FCM), `theme/` |
 | `shared/` | Composants, thème, formats des montants et des dates, icônes des catégories |
 | `app/src/test/` | Tests unitaires JUnit |
-| `scripts/gen_strings.py` | Génère `values/strings.xml` (anglais) et `values-fr/strings.xml` (français) depuis une seule table |
+| `scripts/gen_strings.py` | Génère `values/strings.xml` (anglais) et `values-fr`, `-de`, `-es`, `-it`, `-pt` depuis une seule table (une colonne par langue) |
 | `store/` | Visuels de Google Play |
 
 Les textes de l'app se modifient dans `scripts/gen_strings.py`, puis :

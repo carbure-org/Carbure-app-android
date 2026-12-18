@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Languages of the app, the same as the web portal and the iOS app, offered in the language
+    settings of the app (Android 13 and later). Each one has its res/values-<language>/strings.xml;
+    English is the default (res/values).
+-->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="fr" />
+    <locale android:name="de" />
+    <locale android:name="es" />
+    <locale android:name="it" />
+    <locale android:name="pt" />
+</locale-config>
