@@ -33,9 +33,11 @@ fun loginErrorMessage(error: Throwable): UiText = when (error) {
     else -> error.message?.let(UiText::Raw) ?: UiText.Resource(R.string.error_connection)
 }
 
+/** Whether the server refused the credentials or the code. */
 fun isUnauthorized(error: Throwable): Boolean =
     error is HttpException && error.code() == HTTP_UNAUTHORIZED
 
+/** HTTP status of a refused request, null for another failure. */
 fun httpCode(error: Throwable): Int? = (error as? HttpException)?.code()
 
 private val errorJson = Json { ignoreUnknownKeys = true; isLenient = true }

@@ -28,12 +28,8 @@ import org.carbure.app.shared.axisLabel
 import org.carbure.app.shared.theme.CarbureText
 import org.carbure.app.shared.theme.secondaryText
 import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 
 private object ChartLayout {
     val zeroLineWidth = 1.dp
@@ -224,16 +220,4 @@ private fun DrawScope.drawLabel(
     val y = if (centerVertically) topLeft.y - layout.size.height / 2f else topLeft.y
     if (y < 0 || y + layout.size.height > size.height) return
     drawText(layout, topLeft = Offset(topLeft.x, y))
-}
-
-/** Round axis values covering [low, high], about [target] of them, always including zero. */
-internal fun niceTicks(low: Double, high: Double, target: Int): List<Double> {
-    val span = high - low
-    if (span <= 0 || target <= 0) return listOf(0.0)
-    val rough = span / target
-    val magnitude = 10.0.pow(floor(log10(rough)))
-    val step = listOf(1.0, 2.0, 5.0, 10.0).map { it * magnitude }.first { it >= rough }
-    val first = ceil(low / step) * step
-    val ticks = generateSequence(first) { it + step }.takeWhile { it <= high + step * 1e-9 }.toList()
-    return ticks.map { if (abs(it) < step * 1e-9) 0.0 else it }
 }

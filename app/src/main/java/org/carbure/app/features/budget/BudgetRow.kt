@@ -46,6 +46,7 @@ private object BudgetRowLayout {
     val spacing = 12.dp
 }
 
+/** Row of a budget: its category, what was spent and its progress bar. */
 @Composable
 fun BudgetRow(
     budget: Budget,

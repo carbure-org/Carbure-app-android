@@ -20,4 +20,7 @@ abstract class ServicesModule {
 
     @Binds
     abstract fun biometricAuthService(service: SystemBiometricAuthService): BiometricAuthService
+
+    @Binds
+    abstract fun pushTokenSource(service: DeviceService): PushTokenSource
 }

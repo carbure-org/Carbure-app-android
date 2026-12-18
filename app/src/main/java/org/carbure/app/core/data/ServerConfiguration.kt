@@ -32,5 +32,6 @@ object ServerConfiguration {
         return parsed.host.isNotEmpty() && parsed.username.isEmpty() && parsed.password.isEmpty()
     }
 
+    /** [url] trimmed and normalized, as an [HttpUrl]; null when it is not a URL. */
     fun httpUrl(url: String): HttpUrl? = normalize(url.trim()).toHttpUrlOrNull()
 }

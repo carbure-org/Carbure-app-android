@@ -23,24 +23,28 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.IOException
+import org.carbure.app.core.data.UserAccess
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import org.carbure.app.core.data.UserAccess
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
+/** Progress of the bank synchronisation shown by the screen. */
 enum class SyncState { Idle, Syncing, Completed, Failed }
 
+/** One line of the synchronisation console, timestamped when it was received. */
 data class LogLine(
     val timestamp: String,
     val message: UiText,
     val type: Type,
 ) {
+    /** Level of a line, which gives its colour and icon. */
     enum class Type { Info, Success, Warning, Error }
 
     companion object {
         private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss")
 
+        /** A line received now. */
         fun now(message: UiText, type: Type = Type.Info) =
             LogLine(LocalTime.now().format(TIME_FORMAT), message, type)
     }
@@ -87,6 +91,7 @@ object BankSyncLogParser {
     private fun JsonObject.string(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
+    /** Level of a plain-text message, guessed from its keywords. */
     fun detectType(message: String): LogLine.Type {
         val lower = message.lowercase()
         return when {
@@ -107,7 +112,7 @@ class BankSyncViewModel @Inject constructor(
 ) : ViewModel() {
 
     /** The sync can run for minutes without a byte, so the stream must not time out. */
-    private val streamingClient = client.newBuilder().readTimeout(0, java.util.concurrent.TimeUnit.MILLISECONDS).build()
+    private val streamingClient = client.newBuilder().readTimeout(0, TimeUnit.MILLISECONDS).build()
 
     private val _logLines = MutableStateFlow<List<LogLine>>(emptyList())
     val logLines: StateFlow<List<LogLine>> = _logLines.asStateFlow()
@@ -117,6 +122,7 @@ class BankSyncViewModel @Inject constructor(
 
     private var streamJob: Job? = null
 
+    /** Starts a synchronisation, unless one is running, and streams its logs. */
     fun startSync() {
         if (_state.value == SyncState.Syncing) return
         _logLines.value = emptyList()
@@ -189,16 +195,15 @@ class BankSyncViewModel @Inject constructor(
         }
     }
 
-    private fun errorReason(error: Exception): Any = when (error) {
-        is SyncError -> error.reason
-        is IOException -> error.localizedMessage ?: error.javaClass.simpleName
-        else -> error.localizedMessage ?: error.javaClass.simpleName
-    }
+    /** What the failure log line shows: the reason of a [SyncError], else the message of the error. */
+    private fun errorReason(error: Exception): Any =
+        (error as? SyncError)?.reason ?: error.localizedMessage ?: error.javaClass.simpleName
 
     private fun addLog(message: UiText, type: LogLine.Type = LogLine.Type.Info) {
         _logLines.update { it + LogLine.now(message, type) }
     }
 
+    /** A failure whose reason is shown to the user as is. */
     private class SyncError(val reason: UiText) : Exception()
 
     private companion object {

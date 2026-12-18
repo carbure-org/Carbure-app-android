@@ -23,6 +23,7 @@ data class MfaChallenge(
     /** `otpauth://` URI opening the authenticator app (registration only). */
     val otpauth: String? = null,
 ) {
+    /** Whether the user types the code of an authenticator app already set up, or sets one up first. */
     enum class Kind { Verify, Enroll }
 
     companion object {

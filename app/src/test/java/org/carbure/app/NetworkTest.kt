@@ -1,0 +1,275 @@
+package org.carbure.app
+
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.core.data.UserAccess
+import org.carbure.app.core.network.ApiAuthService
+import org.carbure.app.core.network.AppUpdateRequiredException
+import org.carbure.app.core.network.AuthInterceptor
+import org.carbure.app.core.network.BaseUrlInterceptor
+import org.carbure.app.core.network.CarbureApi
+import org.carbure.app.core.network.InvalidServerUrlException
+import org.carbure.app.core.network.LoginResponse
+import org.carbure.app.core.network.LoginResult
+import org.carbure.app.core.network.MfaChallenge
+import org.carbure.app.core.network.ReadOnlyInterceptor
+import org.carbure.app.core.network.ServerHealth
+import org.carbure.app.core.network.SessionManager
+import org.carbure.app.core.network.VerifiedLogin
+import org.carbure.app.core.services.PushRegistrar
+import org.carbure.app.features.category.model.Category
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.IOException
+import org.junit.Assert.assertThrows as assertThrowsBlocking
+
+class SessionManagerTest {
+
+    private val session = SessionManager()
+
+    @Test
+    fun `a session holds its token until cleared, with the demo server`() = runTest {
+        assertFalse(session.isAuthenticated)
+        assertFalse(session.isAuthenticatedFlow.first())
+
+        session.useDemoServer(true)
+        session.start("jwt")
+
+        assertTrue(session.isAuthenticated)
+        assertTrue(session.isAuthenticatedFlow.first())
+        assertEquals("jwt", session.token)
+        assertEquals("jwt", session.tokenFlow.value)
+        assertTrue(session.isDemo)
+        assertTrue(session.isDemoFlow.value)
+
+        session.clear()
+
+        assertNull(session.token)
+        assertFalse(session.isAuthenticated)
+        assertFalse(session.isDemo)
+    }
+
+    @Test
+    fun `an empty token is no session`() {
+        session.start("")
+        assertFalse(session.isAuthenticated)
+    }
+}
+
+class InterceptorTest {
+
+    private val preferences = testPreferences()
+    private val session = SessionManager()
+    private val access = UserAccess()
+    private var lastRequest: Request? = null
+
+    /** A client whose requests stop after [interceptors], answered with [code] and [body]. */
+    private fun client(vararg interceptors: Interceptor, code: Int = 200, body: String = "") =
+        OkHttpClient.Builder().apply {
+            interceptors.forEach(::addInterceptor)
+            addInterceptor { chain ->
+                lastRequest = chain.request()
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(code)
+                    .message("HTTP $code")
+                    .body(body.toResponseBody())
+                    .build()
+            }
+        }.build()
+
+    private fun OkHttpClient.get(url: String) = newCall(Request.Builder().url(url).build()).execute().close()
+
+    @Test
+    fun `relative paths go to the configured server, or the demo one during a demo`() {
+        preferences.setServerUrl("https://carbure.example/api")
+        val client = client(BaseUrlInterceptor(preferences, session))
+
+        client.get(CarbureApi.PLACEHOLDER_BASE_URL + "budget?month=3&year=2026")
+        assertEquals("https://carbure.example/api/budget?month=3&year=2026", lastRequest?.url.toString())
+
+        session.useDemoServer(true)
+        client.get(CarbureApi.PLACEHOLDER_BASE_URL + "category")
+        assertEquals(ServerConfiguration.DEMO_BASE_URL + "category", lastRequest?.url.toString())
+    }
+
+    @Test
+    fun `absolute URLs are left as they are, an invalid server fails the request`() {
+        val client = client(BaseUrlInterceptor(preferences, session))
+
+        client.get("https://other.example/api/health")
+        assertEquals("https://other.example/api/health", lastRequest?.url.toString())
+
+        preferences.setServerUrl("not a url")
+        assertThrowsBlocking(InvalidServerUrlException::class.java) {
+            client.get(CarbureApi.PLACEHOLDER_BASE_URL + "category")
+        }
+    }
+
+    @Test
+    fun `the bearer token is sent once signed in`() {
+        val client = client(AuthInterceptor(session))
+
+        client.get("https://carbure.example/api/category")
+        assertNull(lastRequest?.header("Authorization"))
+
+        session.start("jwt")
+        client.get("https://carbure.example/api/category")
+        assertEquals("Bearer jwt", lastRequest?.header("Authorization"))
+    }
+
+    @Test
+    fun `only a read-only refusal turns the app read-only`() {
+        client(ReadOnlyInterceptor(access), code = 403, body = """{"error": "Forbidden"}""").get("https://carbure.example/api/budget")
+        client(ReadOnlyInterceptor(access), code = 200, body = """{"error_code": "read_only"}""").get("https://carbure.example/api/budget")
+        assertFalse(access.readOnly.value)
+
+        client(ReadOnlyInterceptor(access), code = 403, body = """{"error_code": "read_only"}""").get("https://carbure.example/api/budget")
+        assertTrue(access.readOnly.value)
+    }
+}
+
+class ApiAuthServiceTest {
+
+    private val api = FakeCarbureApi()
+    private val session = SessionManager()
+    private val tokens = FakePushTokens("fcm-token")
+    private val repository = CarbureRepository(api)
+
+    private fun TestScope.service(): Pair<ApiAuthService, PushRegistrar> {
+        val registrar = PushRegistrar(
+            send = { api.registerDevice(it) },
+            isSignedIn = { session.isAuthenticated },
+            tokens = tokens,
+            scope = backgroundScope,
+            retryDelaysMs = emptyList(),
+        )
+        return ApiAuthService(api, session, tokens, repository, registrar) to registrar
+    }
+
+    private suspend inline fun <reified T : Throwable> assertThrows(crossinline block: suspend () -> Unit): T {
+        try {
+            block()
+        } catch (error: Throwable) {
+            if (error is T) return error
+            throw AssertionError("Expected ${T::class.simpleName}, got $error", error)
+        }
+        throw AssertionError("Expected ${T::class.simpleName}")
+    }
+
+    @Test
+    fun `a login opens the session with the device and its push token`() = runTest {
+        val (service, registrar) = service()
+
+        assertEquals(LoginResult.Session, service.login("alice", "secret"))
+
+        assertEquals(listOf("health", "login alice"), api.calls)
+        val request = api.logins.single()
+        assertEquals("secret", request.password)
+        assertTrue(request.mfa)
+        assertEquals("fcm-token", request.device.token)
+        assertEquals("session", session.token)
+        assertFalse(session.isDemo)
+        assertEquals("fcm-token", registrar.registeredToken)
+    }
+
+    @Test
+    fun `a second factor is returned as a challenge, an empty answer is an error`() = runTest {
+        val (service, _) = service()
+        api.loginResponse = LoginResponse(mfa = "verify", mfaToken = "mfa-token")
+
+        assertEquals(LoginResult.Challenge(MfaChallenge(MfaChallenge.Kind.Verify, "mfa-token")), service.login("alice", "secret"))
+        assertFalse(session.isAuthenticated)
+
+        api.loginResponse = LoginResponse()
+        assertThrows<IllegalStateException> { service.login("alice", "secret") }
+    }
+
+    @Test
+    fun `a server needing a newer app refuses the login, a silent health check does not`() = runTest {
+        val (service, _) = service()
+        api.health = ServerHealth(version = "9.0", minMobileVersion = "99.0")
+
+        assertThrows<AppUpdateRequiredException> { service.login("alice", "secret") }
+        assertTrue(api.logins.isEmpty())
+
+        api.failures["health"] = IOException()
+        assertEquals(LoginResult.Session, service.login("alice", "secret"))
+    }
+
+    @Test
+    fun `the code of the second factor is checked, then the session opened`() = runTest {
+        val (service, registrar) = service()
+        val challenge = MfaChallenge(MfaChallenge.Kind.Enroll, "mfa-token")
+
+        val verified = service.verifyMfa(challenge, " 123456 ")
+
+        assertEquals(VerifiedLogin("mfa-session", listOf("code-1"), "fcm-token"), verified)
+        assertEquals("123456", api.mfaLogins.single().code)
+        assertEquals("mfa-token", api.mfaLogins.single().mfaToken)
+        assertFalse("the session waits for the recovery codes", session.isAuthenticated)
+
+        service.open(verified)
+        assertEquals("mfa-session", session.token)
+        assertEquals("fcm-token", registrar.registeredToken)
+
+        api.mfaResponse = LoginResponse(token = "")
+        assertThrows<IllegalStateException> { service.verifyMfa(challenge, "123456") }
+    }
+
+    @Test
+    fun `the health of a typed server is read at its URL`() = runTest {
+        val (service, _) = service()
+
+        assertEquals(api.health, service.health(" https://carbure.example/api "))
+        assertEquals(listOf("healthAt https://carbure.example/api/health"), api.calls)
+
+        assertThrows<InvalidServerUrlException> { service.health("not a url") }
+    }
+
+    @Test
+    fun `the demo signs in on the demo server with its account, and signs out if it fails`() = runTest {
+        val (service, _) = service()
+        api.categories = listOf(Category(1))
+        repository.loadCategories()
+
+        service.startDemo()
+
+        assertTrue(repository.categories.value.isEmpty())
+        assertTrue(session.isDemo)
+        assertEquals(ServerConfiguration.DEMO_USERNAME, api.logins.single().username)
+        assertEquals(ServerConfiguration.DEMO_PASSWORD, api.logins.single().password)
+
+        session.clear()
+        api.loginResponse = LoginResponse(mfa = "verify", mfaToken = "mfa-token")
+        assertThrows<IllegalStateException> { service.startDemo() }
+        assertFalse(session.isDemo)
+        assertFalse(session.isAuthenticated)
+    }
+
+    @Test
+    fun `a logout ends the session and drops the data`() = runTest {
+        val (service, _) = service()
+        service.login("alice", "secret")
+        api.categories = listOf(Category(1))
+        repository.loadCategories()
+
+        service.logout()
+
+        assertFalse(session.isAuthenticated)
+        assertTrue(repository.categories.value.isEmpty())
+    }
+}

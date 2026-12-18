@@ -75,6 +75,7 @@ import kotlinx.coroutines.delay
 
 private const val TOAST_DURATION_MS = 2_000L
 
+/** Settings: the server, the biometric login, the notifications and the display theme. */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()

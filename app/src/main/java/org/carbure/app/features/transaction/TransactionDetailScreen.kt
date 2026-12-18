@@ -83,6 +83,7 @@ private object DetailLayout {
     const val POINTED_OPACITY = 0.6f
 }
 
+/** Detail of a transaction, with the actions to point it and to change its category, hidden when read-only. */
 @Composable
 fun TransactionDetailScreen(
     transactionId: Int,

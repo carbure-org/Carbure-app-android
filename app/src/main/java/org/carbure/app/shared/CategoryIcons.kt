@@ -118,7 +118,7 @@ import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.PieChart
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -128,7 +128,7 @@ import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.HelpCenter
+import androidx.compose.material.icons.automirrored.filled.HelpCenter
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
@@ -334,7 +334,7 @@ object CategoryIcons {
         "show_chart" to Icons.AutoMirrored.Filled.ShowChart,
         "analytics" to Icons.Filled.Analytics,
         "pie_chart" to Icons.Filled.PieChart,
-        "receipt_long" to Icons.Filled.ReceiptLong,
+        "receipt_long" to Icons.AutoMirrored.Filled.ReceiptLong,
         "health_and_safety" to Icons.Filled.HealthAndSafety,
         "warning" to Icons.Filled.Warning,
         "checkroom" to Icons.Filled.Checkroom,
@@ -362,10 +362,11 @@ object CategoryIcons {
         "content_cut" to Icons.Filled.ContentCut,
         "umbrella" to Icons.Filled.Umbrella,
         "percent" to Icons.Filled.Percent,
-        "help_center" to Icons.Filled.HelpCenter,
+        "help_center" to Icons.AutoMirrored.Filled.HelpCenter,
         "category" to Icons.Filled.Category,
     )
 
+    /** Icon of a category or insight from its server-side name, in the lookup order above. */
     fun forSymbol(name: String): ImageVector {
         materialIcons[name]?.let { return it }
         symbols[name]?.let { return it }

@@ -65,6 +65,7 @@ private object InsightLayout {
     const val BOX_TRAILING_OPACITY = 0.15f
 }
 
+/** Insights of the month: the indicators set on the server and the chart of the income. */
 @Composable
 fun InsightScreen(
     contentBottomPadding: Dp,

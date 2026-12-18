@@ -7,13 +7,14 @@ import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.features.category.CategoryTree
 import org.carbure.app.features.transaction.model.Transaction
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import org.carbure.app.shared.WhileUiSubscribed
 import javax.inject.Inject
 
+/** What the transaction screens show: the transactions of the month, the categories and the pointed filter. */
 data class TransactionUiState(
     val transactions: List<Transaction> = emptyList(),
     val categories: CategoryTree = CategoryTree.Empty,
@@ -51,7 +52,7 @@ class TransactionViewModel @Inject constructor(
         TransactionUiState(transactions, tree, hidePointed)
     }.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        WhileUiSubscribed,
         TransactionUiState(
             repository.transactions.value,
             CategoryTree(repository.categories.value),
@@ -59,13 +60,11 @@ class TransactionViewModel @Inject constructor(
         ),
     )
 
+    /** Marks [transaction] as pointed; false when the request failed. */
     suspend fun pointTransaction(transaction: Transaction): Boolean =
         repository.pointTransaction(transaction)
 
+    /** Moves [transaction] to the category [categoryId]; false when the request failed. */
     suspend fun updateCategory(transaction: Transaction, categoryId: Int): Boolean =
         repository.updateTransactionCategory(transaction, categoryId)
-
-    private companion object {
-        const val STOP_TIMEOUT_MS = 5_000L
-    }
 }

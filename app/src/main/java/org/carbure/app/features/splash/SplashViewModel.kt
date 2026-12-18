@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import java.time.YearMonth
 import javax.inject.Inject
 
+/** Progress of the initial load: the share done, the step running, and how it ended. */
 data class SplashUiState(
     val progress: Float = 0f,
     @StringRes val message: Int? = null,
@@ -37,6 +38,7 @@ class SplashViewModel @Inject constructor(
         load()
     }
 
+    /** Loads the current month from the start; also the retry after a failure. */
     fun load() {
         viewModelScope.launch {
             _uiState.value = SplashUiState()

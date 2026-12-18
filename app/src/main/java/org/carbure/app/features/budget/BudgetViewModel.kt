@@ -9,15 +9,16 @@ import org.carbure.app.core.data.UserAccess
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.category.CategoryTree
 import org.carbure.app.shared.theme.CarbureColors
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.YearMonth
+import org.carbure.app.shared.WhileUiSubscribed
 import javax.inject.Inject
 
+/** What the budget screens show: the budgets of the month, the loaded sub-budgets and the categories. */
 data class BudgetUiState(
     val budgets: List<Budget> = emptyList(),
     val subBudgets: List<Budget> = emptyList(),
@@ -32,6 +33,7 @@ data class BudgetUiState(
     /** Whether the budget's category has sub-categories, whose budgets are then listed. */
     fun hasSubcategories(budgetId: Int): Boolean = budgetId != 0 && categories.hasChildren(budgetId)
 
+    /** Budgets of the sub-categories of [parentId], in display order. */
     fun sortedSubBudgets(parentId: Int): List<Budget> =
         Budget.sortForDisplay(subBudgets.filter { categories.category(it.id).parentCategory == parentId })
 
@@ -61,6 +63,10 @@ fun Budget.progressRatio(): Float =
 
 private const val FULL_PROGRESS = 100.0
 
+/** Parses the budget editor field: a strictly positive whole number of euros, else null. */
+fun parseBudgetAmount(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it > 0 }
+
+/** Budgets of the selected month, and the setting of a budget. */
 @HiltViewModel
 class BudgetViewModel @Inject constructor(
     private val repository: CarbureRepository,
@@ -79,7 +85,7 @@ class BudgetViewModel @Inject constructor(
         BudgetUiState(budgets, subBudgets, tree, month)
     }.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        WhileUiSubscribed,
         BudgetUiState(
             repository.budgets.value,
             repository.subBudgets.value,
@@ -88,17 +94,15 @@ class BudgetViewModel @Inject constructor(
         ),
     )
 
+    /** Loads the budgets of the sub-categories of [parentId] for the selected month. */
     fun loadSubBudgets(parentId: Int) {
         viewModelScope.launch { repository.loadSubBudgets(repository.selectedMonth.value, parentId) }
     }
 
+    /** Sets the budget of [categoryId] to [amount] euros for the selected month. */
     fun setBudget(categoryId: Int, amount: Int) {
         viewModelScope.launch {
             repository.createBudget(categoryId, amount.toDouble(), repository.selectedMonth.value)
         }
-    }
-
-    private companion object {
-        const val STOP_TIMEOUT_MS = 5_000L
     }
 }

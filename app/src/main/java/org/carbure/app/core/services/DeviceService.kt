@@ -7,8 +7,8 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.carbure.app.BuildConfig
-import org.carbure.app.core.network.DeviceInfo
 import org.carbure.app.core.data.AppPreferences
+import org.carbure.app.core.network.DeviceInfo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,11 +25,11 @@ class DeviceService @Inject constructor(
 ) : PushTokenSource {
     /** Kept in memory only: [refreshDeviceToken] asks Firebase for it at each login. */
     private val _deviceToken = MutableStateFlow<String?>(null)
+    override val deviceToken: StateFlow<String?> = _deviceToken.asStateFlow()
 
     init {
         preferences.forgetLegacyDevicePushToken()
     }
-    val deviceToken: StateFlow<String?> = _deviceToken.asStateFlow()
 
     /** Device model, e.g. "Pixel 8": the counterpart of the iOS model identifier. */
     val deviceName: String
@@ -39,7 +39,6 @@ class DeviceService @Inject constructor(
             "${Build.MANUFACTURER} ${Build.MODEL}"
         }
 
-    /** The device sent to the server with [token] (empty: no push token). */
     override fun deviceInfo(token: String): DeviceInfo = DeviceInfo(
         name = deviceName,
         token = token,
@@ -49,7 +48,7 @@ class DeviceService @Inject constructor(
         appVersion = BuildConfig.VERSION_NAME,
     )
 
-    /** False until a `google-services.json` is bundled with the build. */
+    /** True once a `google-services.json` is bundled with the build. */
     override val isPushConfigured: Boolean
         get() = FirebaseApp.getApps(context).isNotEmpty()
 
@@ -57,7 +56,6 @@ class DeviceService @Inject constructor(
         _deviceToken.value = token
     }
 
-    /** Fetches the current FCM token, keeping the stored one if Firebase does not answer. */
     override suspend fun refreshDeviceToken(): String? {
         if (!isPushConfigured) return _deviceToken.value
         val token = try {

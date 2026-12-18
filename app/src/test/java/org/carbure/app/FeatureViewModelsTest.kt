@@ -1,0 +1,379 @@
+package org.carbure.app
+
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.UserAccess
+import org.carbure.app.core.network.SessionManager
+import org.carbure.app.features.budget.BudgetUiState
+import org.carbure.app.features.budget.BudgetViewModel
+import org.carbure.app.features.budget.graphColor
+import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.budget.progressRatio
+import org.carbure.app.features.budget.rowProgressColor
+import org.carbure.app.features.category.CategoryTree
+import org.carbure.app.features.category.model.Category
+import org.carbure.app.features.insight.CreditChart
+import org.carbure.app.features.insight.InsightUiState
+import org.carbure.app.features.insight.InsightViewModel
+import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.features.main.MainViewModel
+import org.carbure.app.features.splash.SplashViewModel
+import org.carbure.app.features.transaction.TransactionViewModel
+import org.carbure.app.features.transaction.model.Transaction
+import org.carbure.app.features.trend.TrendSeries
+import org.carbure.app.features.trend.TrendStats
+import org.carbure.app.features.trend.TrendViewModel
+import org.carbure.app.features.trend.axisPosition
+import org.carbure.app.features.trend.model.MonthlyTrend
+import org.carbure.app.features.trend.model.TrendRow
+import org.carbure.app.shared.theme.CarbureColors
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import java.io.IOException
+import java.time.YearMonth
+
+/** Collects [flow] for the rest of the test, as a screen does, so `WhileSubscribed` states update. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun TestScope.observe(flow: Flow<*>) {
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { flow.collect {} }
+}
+
+class MainViewModelTest {
+
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
+    private val api = FakeCarbureApi()
+    private val repository = CarbureRepository(api)
+    private val session = SessionManager()
+
+    @Test
+    fun `changing the month selects it for every tab and reloads it`() {
+        val start = YearMonth.of(2026, 3)
+        repository.selectMonth(start)
+        val viewModel = MainViewModel(repository, session)
+
+        viewModel.previousMonth()
+        assertEquals(start.minusMonths(1), viewModel.selectedMonth.value)
+        assertTrue("transactions 2 2026" in api.calls)
+
+        viewModel.nextMonth()
+        viewModel.nextMonth()
+        assertEquals(start.plusMonths(1), viewModel.selectedMonth.value)
+        assertTrue("transactions 4 2026" in api.calls)
+    }
+
+    @Test
+    fun `the tab label counts the transactions the filter shows`() = runTest {
+        api.transactions = listOf(Transaction(1, pointed = 1), Transaction(2), Transaction(3))
+        repository.loadTransactions(YearMonth.now())
+        session.useDemoServer(true)
+        val viewModel = MainViewModel(repository, session)
+        observe(viewModel.transactionCount)
+
+        assertEquals(3, viewModel.transactionCount.value)
+        assertTrue(viewModel.isDemo.value)
+
+        viewModel.setHidePointed(true)
+
+        assertTrue(viewModel.hidePointed.value)
+        assertEquals(2, viewModel.transactionCount.value)
+    }
+}
+
+class SplashViewModelTest {
+
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
+    private val api = FakeCarbureApi()
+    private val repository = CarbureRepository(api)
+
+    @Test
+    fun `the current month is loaded step by step, then the app opens`() {
+        repository.selectMonth(YearMonth.of(2020, 1))
+
+        val state = SplashViewModel(repository).uiState.value
+
+        assertTrue(state.isReady)
+        assertEquals(1f, state.progress)
+        assertFalse(state.loadFailed)
+        assertEquals(YearMonth.now(), repository.selectedMonth.value)
+        assertEquals(
+            listOf("categories", "budgets", "transactions"),
+            api.calls.map { it.substringBefore(' ') }.take(3),
+        )
+        assertTrue(api.calls.any { it.startsWith("insights") })
+    }
+
+    @Test
+    fun `a failed step offers a retry, which starts over`() {
+        api.failures["budgets"] = IOException()
+        val viewModel = SplashViewModel(repository)
+
+        with(viewModel.uiState.value) {
+            assertTrue(loadFailed)
+            assertFalse(isReady)
+            assertNull(message)
+            assertEquals("every step still runs", 1f, progress)
+        }
+
+        api.failures.clear()
+        viewModel.load()
+
+        assertTrue(viewModel.uiState.value.isReady)
+        assertNull(repository.error.value)
+    }
+}
+
+class TransactionViewModelTest {
+
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
+    private val api = FakeCarbureApi()
+    private val repository = CarbureRepository(api)
+    private val access = UserAccess()
+
+    @Test
+    fun `the state follows the transactions, the categories and the filter`() = runTest {
+        val viewModel = TransactionViewModel(repository, access)
+        observe(viewModel.uiState)
+        api.categories = listOf(Category(1, "Food"))
+        api.transactions = listOf(Transaction(10, category = 1))
+
+        repository.loadCategories()
+        repository.loadTransactions(YearMonth.now())
+        repository.setHidePointed(true)
+
+        with(viewModel.uiState.value) {
+            assertEquals(api.transactions, transactions)
+            assertEquals("Food", categories.category(1).name)
+            assertTrue(hidePointed)
+        }
+    }
+
+    @Test
+    fun `pointing and recategorising go to the repository, unless read-only`() = runTest {
+        api.transactions = listOf(Transaction(10, category = 1))
+        repository.loadTransactions(YearMonth.now())
+        val viewModel = TransactionViewModel(repository, access)
+
+        assertTrue(viewModel.pointTransaction(Transaction(10)))
+        assertTrue(viewModel.updateCategory(Transaction(10), 4))
+        assertEquals(listOf("pointTransaction 10", "updateTransactionCategory 10 4"), api.calls.drop(1))
+
+        assertFalse(viewModel.readOnly.value)
+        access.update(UserAccess.ROLE_VIEWER)
+        assertTrue(viewModel.readOnly.value)
+    }
+}
+
+class BudgetViewModelTest {
+
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
+    private val api = FakeCarbureApi()
+    private val repository = CarbureRepository(api)
+    private val month = YearMonth.of(2026, 3)
+
+    @Test
+    fun `the state follows the budgets of the selected month`() = runTest {
+        repository.selectMonth(month)
+        val viewModel = BudgetViewModel(repository, UserAccess())
+        observe(viewModel.uiState)
+        api.budgets = listOf(Budget(1, budget = 100.0))
+        api.subBudgets = listOf(Budget(11, budget = 20.0))
+
+        repository.loadBudgets(month)
+        viewModel.loadSubBudgets(1)
+
+        with(viewModel.uiState.value) {
+            assertEquals(api.budgets, budgets)
+            assertEquals(api.subBudgets, subBudgets)
+            assertEquals(month, this.month)
+        }
+        assertEquals("budgets 3 2026 1", api.calls.last())
+        assertFalse(viewModel.readOnly.value)
+    }
+
+    @Test
+    fun `a budget is set for the selected month`() {
+        repository.selectMonth(month)
+
+        BudgetViewModel(repository, UserAccess()).setBudget(categoryId = 4, amount = 250)
+
+        assertEquals(listOf("createBudget 3 2026 250.0 4", "budgets 3 2026 null"), api.calls)
+    }
+
+    @Test
+    fun `budgets are found in the month or the sub-budgets, and totalled`() {
+        val tree = CategoryTree(listOf(Category(1), Category(11, parentCategory = 1), Category(12, parentCategory = 1), Category(2)))
+        val state = BudgetUiState(
+            budgets = listOf(
+                Budget(1, budget = 100.0, consummed = 120.0, progress = 120.0),
+                Budget(2, budget = 200.0, consummed = 170.0, progress = 85.0),
+                Budget(3),
+            ),
+            subBudgets = listOf(Budget(12, budget = 10.0), Budget(11, budget = 40.0), Budget(99)),
+            categories = tree,
+        )
+
+        assertEquals(listOf(2, 1, 3), state.sortedBudgets.map { it.id })
+        assertEquals(2, state.budget(2)?.id)
+        assertEquals(11, state.budget(11)?.id)
+        assertNull(state.budget(42))
+        assertTrue(state.hasSubcategories(1))
+        assertFalse(state.hasSubcategories(2))
+        assertFalse("0 is the total, not a category", state.hasSubcategories(0))
+        assertEquals(listOf(11, 12), state.sortedSubBudgets(1).map { it.id })
+        assertEquals(300.0, state.totalBudget, 0.0)
+        assertEquals(290.0, state.totalConsumed, 0.0)
+        assertEquals(1, state.exceededCount)
+        assertEquals(1, state.warningCount)
+    }
+
+    @Test
+    fun `budget colours and progress follow the consumption`() {
+        val exceeded = Budget(1, budget = 100.0, consummed = 150.0, progress = 150.0)
+        val warning = Budget(2, budget = 100.0, consummed = 85.0, progress = 85.0)
+        val fine = Budget(3, budget = 100.0, consummed = 20.0, progress = 20.0)
+
+        assertEquals(CarbureColors.Red, exceeded.graphColor())
+        assertEquals(CarbureColors.Orange, warning.graphColor())
+        assertEquals(CarbureColors.Green, fine.graphColor())
+
+        assertEquals(CarbureColors.Red, exceeded.rowProgressColor(CarbureColors.Blue))
+        assertEquals(CarbureColors.Orange, warning.rowProgressColor(CarbureColors.Blue))
+        assertEquals(CarbureColors.Blue, fine.rowProgressColor(CarbureColors.Blue))
+
+        assertEquals(1f, exceeded.progressRatio())
+        assertEquals(0.2f, fine.progressRatio())
+        assertEquals(0f, Budget(4, consummed = 50.0).progressRatio())
+    }
+}
+
+class InsightViewModelTest {
+
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
+    @Test
+    fun `the state follows the insights and the totals of the month`() = runTest {
+        val api = FakeCarbureApi()
+        val repository = CarbureRepository(api)
+        val viewModel = InsightViewModel(repository)
+        observe(viewModel.uiState)
+        val month = YearMonth.now().minusMonths(1)
+        api.insights = listOf(Insight(1, amount = -40.0))
+        api.trends = listOf(TrendRow("$month", debit = 400.0, credit = 1_000.0, planned = 600.0))
+
+        repository.loadInsights(month)
+
+        with(viewModel.uiState.value) {
+            assertTrue(hasInsights)
+            assertEquals(1_000.0, totalCredit, 0.0)
+            assertEquals(600.0, totalPlannedBudget, 0.0)
+            assertEquals(400.0, totalDebit, 0.0)
+            assertEquals(CreditChart(100.0, creditSquares = 10, plannedSquares = 6, debitSquares = 4), chart)
+        }
+    }
+
+    @Test
+    fun `without totals the chart is empty, and squares are spent, then planned, then left`() {
+        val empty = InsightUiState()
+        assertFalse(empty.hasInsights)
+        assertEquals(0.0, empty.totalCredit + empty.totalPlannedBudget + empty.totalDebit, 0.0)
+
+        val chart = CreditChart(100.0, creditSquares = 10, plannedSquares = 6, debitSquares = 4)
+        assertEquals(CreditChart.Kind.Debit, chart.kindAt(3))
+        assertEquals(CreditChart.Kind.Planned, chart.kindAt(4))
+        assertEquals(CreditChart.Kind.Credit, chart.kindAt(6))
+    }
+}
+
+class TrendViewModelTest {
+
+    @get:Rule val mainDispatcher = MainDispatcherRule()
+
+    private val api = FakeCarbureApi()
+    private val repository = CarbureRepository(api)
+
+    @Test
+    fun `the period is loaded once, and reloaded on demand`() = runTest {
+        api.trends = listOf(TrendRow("2026-01", debit = 10.0))
+
+        val viewModel = TrendViewModel(repository)
+        observe(viewModel.uiState)
+
+        assertEquals(listOf("trends ${TrendViewModel.MONTH_COUNT} 0"), api.calls)
+        with(viewModel.uiState.value) {
+            assertTrue(stats.hasData)
+            assertFalse(isLoading)
+            assertFalse(failed)
+            assertEquals(1f, progress)
+        }
+
+        TrendViewModel(repository)
+        assertEquals("loaded data is reused", 1, api.calls.size)
+
+        api.failures["trends"] = IOException()
+        viewModel.refresh()
+        assertTrue(viewModel.uiState.value.failed)
+    }
+
+    @Test
+    fun `series can be hidden, but not the last one`() = runTest {
+        val viewModel = TrendViewModel(repository)
+        observe(viewModel.uiState)
+
+        viewModel.toggle(TrendSeries.Credit)
+        viewModel.toggle(TrendSeries.Debit)
+        viewModel.toggle(TrendSeries.Balance)
+        assertEquals(setOf(TrendSeries.Balance), viewModel.uiState.value.visibleSeries)
+
+        viewModel.toggle(TrendSeries.Credit)
+        assertEquals(setOf(TrendSeries.Balance, TrendSeries.Credit), viewModel.uiState.value.visibleSeries)
+    }
+
+    @Test
+    fun `series read their figure, spending plotted below the axis`() {
+        val trend = MonthlyTrend(YearMonth.of(2026, 1), credit = 1_000.0, plannedBudget = 800.0, debit = 1_200.0)
+
+        assertEquals(listOf(1_000.0, 1_200.0, -200.0), TrendSeries.entries.map { it.value(trend) })
+        assertEquals(listOf(1_000.0, -1_200.0, -200.0), TrendSeries.entries.map { it.plottedValue(trend) })
+        assertEquals(CarbureColors.Blue, TrendSeries.GainColor)
+        assertEquals(CarbureColors.Orange, TrendSeries.LossColor)
+    }
+
+    @Test
+    fun `statistics summarise the populated months`() {
+        val months = listOf(
+            MonthlyTrend(YearMonth.of(2026, 1), credit = 1_000.0, plannedBudget = 500.0, debit = 600.0),
+            MonthlyTrend(YearMonth.of(2026, 2), credit = 0.0, plannedBudget = 0.0, debit = 0.0),
+            MonthlyTrend(YearMonth.of(2026, 3), credit = 1_000.0, plannedBudget = 900.0, debit = 800.0),
+        )
+        val stats = TrendStats(months)
+
+        assertEquals(YearMonth.of(2026, 3), stats.latest?.month)
+        assertEquals(700.0, stats.averageSpending, 0.0)
+        assertEquals(1_000.0, stats.averageIncome, 0.0)
+        assertEquals(600.0, stats.totalBalance, 0.0)
+        assertEquals(1, stats.overBudgetCount)
+        assertEquals(YearMonth.of(2026, 3), stats.highestSpendingMonth?.month)
+        assertEquals(YearMonth.of(2026, 1), stats.lowestSpendingMonth?.month)
+        assertNull("too short to tell a drift", stats.spendingDrift)
+        assertEquals(YearMonth.of(2026, 3), stats.nearest(YearMonth.of(2026, 3).axisPosition() - 0.3)?.month)
+        assertEquals(2, stats.balancePoints.size)
+
+        val empty = TrendStats(emptyList())
+        assertFalse(empty.hasData)
+        assertEquals(0.0, empty.averageSpending, 0.0)
+        assertEquals(-1.0..1.0, empty.valueRange(TrendSeries.entries.toSet()))
+    }
+}

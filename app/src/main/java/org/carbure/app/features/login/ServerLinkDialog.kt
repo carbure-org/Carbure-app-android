@@ -15,6 +15,7 @@ import org.carbure.app.core.data.ServerLinks
 import org.carbure.app.core.network.SessionManager
 import javax.inject.Inject
 
+/** Confirmation of the server link the app was opened with. */
 @HiltViewModel
 class ServerLinkViewModel @Inject constructor(
     private val serverLinks: ServerLinks,
@@ -23,7 +24,9 @@ class ServerLinkViewModel @Inject constructor(
     val pending = serverLinks.pending
     val isAuthenticated: Boolean get() = session.isAuthenticated
 
+    /** Uses the server of the link. */
     fun apply() = serverLinks.apply()
+    /** Ignores the link. */
     fun dismiss() = serverLinks.dismiss()
 }
 

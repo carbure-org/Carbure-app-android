@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+/** Material typography; the texts of the app use the styles of [CarbureText]. */
 val CarbureTypography = Typography()
 
 /**

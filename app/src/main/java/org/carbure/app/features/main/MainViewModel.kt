@@ -6,11 +6,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.network.SessionManager
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.carbure.app.shared.WhileUiSubscribed
 import javax.inject.Inject
 
 /** Month navigation and pointed filter shared by the three tabs. */
@@ -30,14 +30,17 @@ class MainViewModel @Inject constructor(
     val transactionCount: StateFlow<Int> =
         combine(repository.transactions, repository.hidePointed) { transactions, hide ->
             transactions.count { !hide || !it.isPointed }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
+        }.stateIn(viewModelScope, WhileUiSubscribed, 0)
 
     private var loadJob: Job? = null
 
+    /** Shows and loads the previous month. */
     fun previousMonth() = changeMonth(-1)
 
+    /** Shows and loads the next month. */
     fun nextMonth() = changeMonth(1)
 
+    /** Hides or shows the pointed transactions in every tab. */
     fun setHidePointed(hide: Boolean) = repository.setHidePointed(hide)
 
     /** The initial month is loaded by the splash screen; only changes trigger a reload here. */
@@ -46,9 +49,5 @@ class MainViewModel @Inject constructor(
         repository.selectMonth(month)
         loadJob?.cancel()
         loadJob = viewModelScope.launch { repository.loadMonth(month) }
-    }
-
-    private companion object {
-        const val STOP_TIMEOUT_MS = 5_000L
     }
 }

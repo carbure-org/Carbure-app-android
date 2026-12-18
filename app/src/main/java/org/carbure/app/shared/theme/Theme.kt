@@ -34,6 +34,7 @@ private val DarkColors = darkColorScheme(
 /** Whether the dark colour scheme is in use. */
 val LocalDarkTheme = staticCompositionLocalOf { false }
 
+/** Material theme of the app, dark when [darkTheme]. */
 @Composable
 fun CarbureTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

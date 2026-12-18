@@ -6,15 +6,16 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.features.insight.model.Insight
 import org.carbure.app.features.trend.model.MonthlyTrend
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import org.carbure.app.shared.WhileUiSubscribed
 import javax.inject.Inject
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
+/** What the insights screen shows: the indicators and the totals of the month. */
 data class InsightUiState(
     val insights: List<Insight> = emptyList(),
     /** Totals of the month (`budget/trends`), which the chart shows. */
@@ -39,8 +40,10 @@ data class CreditChart(
     val plannedSquares: Int,
     val debitSquares: Int,
 ) {
+    /** What a square stands for. */
     enum class Kind { Debit, Planned, Credit }
 
+    /** What the square at [index] stands for: spending first, then the planned budget, then the rest of the income. */
     fun kindAt(index: Int): Kind = when {
         index < debitSquares -> Kind.Debit
         index < plannedSquares -> Kind.Planned
@@ -70,6 +73,7 @@ data class CreditChart(
     }
 }
 
+/** Insights of the selected month, loaded with the month by [CarbureRepository]. */
 @HiltViewModel
 class InsightViewModel @Inject constructor(
     repository: CarbureRepository,
@@ -78,11 +82,7 @@ class InsightViewModel @Inject constructor(
     val uiState: StateFlow<InsightUiState> = combine(repository.insights, repository.monthSummary, ::InsightUiState)
         .stateIn(
             viewModelScope,
-            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            WhileUiSubscribed,
             InsightUiState(repository.insights.value, repository.monthSummary.value),
         )
-
-    private companion object {
-        const val STOP_TIMEOUT_MS = 5_000L
-    }
 }

@@ -24,14 +24,15 @@ import retrofit2.http.Url
  */
 interface CarbureApi {
 
+    /** Opens a session, or answers with a two-factor challenge. */
     @POST("user/login")
     suspend fun login(@Body request: LoginRequest): LoginResponse
 
-    /** Second step of a two-factor login. */
     /** Push token received after the login or renewed by Firebase (server 1.11.0 and later). */
     @POST("device")
     suspend fun registerDevice(@Body device: DeviceInfo): JsonElement
 
+    /** Second step of a two-factor login. */
     @POST("user/login/mfa")
     suspend fun loginMfa(@Body request: MfaLoginRequest): LoginResponse
 
@@ -50,15 +51,18 @@ interface CarbureApi {
         @Query("offset") offset: Int = 0,
     ): List<TrendRow>
 
+    /** Transactions of a month. */
     @GET("transaction")
     suspend fun transactions(
         @Query("month") month: Int,
         @Query("year") year: Int,
     ): List<Transaction>
 
+    /** Every category, the sub-categories included. */
     @GET("category")
     suspend fun categories(): List<Category>
 
+    /** Budgets of a month: of the top-level categories, or of the children of [category]. */
     @GET("budget")
     suspend fun budgets(
         @Query("month") month: Int,
@@ -66,21 +70,25 @@ interface CarbureApi {
         @Query("category") category: Int? = null,
     ): List<Budget>
 
+    /** Spending highlights of a month. */
     @GET("budget/insights")
     suspend fun insights(
         @Query("month") month: Int,
         @Query("year") year: Int,
     ): List<Insight>
 
+    /** Marks a transaction as checked. */
     @PUT("transaction/pointed")
     suspend fun pointTransaction(@Query("id") id: Int)
 
+    /** Moves a transaction to another category; the server also points it. */
     @PUT("transaction/category")
     suspend fun updateTransactionCategory(
         @Query("id") id: Int,
         @Query("category") category: Int,
     )
 
+    /** Sets the budget of a category for a month. */
     @POST("budget")
     suspend fun createBudget(
         @Query("month") month: Int,
@@ -105,6 +113,7 @@ interface CarbureApi {
         /** Placeholder host rewritten by [BaseUrlInterceptor]. */
         const val PLACEHOLDER_BASE_URL = "http://carbure.invalid/"
 
+        /** Event stream of the bank synchronisation, read by the bank sync screen without Retrofit. */
         const val BANK_SYNC_PATH = "bank/sync"
     }
 }
@@ -139,6 +148,7 @@ data class DeviceInfo(
     }
 }
 
+/** Body of `POST user/login/mfa`: the code answering the challenge of [mfaToken]. */
 @Serializable
 data class MfaLoginRequest(
     @SerialName("mfa_token") val mfaToken: String,
@@ -157,6 +167,7 @@ data class LoginResponse(
     @SerialName("recovery_codes") val recoveryCodes: List<String> = emptyList(),
 )
 
+/** Body of `GET health`. */
 @Serializable
 data class ServerHealth(
     val version: String? = null,

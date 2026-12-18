@@ -5,28 +5,19 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.carbure.app.core.network.DeviceInfo
 import org.carbure.app.core.services.PushRegistrar
 import org.carbure.app.core.services.PushTokenSource
+import org.carbure.app.core.network.SessionManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
-import retrofit2.HttpException
-import retrofit2.Response
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PushRegistrarTest {
-
-    private class FakeTokens(var token: String? = null, override val isPushConfigured: Boolean = true) : PushTokenSource {
-        override fun updateDeviceToken(token: String) {
-            this.token = token
-        }
-
-        override suspend fun refreshDeviceToken(): String? = token
-
-        override fun deviceInfo(token: String) = DeviceInfo("Pixel 8", token, DeviceInfo.PLATFORM, "Google Pixel 8", "Android 15", "1.2")
-    }
 
     private val sent = mutableListOf<DeviceInfo>()
     private var signedIn = true
@@ -42,7 +33,7 @@ class PushRegistrarTest {
 
     @Test
     fun `a token that came after the login is sent once signed in`() = runTest {
-        val tokens = FakeTokens()
+        val tokens = FakePushTokens()
         val registrar = registrar(tokens)
 
         registrar.loggedIn("")
@@ -61,7 +52,7 @@ class PushRegistrarTest {
 
     @Test
     fun `a renewed token is sent, the one of the login is not sent again`() = runTest {
-        val registrar = registrar(FakeTokens("fcm-login"))
+        val registrar = registrar(FakePushTokens("fcm-login"))
 
         registrar.loggedIn("fcm-login")
         registrar.tokenChanged("fcm-login")
@@ -76,11 +67,11 @@ class PushRegistrarTest {
     @Test
     fun `nothing is sent signed out, nor retried without Firebase`() = runTest {
         signedIn = false
-        registrar(FakeTokens()).tokenChanged("fcm-token")
+        registrar(FakePushTokens()).tokenChanged("fcm-token")
         runCurrent()
 
         signedIn = true
-        val registrar = registrar(FakeTokens("fcm-token", isPushConfigured = false))
+        val registrar = registrar(FakePushTokens("fcm-token", isPushConfigured = false))
         registrar.loggedIn("")
         advanceTimeBy(5_000)
         runCurrent()
@@ -88,9 +79,32 @@ class PushRegistrarTest {
     }
 
     @Test
+    fun `the registrar of the app sends the device through the API once signed in`() = runTest {
+        val api = FakeCarbureApi()
+        val session = SessionManager()
+        val registrar = PushRegistrar(api, session, FakePushTokens())
+
+        assertFalse(registrar.register("fcm-token"))
+        session.start("jwt")
+        assertTrue(registrar.register("fcm-token"))
+        assertTrue("already registered", registrar.register("fcm-token"))
+
+        assertEquals(listOf("fcm-token"), api.registeredDevices.map { it.token })
+    }
+
+    @Test
+    fun `a network failure leaves the token to send again`() = runTest {
+        failure = IOException("offline")
+        val registrar = registrar(FakePushTokens())
+
+        assertFalse(registrar.register("fcm-token"))
+        assertNull(registrar.registeredToken)
+    }
+
+    @Test
     fun `a server without the route keeps the device without token`() = runTest {
-        failure = HttpException(Response.error<Any>(404, "".toResponseBody()))
-        val registrar = registrar(FakeTokens("fcm-token"))
+        failure = httpError(404)
+        val registrar = registrar(FakePushTokens("fcm-token"))
 
         registrar.loggedIn("")
         advanceTimeBy(5_000)

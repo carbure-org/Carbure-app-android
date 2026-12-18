@@ -14,12 +14,14 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
+/** Provides the HTTP stack: the JSON settings, the OkHttp client with its interceptors, and Retrofit. */
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
     private const val TIMEOUT_SECONDS = 30L
 
+    /** Lenient JSON: unknown fields are ignored and invalid values take their defaults, so a newer server does not break the app. */
     @Provides
     @Singleton
     fun provideJson(): Json = Json {
@@ -29,6 +31,7 @@ object NetworkModule {
         explicitNulls = false
     }
 
+    /** The client of every request: server URL, bearer token and read-only detection, with the requests logged in debug builds. */
     @Provides
     @Singleton
     fun provideOkHttpClient(
@@ -51,6 +54,7 @@ object NetworkModule {
         return builder.build()
     }
 
+    /** The API, whose relative paths [BaseUrlInterceptor] resolves against the configured server. */
     @Provides
     @Singleton
     fun provideCarbureApi(client: OkHttpClient, json: Json): CarbureApi =

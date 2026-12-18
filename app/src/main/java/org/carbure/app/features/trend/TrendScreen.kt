@@ -77,6 +77,7 @@ private object TrendLayout {
     val progressBarWidth = 220.dp
 }
 
+/** Evolution over the last months: the chart, the month under the finger and the summary figures. */
 @Composable
 fun TrendScreen(onBack: () -> Unit, viewModel: TrendViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()

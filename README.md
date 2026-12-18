@@ -65,6 +65,8 @@ sera prochainement disponible sur **Google Play**.
 ./gradlew assembleDebug          # APK de debug : app/build/outputs/apk/debug/
 ./gradlew installDebug           # installer sur l'appareil ou l'émulateur connecté
 ./gradlew testDebugUnitTest      # tests unitaires (modèles, logique des écrans)
+./gradlew jacocoUnitTestCoverageCheck  # tests + couverture, échoue sous 90 % de la logique
+                                 # rapport : app/build/reports/jacoco/jacocoUnitTestReport/
 ./gradlew bundleRelease          # App Bundle de Google Play (R8), signé : voir ci-dessous
 ```
 

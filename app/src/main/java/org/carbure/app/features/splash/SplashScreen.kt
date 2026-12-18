@@ -54,6 +54,7 @@ private object SplashLayout {
     const val ENTRANCE_DURATION_MS = 1200
 }
 
+/** Loading of the current month, with a retry on failure; [onReady] opens the app. */
 @Composable
 fun SplashScreen(
     onReady: () -> Unit,
