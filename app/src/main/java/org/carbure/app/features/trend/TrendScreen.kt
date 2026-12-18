@@ -52,6 +52,7 @@ import org.carbure.app.shared.components.EmptyState
 import org.carbure.app.shared.components.FailureState
 import org.carbure.app.shared.components.ScreenScaffold
 import org.carbure.app.shared.components.glassPanel
+import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.monthName
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
@@ -96,6 +97,7 @@ fun TrendScreen(onBack: () -> Unit, viewModel: TrendViewModel = hiltViewModel())
             modifier = Modifier
                 .padding(padding)
                 .verticalScroll(rememberScrollState(), enabled = scrubX == null)
+                .readableWidth()
                 .padding(16.dp)
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(TrendLayout.sectionSpacing),

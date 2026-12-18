@@ -23,6 +23,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.carbure.app.R
 import org.carbure.app.shared.components.EmptyState
+import org.carbure.app.shared.components.readableWidth
 
 /**
  * Transactions of a category (and its sub-categories), or of every category with
@@ -56,6 +57,7 @@ fun TransactionList(
                 transaction = transaction,
                 categories = state.categories,
                 onClick = { onTransactionClick(transaction.id) },
+                modifier = Modifier.readableWidth(),
             )
         }
     }
