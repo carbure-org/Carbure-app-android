@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,6 +106,7 @@ fun MainScreen(
     val error by viewModel.error.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableIntStateOf(MainTab.Transactions.ordinal) }
+    val tabStates = rememberSaveableStateHolder()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val errorText = error?.asString()
@@ -137,10 +139,14 @@ fun MainScreen(
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (MainTab.entries[selectedTab]) {
-                    MainTab.Transactions -> TransactionsTab(contentBottomPadding = MainLayout.contentBottomPadding)
-                    MainTab.Budget -> BudgetTab(contentBottomPadding = MainLayout.contentBottomPadding)
-                    MainTab.Insights -> InsightScreen(contentBottomPadding = MainLayout.contentBottomPadding)
+                val tab = MainTab.entries[selectedTab]
+                // Each tab keeps its back stack and its scroll while another one is shown
+                tabStates.SaveableStateProvider(tab.name) {
+                    when (tab) {
+                        MainTab.Transactions -> TransactionsTab(contentBottomPadding = MainLayout.contentBottomPadding)
+                        MainTab.Budget -> BudgetTab(contentBottomPadding = MainLayout.contentBottomPadding)
+                        MainTab.Insights -> InsightScreen(contentBottomPadding = MainLayout.contentBottomPadding)
+                    }
                 }
             }
         }

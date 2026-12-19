@@ -9,6 +9,7 @@ import org.carbure.app.core.data.UserAccess
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.category.CategoryTree
 import org.carbure.app.shared.theme.CarbureColors
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -94,9 +95,12 @@ class BudgetViewModel @Inject constructor(
         ),
     )
 
-    /** Loads the budgets of the sub-categories of [parentId] for the selected month. */
+    private var subBudgetJob: Job? = null
+
+    /** Loads the budgets of the sub-categories of [parentId] for the selected month, replacing the previous load. */
     fun loadSubBudgets(parentId: Int) {
-        viewModelScope.launch { repository.loadSubBudgets(repository.selectedMonth.value, parentId) }
+        subBudgetJob?.cancel()
+        subBudgetJob = viewModelScope.launch { repository.loadSubBudgets(repository.selectedMonth.value, parentId) }
     }
 
     /** Sets the budget of [categoryId] to [amount] euros for the selected month. */

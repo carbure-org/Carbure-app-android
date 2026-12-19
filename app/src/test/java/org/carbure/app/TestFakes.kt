@@ -72,6 +72,8 @@ class FakeCarbureApi : CarbureApi {
     var categories = listOf<Category>()
     var budgets = listOf<Budget>()
     var subBudgets = listOf<Budget>()
+    /** Sub-budgets of one parent category, instead of [subBudgets]. */
+    var subBudgetsOf = mapOf<Int, List<Budget>>()
     var transactions = listOf<Transaction>()
     var insights = listOf<Insight>()
     var trends = listOf<TrendRow>()
@@ -136,7 +138,7 @@ class FakeCarbureApi : CarbureApi {
 
     override suspend fun budgets(month: Int, year: Int, category: Int?): List<Budget> {
         call("budgets", month, year, category)
-        return if (category == null) budgets else subBudgets
+        return if (category == null) budgets else subBudgetsOf[category] ?: subBudgets
     }
 
     override suspend fun insights(month: Int, year: Int): List<Insight> {

@@ -251,6 +251,26 @@ class LoginViewModelTest {
         assertNull(credentials.stored)
     }
 
+    @Test
+    fun `cancelling while the code is checked opens no session`() {
+        auth.onLogin = { _, _ -> LoginResult.Challenge(challenge) }
+        val answer = CompletableDeferred<VerifiedLogin>()
+        auth.onVerifyMfa = { answer.await() }
+        val viewModel = viewModel()
+        viewModel.fill(username = "bob")
+        viewModel.login()
+        viewModel.onMfaCodeChange("123456")
+        viewModel.submitMfaCode()
+
+        viewModel.cancelMfa()
+        answer.complete(VerifiedLogin("session", emptyList()))
+
+        assertEquals(listOf("123456"), auth.mfaCodes)
+        assertTrue("the late answer is ignored", auth.opened.isEmpty())
+        assertEquals("", preferences.savedUsername)
+        assertFalse(viewModel.uiState.value.isLoading)
+    }
+
     // Biometric login
 
     @Test

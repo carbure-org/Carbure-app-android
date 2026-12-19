@@ -1,6 +1,9 @@
 package org.carbure.app
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.carbure.app.core.data.CarbureRepository
@@ -178,6 +181,43 @@ class CarbureRepositoryTest {
         api.failures["sendTestPush"] = IOException()
         assertNull(repository.sendTestPush())
         assertNull("the settings show their own failure", repository.error.value)
+    }
+
+    @Test
+    fun `an answer arriving after a logout is dropped, its failure too`() = runTest {
+        api.transactions = listOf(Transaction(1))
+        api.answer = CompletableDeferred()
+        val loaded = async(start = CoroutineStart.UNDISPATCHED) { repository.loadTransactions(now) }
+        api.failures["categories"] = IOException()
+        val failed = async(start = CoroutineStart.UNDISPATCHED) { repository.loadCategories() }
+
+        repository.clear()
+        api.answer!!.complete(Unit)
+
+        assertTrue(loaded.await())
+        assertFalse(failed.await())
+        assertTrue("nothing of the previous session is shown", repository.transactions.value.isEmpty())
+        assertNull(repository.error.value)
+
+        api.answer = null
+        assertTrue("a load of the new session is stored", repository.loadTransactions(now))
+        assertEquals(api.transactions, repository.transactions.value)
+    }
+
+    @Test
+    fun `only the sub-budgets of the last parent asked are kept`() = runTest {
+        api.subBudgetsOf = mapOf(1 to listOf(Budget(11)), 2 to listOf(Budget(21)))
+        val firstAnswer = CompletableDeferred<Unit>().also { api.answer = it }
+        val first = async(start = CoroutineStart.UNDISPATCHED) { repository.loadSubBudgets(month, 1) }
+        val secondAnswer = CompletableDeferred<Unit>().also { api.answer = it }
+        val second = async(start = CoroutineStart.UNDISPATCHED) { repository.loadSubBudgets(month, 2) }
+
+        secondAnswer.complete(Unit)
+        second.await()
+        firstAnswer.complete(Unit)
+        first.await()
+
+        assertEquals("the late answer for the first parent is dropped", listOf(Budget(21)), repository.subBudgets.value)
     }
 
     @Test
