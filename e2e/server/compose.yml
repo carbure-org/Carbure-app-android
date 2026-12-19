@@ -2,12 +2,17 @@
 # the real API of a Carbure checkout (CARBURE_SERVER_DIR), on a MariaDB database that
 # the tests recreate with the server's e2e data set before each test.
 #
+# No image of its own: the API runs in the image of the server (docker/Dockerfile of
+# Carbure, carbure:dev as built by its ./start.sh: same PHP and extensions as in
+# production), and the database in the MariaDB image of its docker/docker-compose.yml.
+# e2e/run.sh takes both from the server checkout, and builds carbure:dev when it is missing.
+#
 # Its own project name and port (8092), so it runs next to the one of the iOS app (8091).
 name: carbure-android-e2e
 
 services:
   db:
-    image: mariadb:10.11
+    image: ${CARBURE_DB_IMAGE:-mariadb:13}
     environment:
       MARIADB_ROOT_PASSWORD: root
     healthcheck:
@@ -19,12 +24,18 @@ services:
       - /var/lib/mysql
 
   api:
-    build: .
+    image: ${CARBURE_IMAGE:-carbure:dev}
     depends_on:
       db:
         condition: service_healthy
-    # The e2e router of the server: the API, and /api/__e2e/reset (APP_ENV=e2e only)
-    command: ["php", "-S", "0.0.0.0:8091", "-t", "/carbure", "/carbure/tests/e2e/server/router.php"]
+    # The e2e router of the server (the API, and /api/__e2e/reset with APP_ENV=e2e), run by
+    # the PHP of the image in place of its nginx and PHP-FPM (entrypoint and command of the
+    # image replaced); APCu on, as under PHP-FPM
+    entrypoint: ["php", "-d", "apc.enable_cli=1", "-S", "0.0.0.0:8091", "-t", "/carbure", "/carbure/tests/e2e/server/router.php"]
+    working_dir: /carbure
+    # The check of the image calls nginx (port 80), which does not run here
+    healthcheck:
+      disable: true
     environment:
       APP_ENV: e2e
       E2E_DB_HOST: db

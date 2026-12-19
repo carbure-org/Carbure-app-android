@@ -7,9 +7,11 @@
 #   e2e/run.sh                         the server checkout next to this repository, as it is
 #   e2e/run.sh --server-ref v1.14.0    a tag or branch of that checkout (git worktree)
 #   e2e/run.sh --server-dir ~/Carbure  another checkout
+#   e2e/run.sh --build                 rebuild the image of the server first (carbure:dev)
 #   e2e/run.sh --keep                  leave the server running (http://127.0.0.1:8092/api/)
 #
-# Environment: E2E_PORT (8092).
+# Environment: E2E_PORT (8092),
+#              CARBURE_IMAGE (carbure:dev), CARBURE_DB_IMAGE (MariaDB of the server).
 
 set -euo pipefail
 
@@ -17,11 +19,12 @@ APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SERVER_DIR="$(cd "$APP_DIR/.." && pwd)/Carbure"
 SERVER_REF=""
 KEEP=0
+BUILD=0
 PORT="${E2E_PORT:-8092}"
 REPORT="$APP_DIR/app/build/reports/tests/testDebugUnitTest/index.html"
 
 usage() {
-    sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,14p' "$0" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -29,6 +32,7 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --server-dir) SERVER_DIR="$2"; shift 2 ;;
         --server-ref) SERVER_REF="$2"; shift 2 ;;
+        --build) BUILD=1; shift ;;
         --keep) KEEP=1; shift ;;
         -h|--help) usage ;;
         *) echo "Unknown option: $1" >&2; usage 1 ;;
@@ -79,9 +83,25 @@ if [[ ! -f "$SERVER_SOURCES/tests/e2e/server/router.php" ]]; then
     exit 1
 fi
 
+# The images of the server, shared with its development stack (./start.sh) instead of
+# images of this repository: Carbure (docker/Dockerfile, carbure:dev) and the MariaDB of its
+# docker/docker-compose.yml, both of the checkout itself (also with --server-ref: only the
+# sources of the API change).
+export CARBURE_IMAGE="${CARBURE_IMAGE:-carbure:dev}"
+if [[ -z "${CARBURE_DB_IMAGE:-}" ]]; then
+    CARBURE_DB_IMAGE="$(sed -n 's/^ *image: *\(mariadb:[^ "]*\).*/\1/p' "$SERVER_DIR/docker/docker-compose.yml" 2>/dev/null | head -n 1)"
+fi
+export CARBURE_DB_IMAGE="${CARBURE_DB_IMAGE:-mariadb:13}"
+if [[ "$CARBURE_IMAGE" == carbure:dev ]] && { [[ $BUILD -eq 1 ]] || ! docker image inspect carbure:dev >/dev/null 2>&1; }; then
+    echo "Building the image of the server (carbure:dev, as ./start.sh --build does: a few minutes)"
+    docker compose -f "$SERVER_DIR/docker/docker-compose.yml" -f "$SERVER_DIR/docker/docker-compose.dev.yml" \
+        build carbure
+fi
+echo "Images: $CARBURE_IMAGE, $CARBURE_DB_IMAGE"
+
 echo "Server: $DESCRIPTION"
 export CARBURE_SERVER_DIR="$SERVER_SOURCES" E2E_PORT="$PORT"
-"${COMPOSE[@]}" up --build --detach --wait --quiet-pull
+"${COMPOSE[@]}" up --detach --wait --quiet-pull
 
 SERVER_URL="http://127.0.0.1:$PORT/api/"
 # The server answers (any HTTP status: the health of some versions fails on the e2e data
