@@ -183,6 +183,8 @@ class LoginViewModel @Inject constructor(
     /** Signs in with the form; the password is kept for the biometric login when it is enabled. */
     fun login() {
         val state = _uiState.value
+        // The keyboard action can submit again while a login is running
+        if (state.isLoading) return
         if (!state.isFormValid) {
             _uiState.update { it.copy(errorMessage = UiText.Resource(R.string.error_fill_fields)) }
             return
@@ -208,6 +210,7 @@ class LoginViewModel @Inject constructor(
 
     /** [authenticate] shows the biometric prompt and returns the cipher it authorized. */
     internal fun loginWithBiometrics(authenticate: suspend (Cipher) -> Cipher) {
+        if (_uiState.value.isLoading) return
         if (!_uiState.value.canUseBiometricLogin) {
             _uiState.update { it.copy(errorMessage = UiText.Resource(R.string.error_biometric_login_unavailable)) }
             return

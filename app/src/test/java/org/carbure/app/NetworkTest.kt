@@ -252,6 +252,7 @@ class ApiAuthServiceTest {
         assertTrue(session.isDemo)
         assertEquals(ServerConfiguration.DEMO_USERNAME, api.logins.single().username)
         assertEquals(ServerConfiguration.DEMO_PASSWORD, api.logins.single().password)
+        assertEquals("no push token for the shared demo account", "", api.logins.single().device.token)
 
         session.clear()
         api.loginResponse = LoginResponse(mfa = "verify", mfaToken = "mfa-token")

@@ -1,6 +1,9 @@
 package org.carbure.app
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -31,6 +34,7 @@ import org.carbure.app.features.trend.TrendViewModel
 import org.carbure.app.features.trend.axisPosition
 import org.carbure.app.features.trend.model.MonthlyTrend
 import org.carbure.app.features.trend.model.TrendRow
+import org.carbure.app.shared.UiText
 import org.carbure.app.shared.theme.CarbureColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -86,6 +90,48 @@ class MainViewModelTest {
 
         assertTrue(viewModel.hidePointed.value)
         assertEquals(2, viewModel.transactionCount.value)
+    }
+
+    @Test
+    fun `the data of a month is never shown under another one, even when its load fails`() = runTest {
+        api.transactions = listOf(Transaction(1))
+        repository.loadTransactions(YearMonth.now())
+        api.failures["transactions"] = IOException()
+        val viewModel = MainViewModel(repository, session)
+
+        viewModel.nextMonth()
+
+        assertEquals(emptyList<Transaction>(), repository.transactions.value)
+    }
+
+    @Test
+    fun `a failed load is explained, and retried on demand`() = runTest {
+        val viewModel = MainViewModel(repository, session)
+        observe(viewModel.error)
+        api.answer = CompletableDeferred()
+        api.failures["insights"] = IOException()
+
+        viewModel.nextMonth()
+        assertTrue("loading until the server answers", viewModel.isLoading.value)
+        api.answer!!.complete(Unit)
+
+        assertFalse(viewModel.isLoading.value)
+        assertEquals(UiText.Resource(R.string.error_unable_to_connect), viewModel.error.value)
+
+        api.failures.clear()
+        api.calls.clear()
+        viewModel.retry()
+
+        assertNull(viewModel.error.value)
+        assertFalse(viewModel.isLoading.value)
+        assertTrue("the categories, never loaded, are retried too", "categories" in api.calls)
+        assertTrue(api.calls.any { it.startsWith("insights") })
+
+        api.failures["budgets"] = httpError(500)
+        viewModel.retry()
+        assertEquals(UiText.Resource(R.string.error_server_code, listOf(500)), viewModel.error.value)
+        viewModel.dismissError()
+        assertNull(viewModel.error.value)
     }
 }
 
@@ -172,6 +218,21 @@ class TransactionViewModelTest {
         assertFalse(viewModel.readOnly.value)
         access.update(UserAccess.ROLE_VIEWER)
         assertTrue(viewModel.readOnly.value)
+    }
+
+    @Test
+    fun `a double tap sends a single change`() = runTest {
+        val viewModel = TransactionViewModel(repository, access)
+        api.answer = CompletableDeferred()
+
+        val first = async(start = CoroutineStart.UNDISPATCHED) { viewModel.pointTransaction(Transaction(10)) }
+        assertTrue(viewModel.isSaving.value)
+        assertFalse("ignored while the first one runs", viewModel.updateCategory(Transaction(10), 4))
+        api.answer!!.complete(Unit)
+
+        assertTrue(first.await())
+        assertFalse(viewModel.isSaving.value)
+        assertEquals(listOf("pointTransaction 10"), api.calls)
     }
 }
 

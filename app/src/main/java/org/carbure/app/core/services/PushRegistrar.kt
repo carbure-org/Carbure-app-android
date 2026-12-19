@@ -22,6 +22,9 @@ import javax.inject.Singleton
  * Gives the FCM token to the server once signed in, when it was not sent with the login
  * (Firebase too slow on a first start) or when Firebase renews it: without it, the device
  * is listed without notifications until the next login.
+ *
+ * The demo account is shared by every visitor: this device's token is never given to it,
+ * or the notifications of the demo would reach the device after the demo.
  */
 @Singleton
 class PushRegistrar internal constructor(
@@ -33,7 +36,7 @@ class PushRegistrar internal constructor(
 ) {
     @Inject constructor(api: CarbureApi, session: SessionManager, tokens: PushTokenSource) : this(
         send = { api.registerDevice(it) },
-        isSignedIn = { session.isAuthenticated },
+        isSignedIn = { session.isAuthenticated && !session.isDemo },
         tokens = tokens,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
         retryDelaysMs = RETRY_DELAYS_MS,
@@ -50,7 +53,7 @@ class PushRegistrar internal constructor(
     fun loggedIn(sentToken: String) {
         retry?.cancel()
         registeredToken = sentToken.ifEmpty { null }
-        if (sentToken.isEmpty() && tokens.isPushConfigured) {
+        if (sentToken.isEmpty() && tokens.isPushConfigured && isSignedIn()) {
             retry = scope.launch { retryLater() }
         }
     }

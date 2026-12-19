@@ -7,7 +7,9 @@ import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.features.category.CategoryTree
 import org.carbure.app.features.transaction.model.Transaction
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -60,11 +62,25 @@ class TransactionViewModel @Inject constructor(
         ),
     )
 
-    /** Marks [transaction] as pointed; false when the request failed. */
-    suspend fun pointTransaction(transaction: Transaction): Boolean =
-        repository.pointTransaction(transaction)
+    private val _isSaving = MutableStateFlow(false)
+    /** True while a change is sent; the actions are disabled meanwhile. */
+    val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
 
-    /** Moves [transaction] to the category [categoryId]; false when the request failed. */
+    /** Marks [transaction] as pointed; false when the request failed or another change is running. */
+    suspend fun pointTransaction(transaction: Transaction): Boolean =
+        saving { repository.pointTransaction(transaction) }
+
+    /** Moves [transaction] to the category [categoryId]; false when the request failed or another change is running. */
     suspend fun updateCategory(transaction: Transaction, categoryId: Int): Boolean =
-        repository.updateTransactionCategory(transaction, categoryId)
+        saving { repository.updateTransactionCategory(transaction, categoryId) }
+
+    /** Runs one change at a time, so that a double tap sends a single request. */
+    private suspend fun saving(change: suspend () -> Boolean): Boolean {
+        if (!_isSaving.compareAndSet(expect = false, update = true)) return false
+        return try {
+            change()
+        } finally {
+            _isSaving.value = false
+        }
+    }
 }

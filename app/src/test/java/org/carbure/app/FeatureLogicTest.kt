@@ -16,7 +16,9 @@ import org.carbure.app.features.trend.model.MonthlyTrend
 import org.carbure.app.features.trend.niceTicks
 import org.carbure.app.shared.AmountFormatter
 import org.carbure.app.shared.UiText
+import org.carbure.app.shared.errorMessage
 import org.carbure.app.shared.theme.namedColor
+import kotlinx.serialization.SerializationException
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -201,6 +203,22 @@ class LoginErrorsTest {
     fun `network failures map to connection messages`() {
         assertEquals(UiText.Resource(R.string.error_invalid_server_url), loginErrorMessage(InvalidServerUrlException()))
         assertEquals(UiText.Resource(R.string.error_unable_to_connect), loginErrorMessage(IOException("down")))
+    }
+
+    @Test
+    fun `an unexpected failure never shows its English message`() {
+        assertEquals(UiText.Resource(R.string.error_connection), loginErrorMessage(IllegalStateException("Unexpected login response")))
+    }
+
+    @Test
+    fun `a failed request is explained in the language of the app`() {
+        assertEquals(UiText.Resource(R.string.error_unable_to_connect), errorMessage(IOException("down")))
+        assertEquals(UiText.Resource(R.string.error_server_code, listOf(500)), errorMessage(http(500)))
+        assertEquals(UiText.Resource(R.string.error_server_code, listOf(403)), errorMessage(http(403)))
+        val readOnly = HttpException(Response.error<Unit>(403, """{"error_code":"read_only"}""".toResponseBody()))
+        assertEquals(UiText.Resource(R.string.error_read_only), errorMessage(readOnly))
+        assertEquals(UiText.Resource(R.string.error_invalid_response), errorMessage(SerializationException("bad")))
+        assertEquals(UiText.Resource(R.string.error_server), errorMessage(IllegalStateException("bug")))
     }
 }
 

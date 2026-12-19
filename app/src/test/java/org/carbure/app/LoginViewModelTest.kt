@@ -139,6 +139,25 @@ class LoginViewModelTest {
         assertEquals("secret", credentials.stored?.password)
     }
 
+    @Test
+    fun `a login running ignores another submit, by the keyboard or the biometric prompt`() {
+        enableBiometricLogin()
+        val answer = CompletableDeferred<LoginResult>()
+        auth.onLogin = { _, _ -> answer.await() }
+        val viewModel = viewModel()
+        viewModel.fill()
+
+        viewModel.login()
+        assertTrue(viewModel.uiState.value.isLoading)
+        viewModel.login()
+        viewModel.biometricLogin()
+        answer.complete(LoginResult.Session)
+
+        assertEquals(listOf("alice" to "secret"), auth.logins)
+        assertFalse(promptShown)
+        assertFalse(viewModel.uiState.value.isLoading)
+    }
+
     // Two-factor login
 
     @Test

@@ -34,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -68,8 +67,6 @@ fun BankSyncScreen(onBack: () -> Unit, viewModel: BankSyncViewModel = hiltViewMo
     val lines by viewModel.logLines.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isSyncing = state == SyncState.Syncing
-
-    DisposableEffect(Unit) { onDispose { viewModel.cancelSync() } }
 
     ScreenScaffold(title = stringResource(R.string.bank_sync), onBack = onBack) { padding ->
         Column(

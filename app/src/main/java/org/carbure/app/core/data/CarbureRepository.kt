@@ -26,8 +26,9 @@ import javax.inject.Singleton
  * exposes the loaded datasets as [StateFlow]s and applies mutations to both the server
  * and the local copy.
  *
- * Load methods never throw: failures land in [error] and are reported through the
- * returned flag, so callers can decide whether to show a retry.
+ * Load methods never throw: failures land in [error], which the main screen shows, and
+ * are reported through the returned flag, so callers can decide whether to show a retry.
+ * Screens with their own error UI (trends, test push) keep their failures out of [error].
  */
 @Singleton
 class CarbureRepository @Inject constructor(
@@ -75,9 +76,18 @@ class CarbureRepository @Inject constructor(
     private var categoryLookup: Map<Int, Category> = emptyMap()
     private var subBudgetParent: Int? = null
 
-    /** Shows [month] in every tab; the caller loads it. */
+    /**
+     * Shows [month] in every tab; the caller loads it. The datasets of the previous month
+     * are dropped so that they are never shown under the new title, even if the load fails.
+     */
     fun selectMonth(month: YearMonth) {
+        if (_selectedMonth.value == month) return
         _selectedMonth.value = month
+        _budgets.value = emptyList()
+        _subBudgets.value = emptyList()
+        _transactions.value = emptyList()
+        _insights.value = emptyList()
+        _monthSummary.value = null
     }
 
     /** Hides or shows the transactions already pointed. */
@@ -137,9 +147,8 @@ class CarbureRepository @Inject constructor(
     /** Loads [monthCount] months of aggregates ending with [endingAt], in one request. */
     suspend fun loadMonthlyTrends(monthCount: Int, endingAt: YearMonth = YearMonth.now()): Boolean {
         if (monthCount <= 0) return true
-        _error.value = null
         _trendProgress.value = 0f
-        val loaded = load("trends") {
+        val loaded = load("trends", report = false) {
             val rows = api.trends(months = monthCount, offset = monthsBeforeNow(endingAt).coerceAtLeast(0))
             _monthlyTrends.value = rows.mapNotNull(MonthlyTrend::fromRow)
         }
@@ -180,7 +189,7 @@ class CarbureRepository @Inject constructor(
     /** Result of each registered device, or null when the request failed. */
     suspend fun sendTestPush(): List<PushDeviceResult>? {
         var results: List<PushDeviceResult>? = null
-        load("test push") { results = PushDeviceResult.parse(api.sendTestPush()) }
+        load("test push", report = false) { results = PushDeviceResult.parse(api.sendTestPush()) }
         return results
     }
 
@@ -214,14 +223,15 @@ class CarbureRepository @Inject constructor(
         _transactions.update { list -> list.map { if (it.id == id) transform(it) else it } }
     }
 
-    private suspend fun load(what: String, block: suspend () -> Unit): Boolean = try {
+    /** Runs [block], recording a failure in [error] when [report] is true. */
+    private suspend fun load(what: String, report: Boolean = true, block: suspend () -> Unit): Boolean = try {
         block()
         true
     } catch (cancellation: CancellationException) {
         throw cancellation
     } catch (failure: Exception) {
         Log.e(TAG, "Failed to $what", failure)
-        _error.value = failure
+        if (report) _error.value = failure
         false
     }
 

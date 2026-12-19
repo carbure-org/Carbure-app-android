@@ -30,7 +30,8 @@ fun loginErrorMessage(error: Throwable): UiText = when (error) {
     is AppUpdateRequiredException -> UiText.Resource(R.string.error_update_required)
     is InvalidServerUrlException -> UiText.Resource(R.string.error_invalid_server_url)
     is IOException -> UiText.Resource(R.string.error_unable_to_connect)
-    else -> error.message?.let(UiText::Raw) ?: UiText.Resource(R.string.error_connection)
+    // The message of another exception is English and technical, never shown as is
+    else -> UiText.Resource(R.string.error_connection)
 }
 
 /** Whether the server refused the credentials or the code. */
