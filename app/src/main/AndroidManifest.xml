@@ -28,14 +28,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Server links (QR codes): https://carbure.org/app/?server=… -->
+            <!-- Server links (QR codes): https://carbure.org/app/?server=…, only on the main
+                 domain (the one the portal links to; www.carbure.org redirects to it and serves
+                 no assetlinks.json, its verification would fail) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="carbure.org" />
-                <data android:host="www.carbure.org" />
                 <data android:path="/app" />
                 <data android:path="/app/" />
             </intent-filter>
