@@ -186,7 +186,7 @@
     <string name="push_not_available">Push notifications not available</string>
     <string name="push_not_available_description">Enable notifications in Settings to test push</string>
     <string name="push_not_configured_description">This version of the app cannot receive notifications</string>
-    <string name="copyright">© 2023-2026 All rights reserved</string>
+    <string name="copyright">© 2023–2026 All rights reserved</string>
     <string name="logout_message">Are you sure you want to logout?</string>
     <string name="logout_description">You will need to log in again to access your data.</string>
     <string name="log_out">Log out</string>
