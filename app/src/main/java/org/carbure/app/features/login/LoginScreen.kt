@@ -5,8 +5,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -14,7 +16,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -52,6 +56,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +66,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
@@ -72,6 +78,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -79,19 +86,18 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import org.carbure.app.R
 import org.carbure.app.shared.components.ContentWidth
 import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.secondaryText
-import kotlinx.coroutines.delay
 
 private object LoginLayout {
     val appIconSize = 80.dp
@@ -106,8 +112,12 @@ private object LoginLayout {
     val serverButtonSpacing = 12.dp
     val topPadding = 80.dp
     val horizontalPadding = 24.dp
-    val demoPadding = 14.dp
-    val demoElevation = 6.dp
+    val demoHorizontalPadding = 14.dp
+    val demoVerticalPadding = 8.dp
+    val demoIconSpacing = 6.dp
+    val demoBottomPadding = 48.dp
+    const val DEMO_BACKGROUND_ALPHA = 0.12f
+    const val DEMO_DISABLED_ALPHA = 0.5f
     const val BIOMETRIC_AUTO_PROMPT_DELAY_MS = 500L
 }
 
@@ -147,44 +157,54 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
                 )
             )
     ) {
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .navigationBarsPadding()
                 .imePadding()
-                .verticalScroll(rememberScrollState())
-                .readableWidth(ContentWidth.form)
-                .padding(horizontal = LoginLayout.horizontalPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(LoginLayout.topPadding))
-            Header()
-            Spacer(Modifier.height(40.dp))
-            FormCard {
-                if (serverSettingsVisible) {
-                    ServerSettingsForm(
-                        state = state,
-                        onServerUrlChange = viewModel::onServerUrlChange,
-                        onTest = viewModel::testServer,
-                        onDone = closeServerSettings,
-                        focusOnShow = showsServerSettings,
-                    )
-                } else {
-                    LoginForm(
-                        state = state,
-                        onUsernameChange = viewModel::onUsernameChange,
-                        onPasswordChange = viewModel::onPasswordChange,
-                        onLogin = viewModel::login,
-                    )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    // At least the height of the screen: the demo button goes to its bottom
+                    .heightIn(min = maxHeight)
+                    .readableWidth(ContentWidth.form)
+                    .padding(horizontal = LoginLayout.horizontalPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(Modifier.height(LoginLayout.topPadding))
+                Header()
+                Spacer(Modifier.height(40.dp))
+                FormCard {
+                    if (serverSettingsVisible) {
+                        ServerSettingsForm(
+                            state = state,
+                            onServerUrlChange = viewModel::onServerUrlChange,
+                            onTest = viewModel::testServer,
+                            onDone = closeServerSettings,
+                            focusOnShow = showsServerSettings,
+                        )
+                    } else {
+                        LoginForm(
+                            state = state,
+                            onUsernameChange = viewModel::onUsernameChange,
+                            onPasswordChange = viewModel::onPasswordChange,
+                            onLogin = viewModel::login,
+                        )
+                    }
                 }
-            }
-            if (state.canUseBiometricLogin && !serverSettingsVisible) {
+                if (state.canUseBiometricLogin && !serverSettingsVisible) {
+                    Spacer(Modifier.height(24.dp))
+                    BiometricSection(enabled = !state.isLoading, onClick = loginWithBiometrics)
+                }
+                // Kept at the bottom and small, as on iOS: the sign-in form is the main path
+                Spacer(Modifier.weight(1f))
                 Spacer(Modifier.height(24.dp))
-                BiometricSection(enabled = !state.isLoading, onClick = loginWithBiometrics)
+                DemoButton(enabled = !state.isLoading, onClick = viewModel::startDemo)
+                Spacer(Modifier.height(LoginLayout.demoBottomPadding))
             }
-            Spacer(Modifier.height(24.dp))
-            DemoButton(enabled = !state.isLoading, onClick = viewModel::startDemo)
-            Spacer(Modifier.height(40.dp))
         }
         ServerSettingsButton(
             checked = serverSettingsVisible,
@@ -513,34 +533,40 @@ private fun BiometricSection(enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** A filled card: the screen goes from pink to the background, a bare link would be unreadable on one of them. */
+/**
+ * A small tinted capsule at the bottom of the screen, as on iOS: there the gradient has reached the
+ * background, so the pink text stays readable. TalkBack reads the description as the action.
+ */
 @Composable
 private fun DemoButton(enabled: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(LoginLayout.cornerRadius),
-        color = CarbureColors.Pink,
-        contentColor = Color.White,
-        shadowElevation = LoginLayout.demoElevation,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(LoginLayout.demoPadding),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.PlayCircle, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.demo_try), fontWeight = FontWeight.SemiBold)
-            }
-            Text(
-                stringResource(R.string.demo_try_description),
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.9f),
-                textAlign = TextAlign.Center,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .alpha(if (enabled) 1f else LoginLayout.DEMO_DISABLED_ALPHA)
+            .clip(CircleShape)
+            .background(CarbureColors.Pink.copy(alpha = LoginLayout.DEMO_BACKGROUND_ALPHA))
+            .clickable(
+                enabled = enabled,
+                onClickLabel = stringResource(R.string.demo_try_description),
+                role = Role.Button,
+                onClick = onClick,
             )
-        }
+            .padding(horizontal = LoginLayout.demoHorizontalPadding, vertical = LoginLayout.demoVerticalPadding),
+    ) {
+        Icon(
+            Icons.Filled.PlayCircle,
+            contentDescription = null,
+            tint = CarbureColors.Pink,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(LoginLayout.demoIconSpacing))
+        // Bold: pink on its light tint reaches the 3:1 contrast of large text
+        Text(
+            stringResource(R.string.demo_try),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = CarbureColors.Pink,
+        )
     }
 }
