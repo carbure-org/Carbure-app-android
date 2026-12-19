@@ -49,6 +49,7 @@ class BudgetTest {
     fun `warning above 80 percent while not exceeded`() {
         assertTrue(Budget(id = 1, budget = 100.0, consummed = 85.0, progress = 85.0).isWarning)
         assertFalse(Budget(id = 1, budget = 100.0, consummed = 80.0, progress = 80.0).isWarning)
+        assertFalse("no warning without a budget, as on iOS", Budget(id = 1, budget = 0.0, progress = 90.0).isWarning)
     }
 
     @Test

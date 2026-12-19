@@ -51,10 +51,13 @@ fun Budget.graphColor(): Color = when {
     else -> CarbureColors.Green
 }
 
-/** Colour of the row progress bar: red past 100 %, orange from 80 %, else the category's. */
+/**
+ * Colour of the row progress bar, by the same rules as the chart and the counters: red
+ * when exceeded, orange near the limit, else the category's.
+ */
 fun Budget.rowProgressColor(categoryColor: Color): Color = when {
-    progress > FULL_PROGRESS -> CarbureColors.Red
-    progress >= Budget.WARNING_PROGRESS -> CarbureColors.Orange
+    isExceeded -> CarbureColors.Red
+    isWarning -> CarbureColors.Orange
     else -> categoryColor
 }
 
@@ -62,7 +65,6 @@ fun Budget.rowProgressColor(categoryColor: Color): Color = when {
 fun Budget.progressRatio(): Float =
     if (budget > 0) (consummed / budget).coerceIn(0.0, 1.0).toFloat() else 0f
 
-private const val FULL_PROGRESS = 100.0
 
 /** Parses the budget editor field: a strictly positive whole number of euros, else null. */
 fun parseBudgetAmount(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it > 0 }

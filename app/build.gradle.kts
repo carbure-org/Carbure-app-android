@@ -155,6 +155,13 @@ tasks.register<JacocoCoverageVerification>("jacocoUnitTestCoverageCheck") {
     group = "verification"
     description = "Fails when the unit tests cover less than 90 % of the lines of the logic of the app."
     dependsOn(jacocoUnitTestReport)
+    // The classes are read where the Kotlin plugin writes them: if that folder moves (built-in
+    // Kotlin of AGP 10), fail instead of passing without measuring anything
+    doFirst {
+        check(!coverageClasses.get().isEmpty) {
+            "No compiled class under build/tmp/kotlin-classes/debug: update coverageClasses"
+        }
+    }
     classDirectories.setFrom(coverageClasses)
     sourceDirectories.setFrom("src/main/java")
     executionData.setFrom(coverageData)

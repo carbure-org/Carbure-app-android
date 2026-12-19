@@ -638,15 +638,6 @@ S = [
         "Filtra le transazioni verificate",
         "Filtrar as transações verificadas",
     ),
-    (
-        "transactions_tab_format",
-        "%1$d Transactions",
-        "%1$d Transactions",
-        "%1$d Transaktionen",
-        "%1$d transacciones",
-        "%1$d transazioni",
-        "%1$d transações",
-    ),
     ("budget", "Budget", "Budget", "Budget", "Presupuesto", "Budget", "Orçamento"),
     ("insights", "Insights", "Aperçus", "Insights", "Indicadores", "Insight", "Indicadores"),
     # Transactions
@@ -1406,18 +1397,43 @@ S = [
 
 NON_TRANSLATABLE = [("notification_channel_id", "carbure_default")]
 
+# Texts that depend on a count: (key, then one (singular, other) pair per language, in the
+# order of the columns of S). French "one" also covers 0, as in the language.
+PLURALS = [
+    (
+        "transactions_tab",
+        ("%1$d Transaction", "%1$d Transactions"),
+        ("%1$d Transaction", "%1$d Transactions"),
+        ("%1$d Transaktion", "%1$d Transaktionen"),
+        ("%1$d transacción", "%1$d transacciones"),
+        ("%1$d transazione", "%1$d transazioni"),
+        ("%1$d transação", "%1$d transações"),
+    ),
+]
+
+# Languages whose grammar has a "many" form (large round numbers, as in "1 million de
+# transactions"): it takes the text of "other"
+MANY_FORM = {"fr", "es", "it", "pt"}
+
 
 def android_escape(value: str) -> str:
     value = escape(value.replace("...", "…")).replace("'", "\\'").replace('"', '\\"')
     return "\\" + value if value.startswith(("@", "?")) else value
 
 
-def write(path: Path, column: int, extra: list) -> None:
+def write(path: Path, column: int, language: str, extra: list) -> None:
     lines = ['<?xml version="1.0" encoding="utf-8"?>', "<resources>"]
     for key, value in extra:
         lines.append(f'    <string name="{key}" translatable="false">{android_escape(value)}</string>')
     for row in S:
         lines.append(f'    <string name="{row[0]}">{android_escape(row[column])}</string>')
+    for row in PLURALS:
+        one, other = row[column]
+        forms = [("one", one)] + ([("many", other)] if language in MANY_FORM else []) + [("other", other)]
+        lines.append(f'    <plurals name="{row[0]}">')
+        for quantity, text in forms:
+            lines.append(f'        <item quantity="{quantity}">{android_escape(text)}</item>')
+        lines.append("    </plurals>")
     lines.append("</resources>")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -1428,14 +1444,20 @@ TRANSLATIONS = ["fr", "de", "es", "it", "pt"]
 PLACEHOLDER = re.compile(r"%\d+\$[sd]|%%")
 
 res = Path(__file__).resolve().parent.parent / "app/src/main/res"
-keys = [row[0] for row in S]
+keys = [row[0] for row in S] + [row[0] for row in PLURALS]
 assert len(keys) == len(set(keys)), "duplicate keys"
 for row in S:
     assert len(row) == 2 + len(TRANSLATIONS), f"{row[0]}: one text per language expected"
     for language, text in zip(TRANSLATIONS, row[2:]):
         assert sorted(PLACEHOLDER.findall(text)) == sorted(PLACEHOLDER.findall(row[1])), \
             f"{row[0]} ({language}): not the placeholders of the English text"
-write(res / "values/strings.xml", 1, NON_TRANSLATABLE)
+for row in PLURALS:
+    assert len(row) == 2 + len(TRANSLATIONS), f"{row[0]}: one pair of texts per language expected"
+    for language, forms in zip(["en"] + TRANSLATIONS, row[1:]):
+        for text in forms:
+            assert sorted(PLACEHOLDER.findall(text)) == sorted(PLACEHOLDER.findall(row[1][1])), \
+                f"{row[0]} ({language}): not the placeholders of the English text"
+write(res / "values/strings.xml", 1, "en", NON_TRANSLATABLE)
 for column, language in enumerate(TRANSLATIONS, start=2):
-    write(res / f"values-{language}/strings.xml", column, [])
-print(f"{len(S)} strings written in English and {', '.join(TRANSLATIONS)}")
+    write(res / f"values-{language}/strings.xml", column, language, [])
+print(f"{len(S)} strings and {len(PLURALS)} plurals written in English and {', '.join(TRANSLATIONS)}")

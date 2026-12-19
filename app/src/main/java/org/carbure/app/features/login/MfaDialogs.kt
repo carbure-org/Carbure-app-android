@@ -2,6 +2,7 @@ package org.carbure.app.features.login
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.os.PersistableBundle
 import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -118,14 +119,24 @@ private fun EnrollmentSection(challenge: MfaChallenge) {
     }
 }
 
+/**
+ * Copies a secret (two-factor key, recovery codes), marked sensitive: Android 13 and later
+ * do not show it in the clipboard preview, nor in the keyboard suggestions.
+ */
 @Composable
 private fun CopyButton(text: String, @StringRes label: Int) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     TextButton(onClick = {
-        scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Carbure", text))) }
+        val clip = ClipData.newPlainText("Carbure", text).apply {
+            description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
+        }
+        scope.launch { clipboard.setClipEntry(ClipEntry(clip)) }
     }) { Text(stringResource(label)) }
 }
+
+/** `ClipDescription.EXTRA_IS_SENSITIVE` of API 33, ignored by the older versions. */
+private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
 /** Recovery codes, shown once after the registration of the authenticator app. */
 @Composable

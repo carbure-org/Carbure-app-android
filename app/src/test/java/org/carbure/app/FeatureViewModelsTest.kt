@@ -314,6 +314,11 @@ class BudgetViewModelTest {
         assertEquals(CarbureColors.Orange, warning.rowProgressColor(CarbureColors.Blue))
         assertEquals(CarbureColors.Blue, fine.rowProgressColor(CarbureColors.Blue))
 
+        // The row and the chart agree at the limits: 80 % is not a warning yet
+        val atWarningLimit = Budget(5, budget = 100.0, consummed = 80.0, progress = 80.0)
+        assertEquals(CarbureColors.Green, atWarningLimit.graphColor())
+        assertEquals(CarbureColors.Blue, atWarningLimit.rowProgressColor(CarbureColors.Blue))
+
         assertEquals(1f, exceeded.progressRatio())
         assertEquals(0.2f, fine.progressRatio())
         assertEquals(0f, Budget(4, consummed = 50.0).progressRatio())

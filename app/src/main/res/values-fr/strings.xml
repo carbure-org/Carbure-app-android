@@ -91,7 +91,6 @@
     <string name="previous_month">Mois précédent</string>
     <string name="next_month">Mois suivant</string>
     <string name="filter_pointed">Filtrer les transactions pointées</string>
-    <string name="transactions_tab_format">%1$d Transactions</string>
     <string name="budget">Budget</string>
     <string name="insights">Aperçus</string>
     <string name="transaction_list">Liste des transactions</string>
@@ -196,4 +195,9 @@
     <string name="read_only_account">Compte en lecture seule</string>
     <string name="read_only_notice">Compte en lecture seule : consultation uniquement</string>
     <string name="error_read_only">Votre compte est en lecture seule : demandez à un administrateur de changer votre rôle</string>
+    <plurals name="transactions_tab">
+        <item quantity="one">%1$d Transaction</item>
+        <item quantity="many">%1$d Transactions</item>
+        <item quantity="other">%1$d Transactions</item>
+    </plurals>
 </resources>

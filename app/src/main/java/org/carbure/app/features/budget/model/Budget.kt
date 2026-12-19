@@ -19,11 +19,13 @@ data class Budget(
     /** Only a defined budget can be exceeded: without one, what is spent is no overspending. */
     val isExceeded: Boolean get() = budget > 0 && consummed > budget
 
-    val isWarning: Boolean get() = progress > WARNING_PROGRESS && !isExceeded
+    /** Whether a defined budget is near its limit without being exceeded yet, as on iOS. */
+    val isWarning: Boolean get() = budget > 0 && progress > WARNING_PROGRESS && !isExceeded
 
     val hasBudget: Boolean get() = budget != 0.0
 
     companion object {
+        /** Consumption (in %) beyond which a budget is near its limit. */
         const val WARNING_PROGRESS = 80.0
 
         /** Budgets with an allocated amount first, largest first; unbudgeted ones last. */
