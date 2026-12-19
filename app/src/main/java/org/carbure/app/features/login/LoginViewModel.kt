@@ -98,6 +98,7 @@ class LoginViewModel @Inject constructor(
     private var pendingLogin: PendingLogin? = null
     private var verifiedLogin: VerifiedLogin? = null
     private var serverCheckJob: Job? = null
+    private var mfaJob: Job? = null
 
     init {
         refreshBiometricAvailability()
@@ -267,7 +268,7 @@ class LoginViewModel @Inject constructor(
         val challenge = state.mfaChallenge ?: return
         if (!state.isMfaCodeValid || state.isLoading) return
 
-        viewModelScope.launch {
+        mfaJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
                 val verified = authService.verifyMfa(challenge, state.mfaCode)
@@ -286,6 +287,9 @@ class LoginViewModel @Inject constructor(
 
     /** Gives up the second factor and goes back to the login form. */
     fun cancelMfa() {
+        // A code being checked would otherwise open the session once the server answers
+        mfaJob?.cancel()
+        mfaJob = null
         pendingLogin = null
         _uiState.update { it.copy(mfaChallenge = null, mfaCode = "", isLoading = false) }
     }

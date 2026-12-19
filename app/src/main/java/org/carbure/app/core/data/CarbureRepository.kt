@@ -75,6 +75,11 @@ class CarbureRepository @Inject constructor(
 
     private var categoryLookup: Map<Int, Category> = emptyMap()
     private var subBudgetParent: Int? = null
+    /** Parent of the last sub-budgets asked, whose answer is the only one kept. */
+    private var subBudgetRequest: Int? = null
+
+    /** Incremented by [clear]: loads started before keep their answers to themselves. */
+    @Volatile private var generation = 0
 
     /**
      * Shows [month] in every tab; the caller loads it. The datasets of the previous month
@@ -98,34 +103,53 @@ class CarbureRepository @Inject constructor(
     // Loading
 
     /** Loads every category, which [category] then looks up. */
-    suspend fun loadCategories(): Boolean = load("categories") {
+    suspend fun loadCategories(): Boolean = load("categories") { store ->
         val fetched = api.categories()
-        categoryLookup = fetched.associateBy { it.id }
-        _categories.value = fetched
+        store {
+            categoryLookup = fetched.associateBy { it.id }
+            _categories.value = fetched
+        }
     }
 
     /** Loads the budgets of the top-level categories for [month]. */
-    suspend fun loadBudgets(month: YearMonth): Boolean = load("budgets") {
-        _budgets.value = api.budgets(month.monthValue, month.year)
+    suspend fun loadBudgets(month: YearMonth): Boolean = load("budgets") { store ->
+        val fetched = api.budgets(month.monthValue, month.year)
+        store { _budgets.value = fetched }
     }
 
-    /** Loads the budgets of the sub-categories of [parentCategory] into [subBudgets]. */
-    suspend fun loadSubBudgets(month: YearMonth, parentCategory: Int): Boolean = load("sub-budgets") {
-        subBudgetParent = parentCategory
-        _subBudgets.value = api.budgets(month.monthValue, month.year, parentCategory)
+    /**
+     * Loads the budgets of the sub-categories of [parentCategory] into [subBudgets]. Only
+     * the last parent asked is kept: an earlier answer arriving late is dropped.
+     */
+    suspend fun loadSubBudgets(month: YearMonth, parentCategory: Int): Boolean {
+        subBudgetRequest = parentCategory
+        return load("sub-budgets") { store ->
+            val fetched = api.budgets(month.monthValue, month.year, parentCategory)
+            store {
+                if (subBudgetRequest == parentCategory) {
+                    subBudgetParent = parentCategory
+                    _subBudgets.value = fetched
+                }
+            }
+        }
     }
 
     /** Loads the transactions of [month]. */
-    suspend fun loadTransactions(month: YearMonth): Boolean = load("transactions") {
-        _transactions.value = api.transactions(month.monthValue, month.year)
+    suspend fun loadTransactions(month: YearMonth): Boolean = load("transactions") { store ->
+        val fetched = api.transactions(month.monthValue, month.year)
+        store { _transactions.value = fetched }
     }
 
     /** The insights of the month and its totals, which the insights chart shows. */
-    suspend fun loadInsights(month: YearMonth): Boolean = load("insights") {
+    suspend fun loadInsights(month: YearMonth): Boolean = load("insights") { store ->
         coroutineScope {
             val summary = async { loadMonthSummary(month) }
-            _insights.value = api.insights(month.monthValue, month.year)
-            _monthSummary.value = summary.await()
+            val insights = api.insights(month.monthValue, month.year)
+            val totals = summary.await()
+            store {
+                _insights.value = insights
+                _monthSummary.value = totals
+            }
         }
     }
 
@@ -148,9 +172,9 @@ class CarbureRepository @Inject constructor(
     suspend fun loadMonthlyTrends(monthCount: Int, endingAt: YearMonth = YearMonth.now()): Boolean {
         if (monthCount <= 0) return true
         _trendProgress.value = 0f
-        val loaded = load("trends", report = false) {
+        val loaded = load("trends", report = false) { store ->
             val rows = api.trends(months = monthCount, offset = monthsBeforeNow(endingAt).coerceAtLeast(0))
-            _monthlyTrends.value = rows.mapNotNull(MonthlyTrend::fromRow)
+            store { _monthlyTrends.value = rows.mapNotNull(MonthlyTrend::fromRow) }
         }
         if (!loaded) _monthlyTrends.value = emptyList()
         _trendProgress.value = 1f
@@ -160,16 +184,16 @@ class CarbureRepository @Inject constructor(
     // Mutations
 
     /** Marks [transaction] as pointed on the server, then in the local list. */
-    suspend fun pointTransaction(transaction: Transaction): Boolean = load("point transaction") {
+    suspend fun pointTransaction(transaction: Transaction): Boolean = load("point transaction") { store ->
         api.pointTransaction(transaction.id)
-        updateTransaction(transaction.id) { it.copy(pointed = 1) }
+        store { updateTransaction(transaction.id) { it.copy(pointed = 1) } }
     }
 
     /** Recategorises a transaction; the server points it at the same time. */
     suspend fun updateTransactionCategory(transaction: Transaction, categoryId: Int): Boolean =
-        load("update category") {
+        load("update category") { store ->
             api.updateTransactionCategory(transaction.id, categoryId)
-            updateTransaction(transaction.id) { it.copy(category = categoryId, pointed = 1) }
+            store { updateTransaction(transaction.id) { it.copy(category = categoryId, pointed = 1) } }
         }
 
     /** Sets the budget of a category for a month, then refreshes the affected lists. */
@@ -177,6 +201,7 @@ class CarbureRepository @Inject constructor(
         val created = load("create budget") {
             api.createBudget(month.monthValue, month.year, amount, categoryId)
         }
+        // The reloads below drop their answers if the session ended meanwhile
         if (!created) return false
         val reloaded = loadBudgets(month)
         val parent = subBudgetParent
@@ -205,6 +230,7 @@ class CarbureRepository @Inject constructor(
 
     /** Drops every dataset, e.g. on logout. */
     fun clear() {
+        generation++
         _categories.value = emptyList()
         _budgets.value = emptyList()
         _subBudgets.value = emptyList()
@@ -215,6 +241,7 @@ class CarbureRepository @Inject constructor(
         _error.value = null
         categoryLookup = emptyMap()
         subBudgetParent = null
+        subBudgetRequest = null
         _selectedMonth.value = YearMonth.now()
         _hidePointed.value = false
     }
@@ -223,16 +250,28 @@ class CarbureRepository @Inject constructor(
         _transactions.update { list -> list.map { if (it.id == id) transform(it) else it } }
     }
 
-    /** Runs [block], recording a failure in [error] when [report] is true. */
-    private suspend fun load(what: String, report: Boolean = true, block: suspend () -> Unit): Boolean = try {
-        block()
-        true
-    } catch (cancellation: CancellationException) {
-        throw cancellation
-    } catch (failure: Exception) {
-        Log.e(TAG, "Failed to $what", failure)
-        if (report) _error.value = failure
-        false
+    /**
+     * Runs [block], recording a failure in [error] when [report] is true. The block stores
+     * what it fetched through the function it is given, which drops it when the session
+     * has ended meanwhile ([clear]): an answer for the previous account or server is never
+     * shown in the new session, nor its failure.
+     */
+    private suspend fun load(
+        what: String,
+        report: Boolean = true,
+        block: suspend (store: (write: () -> Unit) -> Unit) -> Unit,
+    ): Boolean {
+        val session = generation
+        return try {
+            block { write -> if (session == generation) write() }
+            true
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: Exception) {
+            Log.e(TAG, "Failed to $what", failure)
+            if (report && session == generation) _error.value = failure
+            false
+        }
     }
 
     companion object {
