@@ -72,19 +72,20 @@ fun GroupedSection(
     }
 }
 
-/** One row of a [GroupedSection]. */
+/** One row of a [GroupedSection]; TalkBack reads [onClickLabel] as its action ("double-tap to ..."). */
 @Composable
 fun GroupedRow(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
+    onClickLabel: String? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = GroupedLayout.rowMinHeight)
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClickLabel = onClickLabel, onClick = onClick) else Modifier)
             .padding(horizontal = GroupedLayout.horizontalPadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

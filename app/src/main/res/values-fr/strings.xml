@@ -195,6 +195,10 @@
     <string name="read_only_account">Compte en lecture seule</string>
     <string name="read_only_notice">Compte en lecture seule : consultation uniquement</string>
     <string name="error_read_only">Votre compte est en lecture seule : demandez à un administrateur de changer votre rôle</string>
+    <string name="share_app">Partager Carbure</string>
+    <string name="share_app_action">recommander l\'app à vos contacts</string>
+    <string name="share_subject">Carbure, l\'app pour gérer son budget</string>
+    <string name="share_message">Je gère mon budget avec Carbure : gratuit, sans publicité, et mes données restent sur mon propre serveur. Les apps iPhone et Android :</string>
     <plurals name="transactions_tab">
         <item quantity="one">%1$d Transaction</item>
         <item quantity="many">%1$d Transactions</item>

@@ -196,6 +196,10 @@
     <string name="read_only_account">Read-only account</string>
     <string name="read_only_notice">Read-only account: you can view, not change</string>
     <string name="error_read_only">Your account is read-only: ask an administrator to change your role</string>
+    <string name="share_app">Share Carbure</string>
+    <string name="share_app_action">recommend the app to your contacts</string>
+    <string name="share_subject">Carbure, the app to manage your budget</string>
+    <string name="share_message">I manage my budget with Carbure: free, without ads, and my data stays on my own server. The iPhone and Android apps:</string>
     <plurals name="transactions_tab">
         <item quantity="one">%1$d Transaction</item>
         <item quantity="other">%1$d Transactions</item>

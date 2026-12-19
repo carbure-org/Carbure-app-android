@@ -195,6 +195,10 @@
     <string name="read_only_account">Konto mit Lesezugriff</string>
     <string name="read_only_notice">Konto mit Lesezugriff: Sie können ansehen, nicht ändern</string>
     <string name="error_read_only">Ihr Konto hat nur Lesezugriff: Bitten Sie einen Administrator, Ihre Rolle zu ändern</string>
+    <string name="share_app">Carbure teilen</string>
+    <string name="share_app_action">die App Ihren Kontakten empfehlen</string>
+    <string name="share_subject">Carbure, die App für Ihr Budget</string>
+    <string name="share_message">Ich verwalte mein Budget mit Carbure: kostenlos, ohne Werbung, und meine Daten bleiben auf meinem eigenen Server. Die Apps für iPhone und Android:</string>
     <plurals name="transactions_tab">
         <item quantity="one">%1$d Transaktion</item>
         <item quantity="other">%1$d Transaktionen</item>
