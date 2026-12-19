@@ -91,7 +91,6 @@
     <string name="previous_month">Vorheriger Monat</string>
     <string name="next_month">Nächster Monat</string>
     <string name="filter_pointed">Geprüfte Transaktionen filtern</string>
-    <string name="transactions_tab_format">%1$d Transaktionen</string>
     <string name="budget">Budget</string>
     <string name="insights">Insights</string>
     <string name="transaction_list">Transaktionsliste</string>
@@ -196,4 +195,8 @@
     <string name="read_only_account">Konto mit Lesezugriff</string>
     <string name="read_only_notice">Konto mit Lesezugriff: Sie können ansehen, nicht ändern</string>
     <string name="error_read_only">Ihr Konto hat nur Lesezugriff: Bitten Sie einen Administrator, Ihre Rolle zu ändern</string>
+    <plurals name="transactions_tab">
+        <item quantity="one">%1$d Transaktion</item>
+        <item quantity="other">%1$d Transaktionen</item>
+    </plurals>
 </resources>

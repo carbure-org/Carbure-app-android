@@ -53,8 +53,10 @@ sera prochainement disponible sur **Google Play**.
 
 ## Prérequis
 
-- **JDK 17** et le SDK Android (Android Studio, ou les outils en ligne de commande) ;
-  Gradle 9 par le wrapper `./gradlew`.
+- **Java 25** pour Gradle (le JDK d'Android Studio convient ; sinon Gradle le télécharge,
+  voir `gradle/gradle-daemon-jvm.properties`) et le SDK Android (Android Studio, ou les
+  outils en ligne de commande) ; Gradle 9 par le wrapper `./gradlew`. Le code compile
+  pour Java 17.
 - Android **12** (API 31) minimum, cible API 36.
 - Un serveur Carbure (ou le serveur de démo) ; pour développer en local, le serveur se
   lance avec `./start.sh` dans le dépôt [Carbure](https://github.com/ltoinel/Carbure)
@@ -69,6 +71,8 @@ sera prochainement disponible sur **Google Play**.
 ./gradlew testDebugUnitTest      # tests unitaires (modèles, logique des écrans)
 ./gradlew jacocoUnitTestCoverageCheck  # tests + couverture, échoue sous 90 % de la logique
                                  # rapport : app/build/reports/jacoco/jacocoUnitTestReport/
+./gradlew lintDebug              # lint Android, comme la CI
+./gradlew assembleRelease        # build release minifié (R8), non signé sans clé
 ./gradlew bundleRelease          # App Bundle de Google Play (R8), signé : voir ci-dessous
 ```
 
@@ -144,6 +148,17 @@ Les textes de l'app se modifient dans `scripts/gen_strings.py`, puis :
 ```bash
 python3 scripts/gen_strings.py
 ```
+
+**Ajouter une langue** (par exemple le néerlandais, `nl`) :
+
+1. dans `scripts/gen_strings.py`, ajouter `"nl"` à `TRANSLATIONS` et le texte néerlandais
+   en dernière colonne de chaque ligne (le script vérifie qu'aucune ne manque et que les
+   `%1$s`/`%1$d` sont ceux de l'anglais) ;
+2. lancer `python3 scripts/gen_strings.py`, qui écrit `values-nl/strings.xml` ;
+3. ajouter `<locale android:name="nl"/>` à `app/src/main/res/xml/locales_config.xml`, pour
+   que la langue soit proposée dans les réglages de l'app (Android 13 et suivants) ;
+4. compléter la liste des langues en haut de ce README, puis `./gradlew lintDebug`
+   (signale une traduction manquante).
 
 ## Configuration
 

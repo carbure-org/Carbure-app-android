@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -255,7 +256,7 @@ private fun TabBar(
     ) {
         TabItem(
             icon = Icons.Filled.LibraryAddCheck,
-            title = stringResource(R.string.transactions_tab_format, transactionCount),
+            title = pluralStringResource(R.plurals.transactions_tab, transactionCount, transactionCount),
             isSelected = selected == MainTab.Transactions,
             onClick = { onSelect(MainTab.Transactions) },
             modifier = Modifier.weight(1f),
@@ -293,7 +294,9 @@ private fun TabItem(
     )
 
     Column(
-        modifier = modifier.clickable(
+        // Selectable: TalkBack says which tab is the selected one
+        modifier = modifier.selectable(
+            selected = isSelected,
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
             role = Role.Tab,

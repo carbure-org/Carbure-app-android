@@ -285,8 +285,9 @@ class ServerCompatibilityTest {
     @Test
     fun `a read-only member reads the month, and their writes are refused as read-only`() = runBlocking<Unit> {
         signIn()
-        // Roles came with server 1.14.0: before, every member can write (see the profile test)
-        if (api.profile().role == null) return@runBlocking
+        // Roles came with server 1.14.0: before, every member can write (see the profile test).
+        // Reported as skipped, not as passed, on an older server
+        assumeTrue("The server has no roles (before 1.14.0)", api.profile().role != null)
         TestServer.setRole(UserAccess.ROLE_VIEWER, TestServer.User.Marie)
 
         assertTrue(UserAccess.isReadOnly(api.profile().role))

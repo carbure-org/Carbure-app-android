@@ -84,17 +84,34 @@ export CARBURE_SERVER_DIR="$SERVER_SOURCES" E2E_PORT="$PORT"
 "${COMPOSE[@]}" up --build --detach --wait --quiet-pull
 
 SERVER_URL="http://127.0.0.1:$PORT/api/"
+# The server answers (any HTTP status: the health of some versions fails on the e2e data
+# set while the API works, the tests say what is broken)
+ANSWERS=0
 for _ in $(seq 1 30); do
-    curl --silent --fail "${SERVER_URL}health" >/dev/null && break
+    [[ "$(curl --silent --output /dev/null --write-out '%{http_code}' "${SERVER_URL}health")" != 000 ]] \
+        && { ANSWERS=1; break; }
     sleep 1
 done
+if [[ $ANSWERS -eq 0 ]]; then
+    echo "The server $DESCRIPTION does not answer on ${SERVER_URL}health after 30 s" >&2
+    "${COMPOSE[@]}" logs --tail 50 >&2 || true
+    exit 1
+fi
 echo "Server health: $(curl --silent "${SERVER_URL}health" | tr -d '\n ')"
+
+# The version the server checks against its minimum: the last release of the app, as the
+# release workflow builds it, instead of the default of a local build
+APP_VERSION="$(git -C "$APP_DIR" describe --tags --abbrev=0 --match 'v*' 2>/dev/null | sed 's/^v//')"
+VERSION_ARGS=()
+[[ -n "$APP_VERSION" ]] && VERSION_ARGS=(-PversionName="$APP_VERSION")
+echo "App: ${APP_VERSION:-version of build.gradle.kts}"
 
 STATUS=0
 # --rerun: the server changes, not the inputs of the task, so no result from the cache
 "$APP_DIR/gradlew" -p "$APP_DIR" :app:testDebugUnitTest \
     --tests 'org.carbure.app.e2e.*' \
     -Pcarbure.e2e.server="$SERVER_URL" \
+    ${VERSION_ARGS[@]+"${VERSION_ARGS[@]}"} \
     --rerun --quiet || STATUS=$?
 
 [[ $STATUS -eq 0 ]] && echo "The app is compatible with the server $DESCRIPTION" \
