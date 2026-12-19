@@ -1393,6 +1393,35 @@ S = [
         "Il tuo account è in sola lettura: chiedi a un amministratore di cambiare il tuo ruolo",
         "A sua conta é só de leitura: peça a um administrador para alterar a sua função",
     ),
+    # Share (menu): the texts of the iOS app
+    ("share_app", "Share Carbure", "Partager Carbure", "Carbure teilen", "Compartir Carbure", "Condividi Carbure", "Partilhar Carbure"),
+    (
+        "share_app_action",
+        "recommend the app to your contacts",
+        "recommander l'app à vos contacts",
+        "die App Ihren Kontakten empfehlen",
+        "recomendar la app a tus contactos",
+        "consigliare l'app ai tuoi contatti",
+        "recomendar a app aos seus contactos",
+    ),
+    (
+        "share_subject",
+        "Carbure, the app to manage your budget",
+        "Carbure, l'app pour gérer son budget",
+        "Carbure, die App für Ihr Budget",
+        "Carbure, la app para gestionar tu presupuesto",
+        "Carbure, l'app per gestire il tuo budget",
+        "Carbure, a app para gerir o seu orçamento",
+    ),
+    (
+        "share_message",
+        "I manage my budget with Carbure: free, without ads, and my data stays on my own server. The iPhone and Android apps:",
+        "Je gère mon budget avec Carbure : gratuit, sans publicité, et mes données restent sur mon propre serveur. Les apps iPhone et Android :",
+        "Ich verwalte mein Budget mit Carbure: kostenlos, ohne Werbung, und meine Daten bleiben auf meinem eigenen Server. Die Apps für iPhone und Android:",
+        "Gestiono mi presupuesto con Carbure: gratis, sin publicidad y mis datos se quedan en mi propio servidor. Las apps para iPhone y Android:",
+        "Gestisco il mio budget con Carbure: gratis, senza pubblicità, e i miei dati restano sul mio server. Le app per iPhone e Android:",
+        "Giro o meu orçamento com o Carbure: gratuito, sem publicidade, e os meus dados ficam no meu próprio servidor. As apps para iPhone e Android:",
+    ),
 ]
 
 NON_TRANSLATABLE = [("notification_channel_id", "carbure_default")]

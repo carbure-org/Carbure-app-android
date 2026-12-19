@@ -1,5 +1,7 @@
 package org.carbure.app.features.menu
 
+import android.content.Context
+import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +73,7 @@ private val versionLabel = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_
 /** Menu of the secondary screens; the actions that write are hidden when [readOnly]. */
 @Composable
 fun MenuScreen(onClose: () -> Unit, onNavigate: (MenuDestination) -> Unit, readOnly: Boolean = false) {
+    val context = LocalContext.current
     ScreenScaffold(
         title = stringResource(R.string.menu),
         onBack = onClose,
@@ -99,8 +104,27 @@ fun MenuScreen(onClose: () -> Unit, onNavigate: (MenuDestination) -> Unit, readO
                     }
                 }
             }
+            // On its own, as on iOS: it opens the share sheet, not a screen (no chevron)
+            GroupedSection {
+                GroupedRow(onClick = { shareApp(context) }, onClickLabel = stringResource(R.string.share_app_action)) {
+                    IconTile(Icons.Filled.Share, CarbureColors.Pink, size = 36.dp)
+                    Text(stringResource(R.string.share_app), modifier = Modifier.weight(1f))
+                }
+            }
         }
     }
+}
+
+/** Opens the share sheet of the system with the [AppInvitation], in the language of the app. */
+private fun shareApp(context: Context) {
+    val language = context.resources.configuration.locales[0].language
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.share_subject))
+        putExtra(Intent.EXTRA_TITLE, context.getString(R.string.share_subject))
+        putExtra(Intent.EXTRA_TEXT, AppInvitation.text(context.getString(R.string.share_message), language))
+    }
+    context.startActivity(Intent.createChooser(send, context.getString(R.string.share_app)))
 }
 
 /** About the app: its version and where to find out more. */
