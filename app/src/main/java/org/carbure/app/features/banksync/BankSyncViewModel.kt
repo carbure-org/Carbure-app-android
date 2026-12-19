@@ -165,12 +165,17 @@ class BankSyncViewModel @Inject constructor(
     fun cancelSync() {
         if (_state.value != SyncState.Syncing) return
         streamJob?.cancel()
-        streamJob = null
         _state.value = SyncState.Failed
         addLog(UiText.Resource(R.string.sync_log_cancelled), LogLine.Type.Warning)
     }
 
     override fun onCleared() = cancelSync()
+
+    /** Waits until the stream, even cancelled, has stopped running. */
+    @VisibleForTesting
+    internal suspend fun awaitStream() {
+        streamJob?.join()
+    }
 
     private suspend fun stream() {
         if (!session.isAuthenticated) throw SyncError(UiText.Resource(R.string.error_not_authenticated))

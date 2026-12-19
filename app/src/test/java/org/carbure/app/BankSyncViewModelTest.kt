@@ -20,6 +20,7 @@ import org.carbure.app.features.banksync.SyncState
 import org.carbure.app.shared.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
@@ -49,8 +50,20 @@ class BankSyncViewModelTest {
     private val api = FakeCarbureApi()
     private val repository = CarbureRepository(api)
 
+    private val viewModels = mutableListOf<BankSyncViewModel>()
+
     private fun viewModel(server: Interceptor) =
         BankSyncViewModel(OkHttpClient.Builder().addInterceptor(server).build(), session, repository)
+            .also { viewModels += it }
+
+    /**
+     * A cancelled stream still ends on the main dispatcher: it must be over before the
+     * rule resets it, or its failure leaks into the next test.
+     */
+    @After
+    fun waitForStreams() = runBlocking {
+        withTimeout(5.seconds) { viewModels.forEach { it.awaitStream() } }
+    }
 
     /** Waits for the end of the synchronisation, streamed on the IO dispatcher. */
     private fun BankSyncViewModel.finished(): SyncState = runBlocking {
