@@ -58,14 +58,16 @@ jobs:
             || { echo "::error::google-services.json has no Android app org.carbure.app"; exit 1; }
 
       - name: Version
-        # 1.2.0 for the tag v1.2.0; versionCode: number of the run, always greater
+        # 1.2.0 for the tag v1.2.0; versionCode: UTC date and run number, 2026121909 for the run
+        # 109 of 19 December 2026, always greater than the codes already sent to Google Play
+        # (up to 108, by 100 + the run number) and below its limit of 2100000000 until 2099
         run: |
           case "$GITHUB_REF" in
             refs/tags/v*) name="${GITHUB_REF_NAME#v}" ;;
             *) name="$(sed -n 's/.*?: "\([0-9.]*\)".*/\1/p' app/build.gradle.kts | head -1)-${GITHUB_SHA::7}" ;;
           esac
           echo "VERSION_NAME=$name" >> "$GITHUB_ENV"
-          echo "VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$(date -u +%Y%m%d)$(printf '%02d' $((GITHUB_RUN_NUMBER % 100)))" >> "$GITHUB_ENV"
 
       - name: Build
         env:

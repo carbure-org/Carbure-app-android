@@ -109,7 +109,8 @@ Sans `keystore.properties` ni les variables ci-dessous, l'App Bundle n'est pas s
 
 **Par la CI** : le workflow `Release` construit l'App Bundle signé à chaque tag `vX.Y.Z`
 (joint à la release GitHub, avec son SHA-256) ou à la demande (*Run workflow*, artefact
-du run). Son `versionName` est celui du tag, son `versionCode` 100 + le numéro du run.
+du run). Son `versionName` est celui du tag, son `versionCode` la date UTC suivie des deux
+derniers chiffres du numéro du run (`2026121909` pour le run 109 du 19 décembre 2026).
 Secrets du dépôt :
 
 | Secret | Contenu |
