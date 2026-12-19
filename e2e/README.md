@@ -9,13 +9,15 @@ l'app iOS (`Carbure-app-ios/e2e`).
 e2e/run.sh                          # le dépôt serveur ../Carbure, tel quel (branche courante)
 e2e/run.sh --server-ref v1.14.0     # un tag ou une branche du dépôt serveur (worktree)
 e2e/run.sh --server-dir ~/Carbure   # un autre clone du serveur
+e2e/run.sh --build                  # reconstruire d'abord l'image du serveur (carbure:dev)
 e2e/run.sh --keep                   # laisser le serveur tourner après les tests
 ```
 
 Le script :
 
 1. démarre dans Docker l'API du dépôt serveur (`php -S` avec son routeur de test
-   `tests/e2e/server/router.php`, `APP_ENV=e2e`) et une base MariaDB, sur le port 8092
+   `tests/e2e/server/router.php`, `APP_ENV=e2e`) et une base MariaDB, avec les images du
+   serveur (voir [Images Docker](#images-docker)), sur le port 8092
    (`E2E_PORT`) : il peut tourner en même temps que celui de l'app iOS (8091) ;
 2. lance `ServerCompatibilityTest` sur la JVM (`./gradlew :app:testDebugUnitTest`), avec
    l'URL du serveur (`-Pcarbure.e2e.server`) ;
@@ -25,6 +27,20 @@ Le script :
 Avant chaque test, la base est recréée avec le jeu de données du serveur
 (`tests/e2e/server/seed.php` : utilisateurs `admin` et `marie`, mot de passe
 `<utilisateur>-password`, catégories, budgets et transactions du mois).
+
+## Images Docker
+
+Ce dépôt n'a pas d'image à lui : les tests réutilisent celles du serveur, déjà présentes
+pour sa pile de développement, au lieu d'en construire et d'en télécharger d'autres
+versions.
+
+| Service | Image | Origine |
+|---|---|---|
+| API | `carbure:dev` (`CARBURE_IMAGE`) | `docker/Dockerfile` du serveur (PHP, mysqli, APCu comme en production), construite par `./start.sh` ou par ce script ; l'API y tourne avec `php -S` et le routeur de test, à la place de nginx et PHP-FPM |
+| Base | MariaDB du serveur (`CARBURE_DB_IMAGE`) | lue dans `docker/docker-compose.yml` du clone serveur |
+
+Après un changement de `docker/` côté serveur (nouvelle version de PHP…) : `e2e/run.sh
+--build`, ou `./start.sh --build` dans le serveur.
 
 ## Ce qui est vérifié
 
@@ -58,7 +74,8 @@ pas de rôle et l'app doit alors laisser tout faire.
 ## Dans Android Studio
 
 Démarrer le serveur (`e2e/run.sh --keep`, ou `CARBURE_SERVER_DIR=../Carbure docker
-compose -f e2e/server/compose.yml up -d --build`), puis ajouter la variable
+compose -f e2e/server/compose.yml up -d`, une fois l'image `carbure:dev` construite), puis
+ajouter la variable
 d'environnement `CARBURE_E2E_SERVER=http://127.0.0.1:8092/api/` à la configuration
 d'exécution de `ServerCompatibilityTest`. Sans elle, la suite est ignorée : les tests
 unitaires et la CI ne la lancent pas.
