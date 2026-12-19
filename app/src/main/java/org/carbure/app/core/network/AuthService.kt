@@ -80,7 +80,11 @@ class ApiAuthService @Inject constructor(
         pushRegistrar.loggedIn(login.deviceToken)
     }
 
-    private suspend fun device(): DeviceInfo = pushTokens.deviceInfo(pushTokens.refreshDeviceToken().orEmpty())
+    /** This device; without its push token on the demo account, shared by every visitor. */
+    private suspend fun device(): DeviceInfo {
+        val token = if (session.isDemo) "" else pushTokens.refreshDeviceToken().orEmpty()
+        return pushTokens.deviceInfo(token)
+    }
 
     override suspend fun health(serverUrl: String): ServerHealth {
         val url = ServerConfiguration.httpUrl(serverUrl)?.resolve("health") ?: throw InvalidServerUrlException()

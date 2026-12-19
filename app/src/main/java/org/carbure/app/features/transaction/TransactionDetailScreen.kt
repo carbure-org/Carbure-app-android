@@ -94,6 +94,7 @@ fun TransactionDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
+    val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
     val transaction = state.transactions.firstOrNull { it.id == transactionId }
     val scope = rememberCoroutineScope()
     val view = LocalView.current
@@ -177,7 +178,7 @@ fun TransactionDetailScreen(
                     label = stringResource(R.string.point),
                     icon = Icons.Filled.CheckBox,
                     color = if (transaction.isPointed) CarbureColors.Gray else color,
-                    enabled = !transaction.isPointed,
+                    enabled = !transaction.isPointed && !isSaving,
                     onClick = {
                         scope.launch {
                             if (viewModel.pointTransaction(transaction)) {

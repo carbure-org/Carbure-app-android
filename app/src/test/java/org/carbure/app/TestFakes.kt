@@ -3,6 +3,7 @@ package org.carbure.app
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.fragment.app.FragmentActivity
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,8 +82,12 @@ class FakeCarbureApi : CarbureApi {
     val mfaLogins = mutableListOf<MfaLoginRequest>()
     val registeredDevices = mutableListOf<DeviceInfo>()
 
-    private fun call(name: String, vararg args: Any?) {
+    /** When set, every call is recorded, then waits for it to complete before answering. */
+    var answer: CompletableDeferred<Unit>? = null
+
+    private suspend fun call(name: String, vararg args: Any?) {
         calls += listOf(name, *args).joinToString(" ")
+        answer?.await()
         failures[name]?.let { throw it }
     }
 

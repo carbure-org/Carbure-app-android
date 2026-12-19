@@ -7,9 +7,12 @@ import org.carbure.app.R
 import org.carbure.app.core.network.CarbureApi
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.shared.UiText
+import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,9 +24,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.UserAccess
+import org.carbure.app.shared.errorMessage
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
@@ -104,15 +110,23 @@ object BankSyncLogParser {
     }
 }
 
-/** Streams the bank synchronisation logs line by line as the server produces them. */
+/**
+ * Streams the bank synchronisation logs line by line as the server produces them, then
+ * reloads the month shown so that the imported transactions appear. The sync survives a
+ * rotation and stops when the screen is left.
+ */
 @HiltViewModel
 class BankSyncViewModel @Inject constructor(
     client: OkHttpClient,
     private val session: SessionManager,
+    private val repository: CarbureRepository,
 ) : ViewModel() {
 
-    /** The sync can run for minutes without a byte, so the stream must not time out. */
-    private val streamingClient = client.newBuilder().readTimeout(0, TimeUnit.MILLISECONDS).build()
+    /**
+     * The sync can run for minutes, but the server writes a heartbeat after 15 s of
+     * silence: a longer silence means the connection is dead.
+     */
+    private val streamingClient = client.newBuilder().readTimeout(STREAM_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS).build()
 
     private val _logLines = MutableStateFlow<List<LogLine>>(emptyList())
     val logLines: StateFlow<List<LogLine>> = _logLines.asStateFlow()
@@ -132,6 +146,7 @@ class BankSyncViewModel @Inject constructor(
         streamJob = viewModelScope.launch {
             try {
                 stream()
+                repository.loadMonth(repository.selectedMonth.value)
                 // The last log line is written before the final state, which closes the stream.
                 addLog(UiText.Resource(R.string.sync_log_completed), LogLine.Type.Success)
                 _state.value = SyncState.Completed
@@ -145,17 +160,21 @@ class BankSyncViewModel @Inject constructor(
         }
     }
 
-    /** Stops the streaming request; called when the screen is left. */
+    /** Stops the streaming request; called when the screen is left for good, not on a rotation. */
+    @VisibleForTesting
     fun cancelSync() {
         if (_state.value != SyncState.Syncing) return
         streamJob?.cancel()
-        streamJob = null
         _state.value = SyncState.Failed
         addLog(UiText.Resource(R.string.sync_log_cancelled), LogLine.Type.Warning)
     }
 
-    override fun onCleared() {
-        streamJob?.cancel()
+    override fun onCleared() = cancelSync()
+
+    /** Waits until the stream, even cancelled, has stopped running. */
+    @VisibleForTesting
+    internal suspend fun awaitStream() {
+        streamJob?.join()
     }
 
     private suspend fun stream() {
@@ -169,36 +188,47 @@ class BankSyncViewModel @Inject constructor(
             .build()
         val call = streamingClient.newCall(request)
 
-        withContext(Dispatchers.IO) {
-            val job = coroutineContext[Job]
-            val handle = job?.invokeOnCompletion { if (it is CancellationException) call.cancel() }
-            try {
-                call.execute().use { response ->
-                    if (!response.isSuccessful) {
-                        val readOnly = response.code == HTTP_FORBIDDEN &&
-                            UserAccess.isReadOnlyError(response.peekBody(MAX_ERROR_BYTES).string())
-                        throw SyncError(
-                            if (readOnly) UiText.Resource(R.string.error_read_only)
-                            else UiText.Resource(R.string.error_server_code, listOf(response.code))
-                        )
-                    }
-                    addLog(UiText.Resource(R.string.sync_log_connected), LogLine.Type.Success)
-                    val source = response.body?.source() ?: throw SyncError(UiText.Resource(R.string.error_invalid_response))
-                    while (true) {
-                        ensureActive()
-                        val line = source.readUtf8Line() ?: break
-                        BankSyncLogParser.parse(line)?.let { (message, type) -> addLog(UiText.Raw(message), type) }
-                    }
+        // Reading the stream blocks the thread: cancelling the coroutine alone would not
+        // stop it, so a sibling closes the call as soon as the coroutine is cancelled.
+        coroutineScope {
+            val watchdog = launch {
+                try {
+                    awaitCancellation()
+                } finally {
+                    call.cancel()
                 }
+            }
+            try {
+                withContext(Dispatchers.IO) { read(call) }
             } finally {
-                handle?.dispose()
+                watchdog.cancel()
             }
         }
     }
 
-    /** What the failure log line shows: the reason of a [SyncError], else the message of the error. */
-    private fun errorReason(error: Exception): Any =
-        (error as? SyncError)?.reason ?: error.localizedMessage ?: error.javaClass.simpleName
+    /** Sends [call] and logs each line of its event stream until the server closes it. */
+    private suspend fun read(call: Call) = coroutineScope {
+        call.execute().use { response ->
+            if (!response.isSuccessful) {
+                val readOnly = response.code == HTTP_FORBIDDEN &&
+                    UserAccess.isReadOnlyError(response.peekBody(MAX_ERROR_BYTES).string())
+                throw SyncError(
+                    if (readOnly) UiText.Resource(R.string.error_read_only)
+                    else UiText.Resource(R.string.error_server_code, listOf(response.code))
+                )
+            }
+            addLog(UiText.Resource(R.string.sync_log_connected), LogLine.Type.Success)
+            val source = response.body?.source() ?: throw SyncError(UiText.Resource(R.string.error_invalid_response))
+            while (true) {
+                ensureActive()
+                val line = source.readUtf8Line() ?: break
+                BankSyncLogParser.parse(line)?.let { (message, type) -> addLog(UiText.Raw(message), type) }
+            }
+        }
+    }
+
+    /** What the failure log line shows: the reason of a [SyncError], else a translated message. */
+    private fun errorReason(error: Exception): UiText = (error as? SyncError)?.reason ?: errorMessage(error)
 
     private fun addLog(message: UiText, type: LogLine.Type = LogLine.Type.Info) {
         _logLines.update { it + LogLine.now(message, type) }
@@ -210,5 +240,6 @@ class BankSyncViewModel @Inject constructor(
     private companion object {
         const val HTTP_FORBIDDEN = 403
         const val MAX_ERROR_BYTES = 4_096L
+        const val STREAM_READ_TIMEOUT_SECONDS = 90L
     }
 }

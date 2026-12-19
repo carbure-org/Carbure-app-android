@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,11 +31,17 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +85,7 @@ private object MainLayout {
     /** Keeps the end of every list reachable above the floating tab bar. */
     val contentBottomPadding = tabBarHeight + tabBarBottomPadding * 2
     val tabIconSize = 24.dp
+    val progressHeight = 3.dp
     const val ARROW_OPACITY = 0.4f
     const val TAB_SELECTED_SCALE = 1.05f
 }
@@ -94,7 +102,23 @@ fun MainScreen(
     val hidePointed by viewModel.hidePointed.collectAsStateWithLifecycle()
     val transactionCount by viewModel.transactionCount.collectAsStateWithLifecycle()
     val isDemo by viewModel.isDemo.collectAsStateWithLifecycle()
+    val error by viewModel.error.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableIntStateOf(MainTab.Transactions.ordinal) }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val errorText = error?.asString()
+    val retryLabel = stringResource(R.string.retry)
+    LaunchedEffect(errorText) {
+        if (errorText == null) return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = errorText,
+            actionLabel = retryLabel,
+            withDismissAction = true,
+            duration = SnackbarDuration.Long,
+        )
+        if (result == SnackbarResult.ActionPerformed) viewModel.retry() else viewModel.dismissError()
+    }
 
     Box(Modifier.fillMaxSize().background(groupedBackground)) {
         Column(Modifier.fillMaxSize()) {
@@ -107,6 +131,11 @@ fun MainScreen(
                 onNext = viewModel::nextMonth,
                 onHidePointedChange = viewModel::setHidePointed,
             )
+            Box(Modifier.fillMaxWidth().height(MainLayout.progressHeight)) {
+                if (isLoading) {
+                    LinearProgressIndicator(color = CarbureColors.Orange, modifier = Modifier.fillMaxSize())
+                }
+            }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (MainTab.entries[selectedTab]) {
                     MainTab.Transactions -> TransactionsTab(contentBottomPadding = MainLayout.contentBottomPadding)
@@ -121,6 +150,15 @@ fun MainScreen(
             transactionCount = transactionCount,
             onSelect = { selectedTab = it.ordinal },
             modifier = Modifier.align(Alignment.BottomCenter),
+        )
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = MainLayout.contentBottomPadding)
+                .widthIn(max = ContentWidth.content),
         )
     }
 }

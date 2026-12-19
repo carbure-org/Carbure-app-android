@@ -83,6 +83,30 @@ class CarbureRepositoryTest {
     }
 
     @Test
+    fun `another month drops the data of the previous one, which stays for the same month`() = runTest {
+        api.categories = listOf(Category(1))
+        api.budgets = listOf(Budget(1))
+        api.subBudgets = listOf(Budget(11))
+        api.transactions = listOf(Transaction(1))
+        api.insights = listOf(Insight(1))
+        api.trends = listOf(TrendRow("$now", debit = 1.0))
+        repository.loadCategories()
+        repository.loadMonth(now)
+        repository.loadSubBudgets(now, 1)
+
+        repository.selectMonth(now)
+        assertEquals(api.transactions, repository.transactions.value)
+
+        repository.selectMonth(month)
+        assertTrue(repository.budgets.value.isEmpty())
+        assertTrue(repository.subBudgets.value.isEmpty())
+        assertTrue(repository.transactions.value.isEmpty())
+        assertTrue(repository.insights.value.isEmpty())
+        assertNull(repository.monthSummary.value)
+        assertEquals("the categories do not depend on the month", api.categories, repository.categories.value)
+    }
+
+    @Test
     fun `trends cover the months asked, ending with the given one, unreadable months skipped`() = runTest {
         api.trends = listOf(TrendRow("2026-01", debit = 10.0), TrendRow("not a month"), TrendRow("2026-02", credit = 5.0))
 
@@ -106,6 +130,7 @@ class CarbureRepositoryTest {
         assertFalse(repository.loadMonthlyTrends(6))
         assertEquals(emptyList<MonthlyTrend>(), repository.monthlyTrends.value)
         assertEquals(1f, repository.trendProgress.value)
+        assertNull("the trend screen shows its own failure", repository.error.value)
     }
 
     @Test
@@ -152,6 +177,7 @@ class CarbureRepositoryTest {
 
         api.failures["sendTestPush"] = IOException()
         assertNull(repository.sendTestPush())
+        assertNull("the settings show their own failure", repository.error.value)
     }
 
     @Test
@@ -174,11 +200,11 @@ class CarbureRepositoryTest {
         api.transactions = listOf(Transaction(1))
         api.insights = listOf(Insight(1))
         api.trends = listOf(TrendRow("$now", debit = 1.0))
+        repository.selectMonth(month)
         repository.loadCategories()
         repository.loadMonth(now)
         repository.loadSubBudgets(now, 1)
         repository.loadMonthlyTrends(3)
-        repository.selectMonth(month)
         repository.setHidePointed(true)
         api.failures["budgets"] = IOException()
         repository.loadBudgets(now)

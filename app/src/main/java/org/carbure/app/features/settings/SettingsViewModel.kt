@@ -167,7 +167,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             val result = PushTestResult.of(repository.sendTestPush())
             pushState.update { false to result }
-            repository.clearError()
         }
     }
 }

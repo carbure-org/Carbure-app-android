@@ -93,6 +93,19 @@ class PushRegistrarTest {
     }
 
     @Test
+    fun `the token of the device is never given to the shared demo account`() = runTest {
+        val api = FakeCarbureApi()
+        val session = SessionManager().apply {
+            useDemoServer(true)
+            start("demo-jwt")
+        }
+        val registrar = PushRegistrar(api, session, FakePushTokens())
+
+        assertFalse(registrar.register("fcm-token"))
+        assertTrue(api.registeredDevices.isEmpty())
+    }
+
+    @Test
     fun `a network failure leaves the token to send again`() = runTest {
         failure = IOException("offline")
         val registrar = registrar(FakePushTokens())

@@ -8,6 +8,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import org.carbure.app.core.data.CarbureRepository
+import java.net.InetAddress
+import java.net.ServerSocket
+import kotlin.concurrent.thread
 import org.carbure.app.core.network.CarbureApi
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.features.banksync.BankSyncViewModel
@@ -16,6 +20,7 @@ import org.carbure.app.features.banksync.SyncState
 import org.carbure.app.shared.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
@@ -42,8 +47,23 @@ class BankSyncViewModelTest {
             .build()
     }
 
+    private val api = FakeCarbureApi()
+    private val repository = CarbureRepository(api)
+
+    private val viewModels = mutableListOf<BankSyncViewModel>()
+
     private fun viewModel(server: Interceptor) =
-        BankSyncViewModel(OkHttpClient.Builder().addInterceptor(server).build(), session)
+        BankSyncViewModel(OkHttpClient.Builder().addInterceptor(server).build(), session, repository)
+            .also { viewModels += it }
+
+    /**
+     * A cancelled stream still ends on the main dispatcher: it must be over before the
+     * rule resets it, or its failure leaks into the next test.
+     */
+    @After
+    fun waitForStreams() = runBlocking {
+        withTimeout(5.seconds) { viewModels.forEach { it.awaitStream() } }
+    }
 
     /** Waits for the end of the synchronisation, streamed on the IO dispatcher. */
     private fun BankSyncViewModel.finished(): SyncState = runBlocking {
@@ -74,6 +94,11 @@ class BankSyncViewModelTest {
             viewModel.messages,
         )
         assertTrue(viewModel.logLines.value.all { it.timestamp.matches(Regex("\\d{2}:\\d{2}:\\d{2}")) })
+        val month = repository.selectedMonth.value
+        assertTrue(
+            "the month shown is reloaded with the imported transactions",
+            "transactions ${month.monthValue} ${month.year}" in api.calls,
+        )
     }
 
     @Test
@@ -104,13 +129,49 @@ class BankSyncViewModelTest {
     }
 
     @Test
-    fun `a network failure shows its message`() {
+    fun `a network failure is explained in the language of the app`() {
         val viewModel = viewModel { throw IOException("Connection reset") }
 
         viewModel.startSync()
 
         assertEquals(SyncState.Failed, viewModel.finished())
-        assertEquals(resource(R.string.sync_log_failed, "Connection reset"), viewModel.messages.last().first)
+        assertEquals(
+            resource(R.string.sync_log_failed, resource(R.string.error_unable_to_connect)),
+            viewModel.messages.last().first,
+        )
+        assertTrue("nothing is reloaded after a failure", api.calls.isEmpty())
+    }
+
+    @Test
+    fun `cancelling closes a stream blocked on its next line`() {
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            val disconnected = CountDownLatch(1)
+            // A server that sends the start of the stream, then stays silent
+            thread(isDaemon = true) {
+                server.accept().use { socket ->
+                    val request = socket.getInputStream().bufferedReader()
+                    do {
+                        val header = request.readLine()
+                    } while (!header.isNullOrEmpty())
+                    socket.getOutputStream().apply {
+                        write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\ndata: Import\n".toByteArray())
+                        flush()
+                    }
+                    if (socket.getInputStream().read() == -1) disconnected.countDown()
+                }
+            }
+            val viewModel = viewModel { chain ->
+                val url = chain.request().url.newBuilder().host(server.inetAddress.hostAddress!!).port(server.localPort).build()
+                chain.proceed(chain.request().newBuilder().url(url).build())
+            }
+
+            viewModel.startSync()
+            runBlocking { withTimeout(5.seconds) { viewModel.logLines.first { lines -> lines.any { it.message == UiText.Raw("Import") } } } }
+            viewModel.cancelSync()
+
+            assertEquals(SyncState.Failed, viewModel.state.value)
+            assertTrue("the client closed the connection", disconnected.await(5, TimeUnit.SECONDS))
+        }
     }
 
     @Test
