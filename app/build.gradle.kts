@@ -42,9 +42,9 @@ android {
         applicationId = "org.carbure.app"
         minSdk = 31
         targetSdk = 36
-        // Given by the release workflow (-PversionCode, -PversionName): each upload to
-        // Google Play needs a greater versionCode
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
+        // + 1 for each release: each upload to Google Play needs a greater versionCode (the
+        // release workflow checks it); versionName is given by the tag (-PversionName)
+        versionCode = 109
         versionName = (findProperty("versionName") as String?) ?: "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

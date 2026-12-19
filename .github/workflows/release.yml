@@ -22,6 +22,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the previous tag, to check the versionCode
 
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
@@ -58,23 +60,32 @@ jobs:
             || { echo "::error::google-services.json has no Android app org.carbure.app"; exit 1; }
 
       - name: Version
-        # 1.2.0 for the tag v1.2.0; versionCode: UTC date and run number, 2026121909 for the run
-        # 109 of 19 December 2026, always greater than the codes already sent to Google Play
-        # (up to 108, by 100 + the run number) and below its limit of 2100000000 until 2099
+        # versionName: 1.2.0 for the tag v1.2.0. versionCode: the one of app/build.gradle.kts,
+        # + 1 for each release, greater than the one of the previous tag
         run: |
+          code_of() { sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p'; }
+          code="$(code_of < app/build.gradle.kts)"
+          [ -n "$code" ] || { echo "::error::No versionCode = N in app/build.gradle.kts"; exit 1; }
           case "$GITHUB_REF" in
-            refs/tags/v*) name="${GITHUB_REF_NAME#v}" ;;
+            refs/tags/v*)
+              name="${GITHUB_REF_NAME#v}"
+              if previous="$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_SHA^" 2>/dev/null)"; then
+                previous_code="$(git show "$previous:app/build.gradle.kts" | code_of)"
+                if [ -n "$previous_code" ] && [ "$code" -le "$previous_code" ]; then
+                  echo "::error::versionCode $code is not greater than $previous_code of $previous: add 1 in app/build.gradle.kts"
+                  exit 1
+                fi
+              fi ;;
             *) name="$(sed -n 's/.*?: "\([0-9.]*\)".*/\1/p' app/build.gradle.kts | head -1)-${GITHUB_SHA::7}" ;;
           esac
           echo "VERSION_NAME=$name" >> "$GITHUB_ENV"
-          echo "VERSION_CODE=$(date -u +%Y%m%d)$(printf '%02d' $((GITHUB_RUN_NUMBER % 100)))" >> "$GITHUB_ENV"
 
       - name: Build
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon bundleRelease -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME"
+        run: ./gradlew --no-daemon bundleRelease -PversionName="$VERSION_NAME"
 
       - name: Check the signature
         run: |
