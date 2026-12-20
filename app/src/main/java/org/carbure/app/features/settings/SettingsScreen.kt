@@ -77,7 +77,7 @@ private const val TOAST_DURATION_MS = 2_000L
 
 /** Settings: the server, the biometric login, the notifications and the display theme. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val view = LocalView.current
     val focusManager = LocalFocusManager.current
@@ -101,7 +101,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
         if (state.pushTestResult == PushTestResult.Success) view.playSuccessFeedback()
     }
 
-    ScreenScaffold(title = stringResource(R.string.settings), onBack = onBack) { padding ->
+    ScreenScaffold(title = stringResource(R.string.settings), onBack = onBack, modifier = modifier) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             Column(
                 modifier = Modifier

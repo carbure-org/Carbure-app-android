@@ -4,7 +4,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +26,7 @@ import org.carbure.app.core.services.BiometricAuthService
 import org.carbure.app.core.services.BiometricException
 import org.carbure.app.core.services.CredentialStore
 import org.carbure.app.shared.UiText
+import org.carbure.app.shared.runSuspendCatching
 import javax.crypto.Cipher
 import javax.inject.Inject
 
@@ -80,6 +80,7 @@ private data class PendingLogin(val username: String, val password: String, val 
  * credentials saved in [CredentialStore] when the user enabled it.
  */
 @HiltViewModel
+@Suppress("TooManyFunctions") // One function per action of the login screen, as the view model of the iOS app
 class LoginViewModel @Inject constructor(
     private val authService: AuthService,
     private val preferences: AppPreferences,
@@ -139,18 +140,14 @@ class LoginViewModel @Inject constructor(
         serverCheckJob?.cancel()
         _uiState.update { it.copy(serverCheck = ServerCheck.Checking) }
         serverCheckJob = viewModelScope.launch {
-            val result = try {
+            val result = runSuspendCatching {
                 val health = authService.health(serverUrl.trim())
                 if (health.requiresUpdate(BuildConfig.VERSION_NAME)) {
                     ServerCheck.UpdateRequired
                 } else {
                     ServerCheck.Reachable(health.version.orEmpty())
                 }
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (_: Exception) {
-                ServerCheck.Unreachable
-            }
+            }.getOrDefault(ServerCheck.Unreachable)
             // The URL may have been edited while the server was answering
             _uiState.update { if (it.serverUrl == serverUrl) it.copy(serverCheck = result) else it }
         }
@@ -173,14 +170,9 @@ class LoginViewModel @Inject constructor(
         if (_uiState.value.isLoading) return
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, password = "") }
-            val message = try {
-                authService.startDemo()
-                null
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (_: Exception) {
-                UiText.Resource(R.string.error_demo_unavailable)
-            }
+            val message = runSuspendCatching { authService.startDemo() }
+                .exceptionOrNull()
+                ?.let { UiText.Resource(R.string.error_demo_unavailable) }
             _uiState.update { it.copy(isLoading = false, errorMessage = message) }
         }
     }
@@ -199,16 +191,12 @@ class LoginViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            try {
+            runSuspendCatching {
                 handle(
                     authService.login(username, state.password),
                     PendingLogin(username, state.password, remember = true),
                 )
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (error: Exception) {
-                handleLoginError(error)
-            }
+            }.onFailure(::handleLoginError)
         }
     }
 
@@ -226,7 +214,7 @@ class LoginViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            try {
+            runSuspendCatching {
                 val locked = credentialStore.lockedCredentials()
                 if (locked == null) {
                     refreshBiometricAvailability()
@@ -259,12 +247,12 @@ class LoginViewModel @Inject constructor(
                     authService.login(credentials.username, credentials.password),
                     PendingLogin(credentials.username, credentials.password, remember = false),
                 )
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (error: BiometricException) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = biometricErrorMessage(error)) }
-            } catch (error: Exception) {
-                handleLoginError(error)
+            }.onFailure { error ->
+                if (error is BiometricException) {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = biometricErrorMessage(error)) }
+                } else {
+                    handleLoginError(error)
+                }
             }
         }
     }
@@ -280,7 +268,7 @@ class LoginViewModel @Inject constructor(
 
         mfaJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            try {
+            runSuspendCatching {
                 val verified = authService.verifyMfa(challenge, state.mfaCode)
                 verifiedLogin = verified
                 _uiState.update { it.copy(mfaChallenge = null, mfaCode = "", isLoading = false) }
@@ -290,11 +278,7 @@ class LoginViewModel @Inject constructor(
                 } else {
                     _uiState.update { it.copy(recoveryCodes = verified.recoveryCodes) }
                 }
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (error: Exception) {
-                handleMfaError(error)
-            }
+            }.onFailure(::handleMfaError)
         }
     }
 
@@ -354,7 +338,7 @@ class LoginViewModel @Inject constructor(
         _uiState.update { it.copy(password = "", isLoading = false) }
     }
 
-    private fun handleMfaError(error: Exception) {
+    private fun handleMfaError(error: Throwable) {
         when (httpCode(error)) {
             HTTP_UNAUTHORIZED -> _uiState.update {
                 it.copy(
@@ -378,7 +362,7 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    private fun handleLoginError(error: Exception) {
+    private fun handleLoginError(error: Throwable) {
         if (isUnauthorized(error) && preferences.biometricEnabled.value) {
             credentialStore.deleteCredentials()
         }

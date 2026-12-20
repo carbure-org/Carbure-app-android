@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -40,6 +41,8 @@ private object ChartLayout {
     val selectionDash = 3.dp
     val axisLabelWidth = 44.dp
     val axisLabelHeight = 18.dp
+    val tickLabelGap = 4.dp
+    val monthLabelGap = 2.dp
     const val AREA_OPACITY_TOP = 0.34f
     const val AREA_OPACITY_BOTTOM = 0.04f
     const val BALANCE_AREA_OPACITY_TOP = 0.55f
@@ -65,134 +68,151 @@ fun TrendChart(
     modifier: Modifier = Modifier,
 ) {
     val trends = stats.populated
-    val balancePoints = stats.balancePoints
     val range = stats.valueRange(visibleSeries)
     val ticks = niceTicks(range.start, range.endInclusive, ChartLayout.TARGET_TICKS)
-    val textMeasurer = rememberTextMeasurer()
-    val labelColor = secondaryText
-    val primary = MaterialTheme.colorScheme.onSurface
-    val labelStyle = CarbureText.caption2.copy(color = labelColor)
-
+    val labels = AxisLabels(rememberTextMeasurer(), CarbureText.caption2.copy(color = secondaryText))
+    val lineColor = MaterialTheme.colorScheme.onSurface
     val firstX = trends.firstOrNull()?.month?.axisPosition() ?: 0.0
     val lastX = trends.lastOrNull()?.month?.axisPosition() ?: 1.0
     val xSpan = max(lastX - firstX, 1.0)
 
-    fun plotWidth(totalWidth: Float, labelWidth: Float) = totalWidth - labelWidth
-    fun xToValue(px: Float, width: Float, labelWidth: Float) =
-        firstX + (px / plotWidth(width, labelWidth)).coerceIn(0f, 1f) * xSpan
-
     Canvas(
         modifier = modifier
             .semantics { this.contentDescription = contentDescription }
-            .pointerInput(trends) {
-                val labelWidth = ChartLayout.axisLabelWidth.toPx()
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    onScrub(xToValue(down.position.x, size.width.toFloat(), labelWidth))
-                    down.consume()
-                    do {
-                        val event = awaitPointerEvent()
-                        event.changes.firstOrNull { it.pressed }?.let { change ->
-                            onScrub(xToValue(change.position.x, size.width.toFloat(), labelWidth))
-                            change.consume()
-                        }
-                    } while (event.changes.any { it.pressed })
-                    onScrub(null)
-                }
-            },
+            .scrubbing(trends, firstX, xSpan, onScrub),
     ) {
-        val labelWidth = ChartLayout.axisLabelWidth.toPx()
-        val plotW = plotWidth(size.width, labelWidth)
-        val plotH = size.height - ChartLayout.axisLabelHeight.toPx()
-        val minY = min(range.start, ticks.firstOrNull() ?: range.start)
-        val maxY = max(range.endInclusive, ticks.lastOrNull() ?: range.endInclusive)
-
-        fun px(x: Double) = ((x - firstX) / xSpan * plotW).toFloat()
-        fun py(y: Double) = ((maxY - y) / (maxY - minY) * plotH).toFloat()
-        val zeroY = py(0.0)
-
-        ticks.forEach { tick ->
-            val y = py(tick)
-            drawLine(
-                labelColor.copy(alpha = ChartLayout.GRID_OPACITY),
-                Offset(0f, y),
-                Offset(plotW, y),
-                ChartLayout.gridLineWidth.toPx(),
-            )
-            drawLabel(
-                textMeasurer,
-                AmountFormatter.compactCurrency(tick),
-                Offset(plotW + 4.dp.toPx(), y),
-                labelStyle,
-                centerVertically = true,
-            )
-        }
-        trends.forEachIndexed { index, trend ->
-            if (index % ChartLayout.AXIS_MONTH_STRIDE != 0) return@forEachIndexed
-            val x = px(trend.month.axisPosition())
-            drawLine(
-                labelColor.copy(alpha = ChartLayout.GRID_OPACITY),
-                Offset(x, 0f),
-                Offset(x, plotH),
-                ChartLayout.gridLineWidth.toPx(),
-            )
-            drawLabel(textMeasurer, trend.month.axisLabel(), Offset(x + 2.dp.toPx(), plotH + 2.dp.toPx()), labelStyle)
-        }
-
-        drawLine(labelColor, Offset(0f, zeroY), Offset(plotW, zeroY), ChartLayout.zeroLineWidth.toPx())
-
+        val scale = ChartScale(
+            firstX = firstX,
+            xSpan = xSpan,
+            plotWidth = size.width - ChartLayout.axisLabelWidth.toPx(),
+            plotHeight = size.height - ChartLayout.axisLabelHeight.toPx(),
+            minY = min(range.start, ticks.firstOrNull() ?: range.start),
+            maxY = max(range.endInclusive, ticks.lastOrNull() ?: range.endInclusive),
+        )
+        drawGrid(scale, ticks, trends, labels)
         listOf(TrendSeries.Credit, TrendSeries.Debit).filter { it in visibleSeries }.forEach { series ->
-            val points = trends.map { Offset(px(it.month.axisPosition()), py(series.plottedValue(it))) }
-            drawMirroredArea(points, zeroY, series)
+            val points = trends.map { Offset(scale.x(it.month.axisPosition()), scale.y(series.plottedValue(it))) }
+            drawMirroredArea(points, scale.zeroY, series)
         }
+        if (TrendSeries.Balance in visibleSeries) drawBalance(stats.balancePoints, scale, lineColor)
+        focusedTrend?.let { drawSelection(scale.x(it.month.axisPosition()), scale.plotHeight, labels.style.color) }
+    }
+}
 
-        if (TrendSeries.Balance in visibleSeries && balancePoints.isNotEmpty()) {
-            val gain = balancePoints.map { Offset(px(it.x), py(max(it.value, 0.0))) }
-            val loss = balancePoints.map { Offset(px(it.x), py(min(it.value, 0.0))) }
-            val highest = gain.minOf { it.y }
-            val lowest = loss.maxOf { it.y }
-            drawPath(
-                areaPath(gain, zeroY),
-                Brush.verticalGradient(
-                    listOf(
-                        TrendSeries.GainColor.copy(alpha = ChartLayout.BALANCE_AREA_OPACITY_BOTTOM),
-                        TrendSeries.GainColor.copy(alpha = ChartLayout.BALANCE_AREA_OPACITY_TOP),
-                    ),
-                    startY = highest,
-                    endY = zeroY,
-                ),
-            )
-            drawPath(
-                areaPath(loss, zeroY),
-                Brush.verticalGradient(
-                    listOf(
-                        TrendSeries.LossColor.copy(alpha = ChartLayout.BALANCE_AREA_OPACITY_TOP),
-                        TrendSeries.LossColor.copy(alpha = ChartLayout.BALANCE_AREA_OPACITY_BOTTOM),
-                    ),
-                    startY = zeroY,
-                    endY = max(lowest, zeroY + 1f),
-                ),
-            )
-            val curve = balancePoints.map { Offset(px(it.x), py(it.value)) }
-            drawPath(
-                linePath(curve),
-                primary.copy(alpha = ChartLayout.BALANCE_LINE_OPACITY),
-                style = Stroke(ChartLayout.balanceLineWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-        }
+/** From the values of the chart to the pixels of its plot, which leaves room for the axis labels. */
+private class ChartScale(
+    private val firstX: Double,
+    private val xSpan: Double,
+    val plotWidth: Float,
+    val plotHeight: Float,
+    private val minY: Double,
+    private val maxY: Double,
+) {
+    fun x(value: Double): Float = ((value - firstX) / xSpan * plotWidth).toFloat()
 
-        focusedTrend?.let { trend ->
-            val x = px(trend.month.axisPosition())
-            val dash = ChartLayout.selectionDash.toPx()
-            drawLine(
-                labelColor,
-                Offset(x, 0f),
-                Offset(x, plotH),
-                ChartLayout.selectionLineWidth.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
-            )
+    fun y(value: Double): Float = ((maxY - value) / (maxY - minY) * plotHeight).toFloat()
+
+    val zeroY: Float get() = y(0.0)
+}
+
+/** How the labels of the axes are measured and drawn. */
+private class AxisLabels(val measurer: TextMeasurer, val style: TextStyle)
+
+/** Reports to [onScrub] the position on the x axis under the finger while it moves, then null when it lifts. */
+private fun Modifier.scrubbing(key: Any, firstX: Double, xSpan: Double, onScrub: (Double?) -> Unit): Modifier =
+    pointerInput(key) {
+        val labelWidth = ChartLayout.axisLabelWidth.toPx()
+        fun xToValue(px: Float) = firstX + (px / (size.width - labelWidth)).coerceIn(0f, 1f) * xSpan
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            onScrub(xToValue(down.position.x))
+            down.consume()
+            do {
+                val event = awaitPointerEvent()
+                event.changes.firstOrNull { it.pressed }?.let { change ->
+                    onScrub(xToValue(change.position.x))
+                    change.consume()
+                }
+            } while (event.changes.any { it.pressed })
+            onScrub(null)
         }
     }
+
+/** Amount ticks on the right, a month every [ChartLayout.AXIS_MONTH_STRIDE] at the bottom, and the zero line. */
+private fun DrawScope.drawGrid(scale: ChartScale, ticks: List<Double>, trends: List<MonthlyTrend>, labels: AxisLabels) {
+    val labelColor = labels.style.color
+    val gridColor = labelColor.copy(alpha = ChartLayout.GRID_OPACITY)
+    val gridWidth = ChartLayout.gridLineWidth.toPx()
+    ticks.forEach { tick ->
+        val y = scale.y(tick)
+        drawLine(gridColor, Offset(0f, y), Offset(scale.plotWidth, y), gridWidth)
+        drawLabel(
+            labels,
+            AmountFormatter.compactCurrency(tick),
+            Offset(scale.plotWidth + ChartLayout.tickLabelGap.toPx(), y),
+            centerVertically = true,
+        )
+    }
+    val monthLabelGap = ChartLayout.monthLabelGap.toPx()
+    trends.forEachIndexed { index, trend ->
+        if (index % ChartLayout.AXIS_MONTH_STRIDE != 0) return@forEachIndexed
+        val x = scale.x(trend.month.axisPosition())
+        drawLine(gridColor, Offset(x, 0f), Offset(x, scale.plotHeight), gridWidth)
+        drawLabel(labels, trend.month.axisLabel(), Offset(x + monthLabelGap, scale.plotHeight + monthLabelGap))
+    }
+    drawLine(
+        labelColor,
+        Offset(0f, scale.zeroY),
+        Offset(scale.plotWidth, scale.zeroY),
+        ChartLayout.zeroLineWidth.toPx(),
+    )
+}
+
+/** The balance: its gains filled above zero, its losses below, and its curve in [lineColor]. */
+private fun DrawScope.drawBalance(points: List<BalancePoint>, scale: ChartScale, lineColor: Color) {
+    if (points.isEmpty()) return
+    val zeroY = scale.zeroY
+    val gain = points.map { Offset(scale.x(it.x), scale.y(max(it.value, 0.0))) }
+    val loss = points.map { Offset(scale.x(it.x), scale.y(min(it.value, 0.0))) }
+    drawPath(
+        areaPath(gain, zeroY),
+        Brush.verticalGradient(
+            listOf(
+                TrendSeries.GainColor.copy(alpha = ChartLayout.BALANCE_AREA_OPACITY_BOTTOM),
+                TrendSeries.GainColor.copy(alpha = ChartLayout.BALANCE_AREA_OPACITY_TOP),
+            ),
+            startY = gain.minOf { it.y },
+            endY = zeroY,
+        ),
+    )
+    drawPath(
+        areaPath(loss, zeroY),
+        Brush.verticalGradient(
+            listOf(
+                TrendSeries.LossColor.copy(alpha = ChartLayout.BALANCE_AREA_OPACITY_TOP),
+                TrendSeries.LossColor.copy(alpha = ChartLayout.BALANCE_AREA_OPACITY_BOTTOM),
+            ),
+            startY = zeroY,
+            endY = max(loss.maxOf { it.y }, zeroY + 1f),
+        ),
+    )
+    drawPath(
+        linePath(points.map { Offset(scale.x(it.x), scale.y(it.value)) }),
+        lineColor.copy(alpha = ChartLayout.BALANCE_LINE_OPACITY),
+        style = Stroke(ChartLayout.balanceLineWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
+}
+
+/** The dashed vertical line of the month under the finger. */
+private fun DrawScope.drawSelection(x: Float, plotHeight: Float, color: Color) {
+    val dash = ChartLayout.selectionDash.toPx()
+    drawLine(
+        color,
+        Offset(x, 0f),
+        Offset(x, plotHeight),
+        ChartLayout.selectionLineWidth.toPx(),
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+    )
 }
 
 private fun DrawScope.drawMirroredArea(points: List<Offset>, zeroY: Float, series: TrendSeries) {
@@ -225,14 +245,8 @@ private fun areaPath(points: List<Offset>, baseline: Float) = Path().apply {
     close()
 }
 
-private fun DrawScope.drawLabel(
-    measurer: TextMeasurer,
-    text: String,
-    topLeft: Offset,
-    style: TextStyle,
-    centerVertically: Boolean = false,
-) {
-    val layout = measurer.measure(text, style)
+private fun DrawScope.drawLabel(labels: AxisLabels, text: String, topLeft: Offset, centerVertically: Boolean = false) {
+    val layout = labels.measurer.measure(text, labels.style)
     val y = if (centerVertically) topLeft.y - layout.size.height / 2f else topLeft.y
     if (y < 0 || y + layout.size.height > size.height) return
     drawText(layout, topLeft = Offset(topLeft.x, y))

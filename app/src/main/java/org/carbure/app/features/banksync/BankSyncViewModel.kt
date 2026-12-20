@@ -30,6 +30,7 @@ import org.carbure.app.core.network.CarbureApi
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.shared.UiText
 import org.carbure.app.shared.errorMessage
+import org.carbure.app.shared.runSuspendCatching
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
@@ -72,12 +73,12 @@ object BankSyncLogParser {
 
     /** Returns the message and its level, or null for a blank line or a comment. */
     fun parse(line: String): Pair<String, LogLine.Type>? {
-        var trimmed = line.trim()
-        if (trimmed.isEmpty() || trimmed.startsWith(COMMENT_PREFIX)) return null
-        if (trimmed.startsWith(DATA_PREFIX)) trimmed = trimmed.removePrefix(DATA_PREFIX).trim()
-        if (trimmed.isEmpty()) return null
-        val obj = runCatching { json.parseToJsonElement(trimmed).jsonObject }.getOrNull()
-        return if (obj != null) parseJson(obj) else trimmed to detectType(trimmed)
+        val trimmed = line.trim()
+        val content = trimmed.takeUnless { it.startsWith(COMMENT_PREFIX) }
+            ?.let { if (it.startsWith(DATA_PREFIX)) it.removePrefix(DATA_PREFIX).trim() else it }
+        if (content.isNullOrEmpty()) return null
+        val obj = runCatching { json.parseToJsonElement(content).jsonObject }.getOrNull()
+        return if (obj != null) parseJson(obj) else content to detectType(content)
     }
 
     private fun parseJson(obj: JsonObject): Pair<String, LogLine.Type> {
@@ -141,17 +142,15 @@ class BankSyncViewModel @Inject constructor(
         addLog(UiText.Resource(R.string.sync_log_starting))
 
         streamJob = viewModelScope.launch {
-            try {
+            runSuspendCatching {
                 stream()
                 repository.loadMonth(repository.selectedMonth.value)
                 // The last log line is written before the final state, which closes the stream.
                 addLog(UiText.Resource(R.string.sync_log_completed), LogLine.Type.Success)
                 _state.value = SyncState.Completed
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { error ->
                 if (_state.value != SyncState.Syncing) return@launch
-                addLog(UiText.Resource(R.string.sync_log_failed, listOf(errorReason(e))), LogLine.Type.Error)
+                addLog(UiText.Resource(R.string.sync_log_failed, listOf(errorReason(error))), LogLine.Type.Error)
                 _state.value = SyncState.Failed
             }
         }
@@ -228,7 +227,7 @@ class BankSyncViewModel @Inject constructor(
     }
 
     /** What the failure log line shows: the reason of a [SyncError], else a translated message. */
-    private fun errorReason(error: Exception): UiText = (error as? SyncError)?.reason ?: errorMessage(error)
+    private fun errorReason(error: Throwable): UiText = (error as? SyncError)?.reason ?: errorMessage(error)
 
     private fun addLog(message: UiText, type: LogLine.Type = LogLine.Type.Info) {
         _logLines.update { it + LogLine.now(message, type) }

@@ -109,19 +109,21 @@ private fun MfaContent(
 @Composable
 private fun EnrollmentSection(challenge: MfaChallenge) {
     val context = LocalContext.current
-    Text(stringResource(R.string.mfa_enroll_message))
-    challenge.secret?.let { secret ->
-        SelectionContainer { Text(secret, fontFamily = FontFamily.Monospace) }
-        CopyButton(secret, R.string.mfa_copy_key)
-    }
-    challenge.otpauth?.let { uri ->
-        TextButton(onClick = {
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()))
-            } catch (_: ActivityNotFoundException) {
-                // No authenticator app: the secret stays available to type
-            }
-        }) { Text(stringResource(R.string.mfa_open_authenticator)) }
+    Column(verticalArrangement = Arrangement.spacedBy(MfaLayout.spacing)) {
+        Text(stringResource(R.string.mfa_enroll_message))
+        challenge.secret?.let { secret ->
+            SelectionContainer { Text(secret, fontFamily = FontFamily.Monospace) }
+            CopyButton(secret, R.string.mfa_copy_key)
+        }
+        challenge.otpauth?.let { uri ->
+            TextButton(onClick = {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()))
+                } catch (_: ActivityNotFoundException) {
+                    // No authenticator app: the secret stays available to type
+                }
+            }) { Text(stringResource(R.string.mfa_open_authenticator)) }
+        }
     }
 }
 

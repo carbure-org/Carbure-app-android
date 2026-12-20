@@ -25,6 +25,10 @@ private object GlassStyle {
     const val BORDER_STRONG = 0.55f
     const val BORDER_SOFT = 0.15f
     const val BORDER_TINT = 0.3f
+
+    /** Where along the panel the highlight is soft, then gone. */
+    const val HIGHLIGHT_SOFT_STOP = 0.25f
+    const val HIGHLIGHT_END_STOP = 0.5f
     val borderWidth = 1.dp
 }
 
@@ -53,8 +57,8 @@ fun Modifier.glassPanel(
             // The highlight fades out by the centre of the panel.
             Brush.linearGradient(
                 0f to Color.White.copy(alpha = GlassStyle.HIGHLIGHT_STRONG),
-                0.25f to Color.White.copy(alpha = GlassStyle.HIGHLIGHT_SOFT),
-                0.5f to Color.Transparent,
+                GlassStyle.HIGHLIGHT_SOFT_STOP to Color.White.copy(alpha = GlassStyle.HIGHLIGHT_SOFT),
+                GlassStyle.HIGHLIGHT_END_STOP to Color.Transparent,
             ),
         )
         .border(

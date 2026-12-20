@@ -22,6 +22,7 @@ import retrofit2.http.Url
  *
  * Mutations take their parameters in the query string, as the server expects.
  */
+@Suppress("TooManyFunctions") // One function per route of the server, as its API is
 interface CarbureApi {
 
     /** Opens a session, or answers with a two-factor challenge. */

@@ -23,13 +23,10 @@ object ServerConfiguration {
      */
     fun isValidUrl(url: String): Boolean {
         val trimmed = url.trim()
-        if (!trimmed.startsWith("http://", ignoreCase = true) &&
-            !trimmed.startsWith("https://", ignoreCase = true)
-        ) {
-            return false
-        }
-        val parsed = trimmed.toHttpUrlOrNull() ?: return false
-        return parsed.host.isNotEmpty() && parsed.username.isEmpty() && parsed.password.isEmpty()
+        val isHttp = trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true)
+        val parsed = trimmed.takeIf { isHttp }?.toHttpUrlOrNull()
+        return parsed != null && parsed.host.isNotEmpty() && parsed.username.isEmpty() && parsed.password.isEmpty()
     }
 
     /** [url] trimmed and normalized, as an [HttpUrl]; null when it is not a URL. */

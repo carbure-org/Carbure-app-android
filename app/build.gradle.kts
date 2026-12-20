@@ -146,12 +146,11 @@ android {
 
 // Static analysis: `./gradlew detekt` (in the CI). Default rules of detekt, Kotlin style of
 // ktlint (IntelliJ style, .editorconfig) and rules of Compose, with the settings of the project
-// in config/detekt/detekt.yml. Findings that predate detekt are listed in
-// config/detekt/baseline.xml (to fix over time, never to add to): a new one fails the build.
+// in config/detekt/detekt.yml. Any finding fails the build: fix it, or suppress it where it is
+// with @Suppress and the reason.
 detekt {
     buildUponDefaultConfig = true
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
-    baseline = rootProject.file("config/detekt/baseline.xml")
     parallel = true
 }
 
@@ -226,7 +225,7 @@ val coverageExclusions = listOf(
     // Compose UI: screens, components, theme, navigation routes and layout constants
     "**/ComposableSingletons*.class", "**/*ScreenKt*.class", "**/*ScreensKt*.class",
     "**/CarbureAppKt*.class", "**/*Route.class", "**/*Route\$*.class", "**/*Layout.class",
-    "**/MfaDialogsKt*.class", "**/ServerLinkDialogKt*.class", "**/AppearanceSectionKt*.class",
+    "**/MfaDialogsKt*.class", "**/LoginFormsKt*.class", "**/ServerLinkDialogKt*.class", "**/AppearanceSectionKt*.class",
     "**/BudgetEditorKt*.class", "**/BudgetGraphKt*.class", "**/BudgetRowKt*.class",
     "**/TransactionRowKt*.class", "**/TransactionListKt*.class", "**/TransactionsTabKt*.class",
     "**/TrendChartKt*.class", "**/MainTab.class", "**/shared/components/**",

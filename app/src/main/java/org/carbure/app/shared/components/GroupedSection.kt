@@ -105,18 +105,23 @@ fun GroupedRow(
 
 /** Divider between the rows of a [GroupedSection]. */
 @Composable
-fun GroupedDivider() {
+fun GroupedDivider(modifier: Modifier = Modifier) {
     HorizontalDivider(
-        Modifier.padding(start = GroupedLayout.horizontalPadding),
+        modifier.padding(start = GroupedLayout.horizontalPadding),
         color = MaterialTheme.colorScheme.outlineVariant,
     )
 }
 
 /** White symbol on a rounded tile of [color], as in a settings list. */
 @Composable
-fun IconTile(icon: ImageVector, color: Color, size: androidx.compose.ui.unit.Dp = GroupedLayout.iconContainer) {
+fun IconTile(
+    icon: ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = GroupedLayout.iconContainer,
+) {
     Box(
-        Modifier
+        modifier
             .size(size)
             .clip(RoundedCornerShape(GroupedLayout.iconRadius))
             .background(Brush.verticalGradient(listOf(color.copy(alpha = 0.85f), color))),

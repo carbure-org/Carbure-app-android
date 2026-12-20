@@ -142,7 +142,7 @@ Shared by every carbure-org repository:
 
 - Feature parity: the iOS app already has the feature, or its issue in
   `carbure-org/Carbure-app-ios` is open and linked (or the PR says why the feature is Android-only).
-- Unit tests green with coverage ≥ 90 %, lint and detekt clean (no new entry in the baseline), `checkFossDependencies` green, debug
+- Unit tests green with coverage ≥ 90 %, lint and detekt clean (a finding is fixed, or suppressed in place with its reason), `checkFossDependencies` green, debug
   and release builds of both flavors (CI).
 - New logic tested (ViewModel, repository, models).
 - Change of an API call: `e2e/run.sh` green against the current server.

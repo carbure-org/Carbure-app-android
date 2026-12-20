@@ -51,14 +51,15 @@ import org.carbure.app.shared.theme.forTheme
 
 /**
  * Category tree used to recategorise a transaction. Picking a parent shows its children
- * in place; picking a leaf applies it and calls [onCompleted].
+ * in place; picking a leaf applies it and calls [onComplete].
  */
 @Composable
 fun CategoryPickerScreen(
     transactionId: Int,
     onBack: () -> Unit,
-    onCompleted: () -> Unit,
+    onComplete: () -> Unit,
     contentBottomPadding: Dp,
+    modifier: Modifier = Modifier,
     viewModel: TransactionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,22 +81,20 @@ fun CategoryPickerScreen(
                 scope.launch {
                     if (viewModel.updateCategory(transaction, category.id)) {
                         view.playSuccessFeedback()
-                        onCompleted()
+                        onComplete()
                     }
                 }
             }
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().readableWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (parentCategory != 0) goUp() else onBack() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
             }
             Text(
-                if (parentCategory ==
-                    0
-                ) {
+                if (parentCategory == 0) {
                     stringResource(R.string.select_category)
                 } else {
                     tree.category(parentCategory).name

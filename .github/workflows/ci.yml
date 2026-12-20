@@ -51,7 +51,7 @@ jobs:
       - name: Lint
         run: ./gradlew --no-daemon lintPlayDebug lintFossDebug
 
-      # detekt + ktlint + Compose rules; findings older than detekt are in config/detekt/baseline.xml
+      # detekt + ktlint + Compose rules, without any finding
       - name: Static analysis (detekt)
         run: ./gradlew --no-daemon detekt
 

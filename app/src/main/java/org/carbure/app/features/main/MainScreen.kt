@@ -45,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -97,7 +98,7 @@ private enum class MainTab { Transactions, Budget, Insights }
 
 /** Main screen: the month header and the transactions, budgets and insights tabs. */
 @Composable
-fun MainScreen(onOpenMenu: () -> Unit, viewModel: MainViewModel = hiltViewModel()) {
+fun MainScreen(onOpenMenu: () -> Unit, modifier: Modifier = Modifier, viewModel: MainViewModel = hiltViewModel()) {
     val month by viewModel.selectedMonth.collectAsStateWithLifecycle()
     val hidePointed by viewModel.hidePointed.collectAsStateWithLifecycle()
     val transactionCount by viewModel.transactionCount.collectAsStateWithLifecycle()
@@ -121,7 +122,7 @@ fun MainScreen(onOpenMenu: () -> Unit, viewModel: MainViewModel = hiltViewModel(
         if (result == SnackbarResult.ActionPerformed) viewModel.retry() else viewModel.dismissError()
     }
 
-    Box(Modifier.fillMaxSize().background(groupedBackground)) {
+    Box(modifier.fillMaxSize().background(groupedBackground)) {
         Column(Modifier.fillMaxSize()) {
             Header(
                 monthLabel = month.monthName(),
@@ -132,22 +133,8 @@ fun MainScreen(onOpenMenu: () -> Unit, viewModel: MainViewModel = hiltViewModel(
                 onNext = viewModel::nextMonth,
                 onHidePointedChange = viewModel::setHidePointed,
             )
-            Box(Modifier.fillMaxWidth().height(MainLayout.progressHeight)) {
-                if (isLoading) {
-                    LinearProgressIndicator(color = CarbureColors.Orange, modifier = Modifier.fillMaxSize())
-                }
-            }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                val tab = MainTab.entries[selectedTab]
-                // Each tab keeps its back stack and its scroll while another one is shown
-                tabStates.SaveableStateProvider(tab.name) {
-                    when (tab) {
-                        MainTab.Transactions -> TransactionsTab(contentBottomPadding = MainLayout.contentBottomPadding)
-                        MainTab.Budget -> BudgetTab(contentBottomPadding = MainLayout.contentBottomPadding)
-                        MainTab.Insights -> InsightScreen(contentBottomPadding = MainLayout.contentBottomPadding)
-                    }
-                }
-            }
+            LoadingBar(isLoading)
+            TabContent(MainTab.entries[selectedTab], tabStates, Modifier.weight(1f).fillMaxWidth())
         }
 
         TabBar(
@@ -342,4 +329,28 @@ private fun DemoBadge() {
             .background(Color.White, CircleShape)
             .padding(horizontal = 8.dp, vertical = 1.dp),
     )
+}
+
+/** A thin progress bar while the month loads; its room is kept so the screen does not jump. */
+@Composable
+private fun LoadingBar(isLoading: Boolean, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(MainLayout.progressHeight)) {
+        if (isLoading) {
+            LinearProgressIndicator(color = CarbureColors.Orange, modifier = Modifier.fillMaxSize())
+        }
+    }
+}
+
+/** The screen of [tab]; each tab keeps its back stack and its scroll while another one is shown. */
+@Composable
+private fun TabContent(tab: MainTab, tabStates: SaveableStateHolder, modifier: Modifier = Modifier) {
+    Box(modifier) {
+        tabStates.SaveableStateProvider(tab.name) {
+            when (tab) {
+                MainTab.Transactions -> TransactionsTab(contentBottomPadding = MainLayout.contentBottomPadding)
+                MainTab.Budget -> BudgetTab(contentBottomPadding = MainLayout.contentBottomPadding)
+                MainTab.Insights -> InsightScreen(contentBottomPadding = MainLayout.contentBottomPadding)
+            }
+        }
+    }
 }

@@ -77,7 +77,14 @@ class BankSyncViewModelTest {
     @Test
     fun `the logs of the server are shown as they come, then the sync completes`() {
         val viewModel = viewModel(
-            server(body = "data: {\"message\": \"Import\", \"level\": \"info\"}\n: heartbeat\n\ndata: Done\n"),
+            server(
+                body = """
+                    data: {"message": "Import", "level": "info"}
+                    : heartbeat
+
+                    data: Done
+                """.trimIndent() + "\n",
+            ),
         )
 
         viewModel.startSync()
@@ -95,7 +102,7 @@ class BankSyncViewModelTest {
             ),
             viewModel.messages,
         )
-        assertTrue(viewModel.logLines.value.all { it.timestamp.matches(Regex("\\d{2}:\\d{2}:\\d{2}")) })
+        assertTrue(viewModel.logLines.value.all { it.timestamp.matches(Regex("""\d{2}:\d{2}:\d{2}""")) })
         val month = repository.selectedMonth.value
         assertTrue(
             "the month shown is reloaded with the imported transactions",
@@ -162,7 +169,13 @@ class BankSyncViewModelTest {
                         val header = request.readLine()
                     } while (!header.isNullOrEmpty())
                     socket.getOutputStream().apply {
-                        write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\ndata: Import\n".toByteArray())
+                        val response = listOf(
+                            "HTTP/1.1 200 OK",
+                            "Content-Type: text/event-stream",
+                            "",
+                            "data: Import\n",
+                        )
+                        write(response.joinToString("\r\n").toByteArray())
                         flush()
                     }
                     if (socket.getInputStream().read() == -1) disconnected.countDown()

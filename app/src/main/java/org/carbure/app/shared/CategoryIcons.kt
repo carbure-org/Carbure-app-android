@@ -368,12 +368,12 @@ object CategoryIcons {
 
     /** Icon of a category or insight from its server-side name, in the lookup order above. */
     fun forSymbol(name: String): ImageVector {
-        materialIcons[name]?.let { return it }
-        symbols[name]?.let { return it }
         val stripped = strip(name)
-        symbols[stripped]?.let { return it }
-        symbols[stripped.substringBefore('.')]?.let { return it }
-        return Icons.Filled.Star
+        return materialIcons[name]
+            ?: symbols[name]
+            ?: symbols[stripped]
+            ?: symbols[stripped.substringBefore('.')]
+            ?: Icons.Filled.Star
     }
 
     private fun strip(name: String): String {

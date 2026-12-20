@@ -54,6 +54,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.carbure.app.R
+import org.carbure.app.features.category.model.Category
+import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.shared.AmountFormatter
 import org.carbure.app.shared.CategoryIcons
 import org.carbure.app.shared.components.CategoryIconBadge
@@ -91,6 +93,7 @@ fun TransactionDetailScreen(
     onBack: () -> Unit,
     onCategorize: (Int) -> Unit,
     contentBottomPadding: Dp,
+    modifier: Modifier = Modifier,
     viewModel: TransactionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -108,12 +111,18 @@ fun TransactionDetailScreen(
 
     val category = state.categories.category(transaction.category)
     val color = state.categories.color(category).forTheme()
-    val formattedAmount = AmountFormatter.currency(abs(transaction.amount))
-    val amountLabel = stringResource(R.string.amount_format, formattedAmount)
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val point: () -> Unit = {
+        scope.launch {
+            if (viewModel.pointTransaction(transaction)) {
+                view.playSuccessFeedback()
+                onBack()
+            }
+        }
+    }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(listOf(color.copy(alpha = DetailLayout.BACKGROUND_TINT), groupedBackground)),
@@ -125,88 +134,109 @@ fun TransactionDetailScreen(
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
         }
-
-        Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(DetailLayout.sectionSpacing),
-        ) {
-            CategoryHeader(
-                name = category.name,
-                icon = CategoryIcons.forSymbol(category.displayIcon),
-                color = color,
-            )
-
-            DetailCard(color) {
-                Text(
-                    formattedAmount,
-                    style = CarbureText.detailAmount,
-                    color = if (transaction.amount >= 0) CarbureColors.Green else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { contentDescription = amountLabel }
-                        .padding(vertical = 4.dp),
-                    textAlign = TextAlign.Center,
-                )
-            }
-
-            DetailCard(color) {
-                Column(verticalArrangement = Arrangement.spacedBy(DetailLayout.cardSpacing)) {
-                    DetailRow(
-                        stringResource(R.string.description),
-                        transaction.label,
-                        Icons.AutoMirrored.Filled.Notes,
-                        color,
-                    )
-                    HorizontalDivider(color = secondaryText.copy(alpha = 0.3f))
-                    DetailRow(
-                        stringResource(R.string.date),
-                        formatApiDate(transaction.date),
-                        Icons.Filled.CalendarToday,
-                        color,
-                    )
-                    if (transaction.card.isNotEmpty()) {
-                        HorizontalDivider(color = secondaryText.copy(alpha = 0.3f))
-                        DetailRow(stringResource(R.string.card), transaction.card, Icons.Filled.CreditCard, color)
-                    }
-                }
-            }
-        }
-
+        TransactionDetails(transaction, category, color, Modifier.weight(1f))
         val actionsPadding = Modifier.padding(
             bottom = DetailLayout.horizontalPadding + contentBottomPadding + bottomInset,
         )
         if (readOnly) {
             ReadOnlyNotice(actionsPadding.fillMaxWidth())
         } else {
-            Row(
+            TransactionActions(
+                transaction = transaction,
+                color = color,
+                pointEnabled = !transaction.isPointed && !isSaving,
+                onCategorize = { onCategorize(transaction.id) },
+                onPoint = point,
                 modifier = actionsPadding,
-                horizontalArrangement = Arrangement.spacedBy(DetailLayout.cardSpacing),
-            ) {
-                ActionButton(
-                    label = stringResource(R.string.categorize),
-                    icon = Icons.Filled.Layers,
-                    color = color,
-                    enabled = true,
-                    onClick = { onCategorize(transaction.id) },
-                    modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+/** The category, the amount, and the description, date and card of the transaction; scrolled. */
+@Composable
+private fun TransactionDetails(
+    transaction: Transaction,
+    category: Category,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val formattedAmount = AmountFormatter.currency(abs(transaction.amount))
+    val amountLabel = stringResource(R.string.amount_format, formattedAmount)
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(DetailLayout.sectionSpacing),
+    ) {
+        CategoryHeader(
+            name = category.name,
+            icon = CategoryIcons.forSymbol(category.displayIcon),
+            color = color,
+        )
+
+        DetailCard(color) {
+            Text(
+                formattedAmount,
+                style = CarbureText.detailAmount,
+                color = if (transaction.amount >= 0) CarbureColors.Green else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = amountLabel }
+                    .padding(vertical = 4.dp),
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        DetailCard(color) {
+            Column(verticalArrangement = Arrangement.spacedBy(DetailLayout.cardSpacing)) {
+                DetailRow(
+                    stringResource(R.string.description),
+                    transaction.label,
+                    Icons.AutoMirrored.Filled.Notes,
+                    color,
                 )
-                ActionButton(
-                    label = stringResource(R.string.point),
-                    icon = Icons.Filled.CheckBox,
-                    color = if (transaction.isPointed) CarbureColors.Gray else color,
-                    enabled = !transaction.isPointed && !isSaving,
-                    onClick = {
-                        scope.launch {
-                            if (viewModel.pointTransaction(transaction)) {
-                                view.playSuccessFeedback()
-                                onBack()
-                            }
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
+                HorizontalDivider(color = secondaryText.copy(alpha = 0.3f))
+                DetailRow(
+                    stringResource(R.string.date),
+                    formatApiDate(transaction.date),
+                    Icons.Filled.CalendarToday,
+                    color,
                 )
+                if (transaction.card.isNotEmpty()) {
+                    HorizontalDivider(color = secondaryText.copy(alpha = 0.3f))
+                    DetailRow(stringResource(R.string.card), transaction.card, Icons.Filled.CreditCard, color)
+                }
             }
         }
+    }
+}
+
+/** Change the category, and point the transaction (once, then greyed). */
+@Composable
+private fun TransactionActions(
+    transaction: Transaction,
+    color: Color,
+    pointEnabled: Boolean,
+    onCategorize: () -> Unit,
+    onPoint: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(DetailLayout.cardSpacing)) {
+        ActionButton(
+            label = stringResource(R.string.categorize),
+            icon = Icons.Filled.Layers,
+            color = color,
+            enabled = true,
+            onClick = onCategorize,
+            modifier = Modifier.weight(1f),
+        )
+        ActionButton(
+            label = stringResource(R.string.point),
+            icon = Icons.Filled.CheckBox,
+            color = if (transaction.isPointed) CarbureColors.Gray else color,
+            enabled = pointEnabled,
+            onClick = onPoint,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

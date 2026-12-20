@@ -42,7 +42,13 @@ import kotlin.math.roundToInt
 
 /** Inline editor replacing the donut while the budget amount is being changed. */
 @Composable
-fun BudgetEditor(budget: Budget, categoryName: String, onCancel: () -> Unit, onApply: (Int) -> Unit) {
+fun BudgetEditor(
+    budget: Budget,
+    categoryName: String,
+    onCancel: () -> Unit,
+    onApply: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var text by rememberSaveable { mutableStateOf(budget.budget.roundToInt().toString()) }
     val value = parseBudgetAmount(text)
     val focusRequester = remember { FocusRequester() }
@@ -55,7 +61,7 @@ fun BudgetEditor(budget: Budget, categoryName: String, onCancel: () -> Unit, onA
         shape = RoundedCornerShape(12.dp),
         tonalElevation = 2.dp,
         shadowElevation = 10.dp,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 16.dp)
+        modifier = modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 16.dp)
             .semantics { contentDescription = editorLabel },
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

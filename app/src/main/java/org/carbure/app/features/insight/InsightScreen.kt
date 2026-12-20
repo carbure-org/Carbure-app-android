@@ -67,12 +67,16 @@ private object InsightLayout {
 
 /** Insights of the month: the indicators set on the server and the chart of the income. */
 @Composable
-fun InsightScreen(contentBottomPadding: Dp, viewModel: InsightViewModel = hiltViewModel()) {
+fun InsightScreen(
+    contentBottomPadding: Dp,
+    modifier: Modifier = Modifier,
+    viewModel: InsightViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .verticalScroll(rememberScrollState())
             .readableWidth()
             .padding(16.dp)
@@ -164,7 +168,7 @@ private fun CreditVisualization(state: InsightUiState) {
             },
             verticalArrangement = Arrangement.spacedBy(InsightLayout.squareSpacing),
         ) {
-            (0 until chart.creditSquares).chunked(InsightLayout.SQUARES_PER_ROW).forEach { row ->
+            List(chart.creditSquares) { it }.chunked(InsightLayout.SQUARES_PER_ROW).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(InsightLayout.squareSpacing)) {
                     row.forEach { index -> Square(colorFor(chart.kindAt(index)), Modifier.weight(1f)) }
                     repeat(InsightLayout.SQUARES_PER_ROW - row.size) { Spacer(Modifier.weight(1f).height(0.dp)) }

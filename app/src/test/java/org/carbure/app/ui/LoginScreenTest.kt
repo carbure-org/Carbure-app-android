@@ -31,7 +31,7 @@ class LoginScreenTest : ScreenTest() {
 
     @Test
     fun `signing in needs both credentials, then sends them`() {
-        setScreen { LoginScreen(viewModel) }
+        setScreen { LoginScreen(viewModel = viewModel) }
         screenshot("login")
         compose.onNodeWithText("Sign In").assertIsNotEnabled()
 
@@ -47,7 +47,7 @@ class LoginScreenTest : ScreenTest() {
 
     @Test
     fun `the gear shows the server URL in place of the credentials`() {
-        setScreen { LoginScreen(viewModel) }
+        setScreen { LoginScreen(viewModel = viewModel) }
 
         compose.onNodeWithContentDescription("Server settings").performClick()
 
@@ -58,7 +58,7 @@ class LoginScreenTest : ScreenTest() {
 
     @Test
     fun `the demo is one tap away`() {
-        setScreen(darkTheme = true) { LoginScreen(viewModel) }
+        setScreen(darkTheme = true) { LoginScreen(viewModel = viewModel) }
         screenshot("login_dark")
 
         compose.onNodeWithText("Try the demo", substring = true, ignoreCase = true).performClick()

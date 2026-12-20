@@ -96,11 +96,15 @@ class KeystoreCredentialStore @Inject constructor(@ApplicationContext context: C
         val server = prefs.getString(Keys.SERVER, null)
         if (username == null || server == null || !prefs.contains(Keys.PASSWORD)) return null
         return try {
-            val privateKey =
-                keyStore().getKey(KEY_ALIAS, null) as? PrivateKey ?: return null.also { deleteCredentials() }
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, privateKey, OAEP_SPEC)
-            CredentialStore.LockedCredentials(username, server, cipher)
+            val privateKey = keyStore().getKey(KEY_ALIAS, null) as? PrivateKey
+            if (privateKey == null) {
+                deleteCredentials()
+                null
+            } else {
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                cipher.init(Cipher.DECRYPT_MODE, privateKey, OAEP_SPEC)
+                CredentialStore.LockedCredentials(username, server, cipher)
+            }
         } catch (invalidated: KeyPermanentlyInvalidatedException) {
             Log.w(TAG, "Biometrics changed: saved credentials forgotten", invalidated)
             deleteCredentials()

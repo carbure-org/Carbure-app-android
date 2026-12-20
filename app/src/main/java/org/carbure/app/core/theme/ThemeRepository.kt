@@ -1,13 +1,13 @@
 package org.carbure.app.core.theme
 
 import android.util.Log
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.carbure.app.core.data.AppPreferences
 import org.carbure.app.core.network.CarbureApi
 import org.carbure.app.core.network.SessionManager
+import org.carbure.app.shared.runSuspendCatching
 import retrofit2.HttpException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -45,17 +45,12 @@ class ThemeRepository @Inject constructor(
      */
     suspend fun refresh(): UserProfile? {
         if (!session.isAuthenticated) return null
-        return try {
+        return runSuspendCatching {
             val profile = api.profile()
             userId = profile.id
             AppTheme.fromApi(profile.theme)?.let(preferences::setTheme)
             profile
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (failure: Exception) {
-            Log.e(TAG, "Theme of the profile not loaded", failure)
-            null
-        }
+        }.onFailure { failure -> Log.e(TAG, "Theme of the profile not loaded", failure) }.getOrNull()
     }
 
     /** Uses [theme] now, and saves it in the profile so the portal and the other devices follow. */
@@ -67,14 +62,14 @@ class ThemeRepository @Inject constructor(
 
         _isSaving.value = true
         try {
-            val id = userId ?: api.profile().id.also { userId = it }
-            api.updateTheme(id, theme.apiValue)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (failure: Exception) {
-            Log.e(TAG, "Theme not saved", failure)
-            val pending = (failure as? HttpException)?.code() == HTTP_CONFLICT
-            _saveError.value = if (pending) SaveError.MigrationPending else SaveError.Failed
+            runSuspendCatching {
+                val id = userId ?: api.profile().id.also { userId = it }
+                api.updateTheme(id, theme.apiValue)
+            }.onFailure { failure ->
+                Log.e(TAG, "Theme not saved", failure)
+                val pending = (failure as? HttpException)?.code() == HTTP_CONFLICT
+                _saveError.value = if (pending) SaveError.MigrationPending else SaveError.Failed
+            }
         } finally {
             _isSaving.value = false
         }
