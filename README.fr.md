@@ -161,9 +161,8 @@ Firebase, et **`foss`** pour F-Droid, sans aucune bibliothèque de Google, donc 
 ./gradlew bundlePlayRelease      # App Bundle de Google Play (R8), signé avec keystore.properties
 ```
 
-La compatibilité avec le serveur (vrai serveur Carbure dans Docker, voir
-[e2e/README.md](e2e/README.md)) est vérifiée par la CI contre `main` du serveur et sa
-dernière release (pull requests sur le code réseau, chaque nuit, à la demande), et en local :
+Avant une release, vérifier la compatibilité avec le serveur (vrai serveur Carbure dans
+Docker, voir [e2e/README.md](e2e/README.md)) :
 
 ```bash
 e2e/run.sh

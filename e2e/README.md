@@ -1,6 +1,6 @@
 # Tests de compatibilité avec le serveur
 
-Lancés par la CI (voir [Dans la CI](#dans-la-ci)) et en local : ils vérifient que l'app et le serveur Carbure
+À lancer avant chaque release de l'app : ils vérifient que l'app et le serveur Carbure
 s'accordent toujours (routes, paramètres, réponses), sur un **vrai serveur** et non un
 serveur simulé comme les tests unitaires. Ce sont les mêmes vérifications que celles de
 l'app iOS (`Carbure-app-ios/e2e`).
@@ -27,20 +27,6 @@ Le script :
 Avant chaque test, la base est recréée avec le jeu de données du serveur
 (`tests/e2e/server/seed.php` : utilisateurs `admin` et `marie`, mot de passe
 `<utilisateur>-password`, catégories, budgets et transactions du mois).
-
-## Dans la CI
-
-Le workflow `Server compatibility` (`.github/workflows/e2e.yml`) lance `e2e/run.sh --build`
-sur un runner Linux (Docker), contre `main` du serveur et sa dernière release :
-
-- sur les pull requests et les pushs de `main` qui touchent le code réseau (`core/`), les
-  tests e2e, `e2e/` ou les dépendances ;
-- chaque nuit, car le serveur change sans ce dépôt ;
-- à la demande (*Run workflow*).
-
-Le rapport des tests est joint au run quand ils échouent. Avant une release, le lancer
-à la demande suffit ; `e2e/run.sh` reste utile en local pour une autre version du serveur
-(`--server-ref`) ou pour déboguer (`--keep`).
 
 ## Images Docker
 

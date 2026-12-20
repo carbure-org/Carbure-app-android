@@ -159,9 +159,8 @@ Two *flavors*: **`play`** for Google Play, with the push notifications of Fireba
 ./gradlew bundlePlayRelease      # Google Play App Bundle (R8), signed with keystore.properties
 ```
 
-The compatibility with the server (a real Carbure server in Docker, see
-[e2e/README.md](e2e/README.md)) is checked by the CI against the `main` of the server and its
-latest release (pull requests on the network code, every night, on demand), and locally:
+Before a release, check the compatibility with the server (a real Carbure server in
+Docker, see [e2e/README.md](e2e/README.md)):
 
 ```bash
 e2e/run.sh
