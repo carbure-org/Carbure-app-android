@@ -176,6 +176,17 @@ class AmountFormatterTest {
     }
 
     @Test
+    fun `whole amounts carry their sign unless rounded to zero`() {
+        assertEquals("-€350", AmountFormatter.signedWholeCurrency(-350.4))
+        assertEquals("+€20", AmountFormatter.signedWholeCurrency(20.0))
+        assertEquals("€0", AmountFormatter.signedWholeCurrency(0.0))
+        assertEquals("€0", AmountFormatter.signedWholeCurrency(-0.3))
+        assertEquals("-350", AmountFormatter.signedWholeNumber(-350.4))
+        assertEquals("+20", AmountFormatter.signedWholeNumber(20.0))
+        assertEquals("0", AmountFormatter.signedWholeNumber(-0.3))
+    }
+
+    @Test
     fun `compact amounts`() {
         assertEquals("2 k€", AmountFormatter.compactCurrency(2_000.0))
         assertEquals("-3 M€", AmountFormatter.compactCurrency(-3_000_000.0))

@@ -15,6 +15,11 @@ object CarbureColors {
     val Purple = Color(0xFFAF52DE)
     val Gray = Color(0xFF8E8E93)
 
+    /** Shades of [Green], [Orange] and [Red] for small texts on a light background (contrast ≥ 4.5). */
+    val GreenText = Color(0xFF1F7A35)
+    val OrangeText = Color(0xFFB34700)
+    val RedText = Color(0xFFD70015)
+
     /** Light grouped background behind cards, like `systemGroupedBackground`. */
     val GroupedBackgroundLight = Color(0xFFF2F2F7)
     val GroupedBackgroundDark = Color(0xFF000000)

@@ -14,10 +14,10 @@ import org.carbure.app.core.data.UserAccess
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.features.budget.BudgetUiState
 import org.carbure.app.features.budget.BudgetViewModel
-import org.carbure.app.features.budget.graphColor
+import org.carbure.app.features.budget.amountColor
 import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.budget.progressColor
 import org.carbure.app.features.budget.progressRatio
-import org.carbure.app.features.budget.rowProgressColor
 import org.carbure.app.features.category.CategoryTree
 import org.carbure.app.features.category.model.Category
 import org.carbure.app.features.insight.CreditChart
@@ -299,27 +299,26 @@ class BudgetViewModelTest {
         assertEquals(300.0, state.totalBudget, 0.0)
         assertEquals(290.0, state.totalConsumed, 0.0)
         assertEquals(1, state.exceededCount)
-        assertEquals(1, state.warningCount)
     }
 
     @Test
     fun `budget colours and progress follow the consumption`() {
+        val category = CarbureColors.Blue
         val exceeded = Budget(1, budget = 100.0, consummed = 150.0, progress = 150.0)
-        val warning = Budget(2, budget = 100.0, consummed = 85.0, progress = 85.0)
+        val slightlyOver = Budget(2, budget = 100.0, consummed = 104.0, progress = 104.0)
         val fine = Budget(3, budget = 100.0, consummed = 20.0, progress = 20.0)
+        val unbudgeted = Budget(4, consummed = 20.0)
 
-        assertEquals(CarbureColors.Red, exceeded.graphColor())
-        assertEquals(CarbureColors.Orange, warning.graphColor())
-        assertEquals(CarbureColors.Green, fine.graphColor())
+        assertEquals(CarbureColors.Red, exceeded.progressColor(category))
+        assertEquals(CarbureColors.Orange, slightlyOver.progressColor(category))
+        assertEquals(CarbureColors.Green, fine.progressColor(category))
+        assertEquals(category, unbudgeted.progressColor(category))
 
-        assertEquals(CarbureColors.Red, exceeded.rowProgressColor(CarbureColors.Blue))
-        assertEquals(CarbureColors.Orange, warning.rowProgressColor(CarbureColors.Blue))
-        assertEquals(CarbureColors.Blue, fine.rowProgressColor(CarbureColors.Blue))
-
-        // The row and the chart agree at the limits: 80 % is not a warning yet
-        val atWarningLimit = Budget(5, budget = 100.0, consummed = 80.0, progress = 80.0)
-        assertEquals(CarbureColors.Green, atWarningLimit.graphColor())
-        assertEquals(CarbureColors.Blue, atWarningLimit.rowProgressColor(CarbureColors.Blue))
+        assertEquals(CarbureColors.RedText, exceeded.amountColor(category, darkTheme = false))
+        assertEquals(CarbureColors.OrangeText, slightlyOver.amountColor(category, darkTheme = false))
+        assertEquals(CarbureColors.GreenText, fine.amountColor(category, darkTheme = false))
+        assertEquals(category, unbudgeted.amountColor(category, darkTheme = false))
+        assertEquals(CarbureColors.Green, fine.amountColor(category, darkTheme = true))
 
         assertEquals(1f, exceeded.progressRatio())
         assertEquals(0.2f, fine.progressRatio())

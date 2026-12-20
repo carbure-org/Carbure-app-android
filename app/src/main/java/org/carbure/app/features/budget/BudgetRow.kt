@@ -32,6 +32,7 @@ import org.carbure.app.shared.components.CategoryIconBadge
 import org.carbure.app.shared.components.glassCard
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.LocalDarkTheme
 import org.carbure.app.shared.theme.forTheme
 import org.carbure.app.shared.theme.secondaryText
 import kotlin.math.roundToInt
@@ -51,7 +52,8 @@ private object BudgetRowLayout {
 fun BudgetRow(budget: Budget, categories: CategoryTree, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val category = categories.category(budget.id)
     val color = categories.color(category).forTheme()
-    val consumed = budget.consummed.roundToInt().toString()
+    val consumed = AmountFormatter.signedWholeNumber(budget.signedConsumed)
+    val amountColor = budget.amountColor(color, LocalDarkTheme.current)
     val description = if (budget.hasBudget) {
         stringResource(
             R.string.budget_accessibility_with_budget,
@@ -85,20 +87,20 @@ fun BudgetRow(budget: Budget, categories: CategoryTree, onClick: () -> Unit, mod
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(category.name, style = CarbureText.budgetRowName, modifier = Modifier.weight(1f))
                 Text(
-                    AmountFormatter.wholeCurrency(budget.consummed),
+                    AmountFormatter.signedWholeCurrency(budget.signedConsumed),
                     style = CarbureText.budgetRowAmount,
-                    color = color,
+                    color = amountColor,
                 )
             }
             if (budget.hasBudget) {
-                ProgressBar(budget = budget, progressColor = budget.rowProgressColor(color))
+                ProgressBar(budget, progressColor = budget.progressColor(color), textColor = amountColor)
             }
         }
     }
 }
 
 @Composable
-private fun ProgressBar(budget: Budget, progressColor: Color) {
+private fun ProgressBar(budget: Budget, progressColor: Color, textColor: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val shape = RoundedCornerShape(BudgetRowLayout.progressRadius)
         Box(
@@ -122,7 +124,7 @@ private fun ProgressBar(budget: Budget, progressColor: Color) {
             )
         }
         Row {
-            Text(AmountFormatter.percent(budget.progress), style = CarbureText.caption2, color = progressColor)
+            Text(AmountFormatter.percent(budget.progress), style = CarbureText.caption2, color = textColor)
             Spacer(Modifier.weight(1f))
             Text(AmountFormatter.wholeCurrency(budget.budget), style = CarbureText.caption2, color = secondaryText)
         }
