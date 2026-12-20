@@ -33,10 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.carbure.app.R
 import org.carbure.app.features.profile.model.NotificationSettings
 import org.carbure.app.features.profile.model.NotificationSettings.Companion.BUDGET
-import org.carbure.app.features.profile.model.NotificationSettings.Companion.EMAIL
 import org.carbure.app.features.profile.model.NotificationSettings.Companion.EXPENSE
 import org.carbure.app.features.profile.model.NotificationSettings.Companion.INSIGHT
-import org.carbure.app.features.profile.model.NotificationSettings.Companion.PUSH
 import org.carbure.app.shared.AmountFormatter
 import org.carbure.app.shared.components.FailureState
 import org.carbure.app.shared.components.GroupedDivider
@@ -79,12 +77,15 @@ fun NotificationsScreen(
             else -> ProfileColumn(padding) {
                 ChannelsNotice(settings)
                 ResultText(state.error, failed = true)
-                settings.kinds.forEach { kind ->
-                    KindSection(settings, kind, onChannelChange = viewModel::setChannel) {
-                        when (kind) {
-                            EXPENSE -> ExpenseThreshold(settings) { editing = ThresholdEdit.Expense }
-                            BUDGET -> BudgetThresholds(settings, viewModel::setBudgetAll) { editing = it }
-                        }
+                KindsSection(settings, onChannelChange = viewModel::setChannel)
+                if (EXPENSE in settings.kinds) {
+                    GroupedSection(header = stringResource(kindName(EXPENSE))) {
+                        ExpenseThreshold(settings) { editing = ThresholdEdit.Expense }
+                    }
+                }
+                if (BUDGET in settings.kinds) {
+                    GroupedSection(header = stringResource(kindName(BUDGET))) {
+                        BudgetThresholds(settings, viewModel::setBudgetAll) { editing = it }
                     }
                 }
             }
@@ -97,62 +98,8 @@ fun NotificationsScreen(
     }
 }
 
-/** The two channels of [kind], then its own settings. */
-@Composable
-private fun KindSection(
-    settings: NotificationSettings,
-    kind: String,
-    onChannelChange: (String, String, Boolean) -> Unit,
-    extra: @Composable () -> Unit,
-) {
-    val name = stringResource(kindName(kind))
-    val channels = settings.preferences[kind] ?: return
-    val footer = stringResource(R.string.notifications_insight_help).takeIf { kind == INSIGHT }
-    GroupedSection(header = name, footer = footer) {
-        val push = stringResource(R.string.notifications_push)
-        val email = stringResource(R.string.notifications_email)
-        SwitchRow(
-            push,
-            channels.push,
-            settings.pushAvailable,
-            stringResource(R.string.notifications_toggle, push, name),
-        ) {
-            onChannelChange(kind, PUSH, it)
-        }
-        GroupedDivider()
-        SwitchRow(
-            email,
-            channels.email,
-            settings.emailAvailable,
-            stringResource(R.string.notifications_toggle, email, name),
-        ) {
-            onChannelChange(kind, EMAIL, it)
-        }
-        extra()
-    }
-}
-
-/** How the notifications are sent, and the channels the server cannot use, once for all the kinds. */
-@Composable
-private fun ChannelsNotice(settings: NotificationSettings) {
-    val notice = listOfNotNull(
-        stringResource(R.string.notifications_help),
-        stringResource(R.string.notifications_push_unavailable).takeUnless { settings.pushAvailable },
-        emailUnavailable(settings),
-    ).joinToString("\n\n")
-    Text(notice, style = CarbureText.detail, color = secondaryText, modifier = Modifier.padding(horizontal = 16.dp))
-}
-
-@Composable
-private fun emailUnavailable(settings: NotificationSettings): String? = when {
-    settings.emailAvailable -> null
-    !settings.smtp -> stringResource(R.string.notifications_email_no_smtp)
-    else -> stringResource(R.string.notifications_email_no_address)
-}
-
 @Composable
 private fun ExpenseThreshold(settings: NotificationSettings, onEdit: () -> Unit) {
-    GroupedDivider()
     val amount = settings.alertThreshold?.let(AmountFormatter::currency) ?: stringResource(R.string.alert_threshold_off)
     ValueRow(stringResource(R.string.alert_threshold), amount, onClick = onEdit)
 }
@@ -163,7 +110,6 @@ private fun BudgetThresholds(
     onAllChange: (Boolean) -> Unit,
     onEdit: (ThresholdEdit) -> Unit,
 ) {
-    GroupedDivider()
     val all = settings.budgetAll
     if (all != null) {
         val title = stringResource(R.string.budget_threshold_all)
@@ -192,7 +138,7 @@ private fun BudgetThresholds(
     }
 }
 
-private fun kindName(kind: String): Int = when (kind) {
+internal fun kindName(kind: String): Int = when (kind) {
     "sync" -> R.string.notifications_kind_sync
     "rule" -> R.string.notifications_kind_rule
     EXPENSE -> R.string.notifications_kind_expense
