@@ -14,6 +14,7 @@ import org.carbure.app.core.network.requiresUpdate
 import org.carbure.app.core.theme.AppTheme
 import org.carbure.app.core.theme.UserProfile
 import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.budget.model.BudgetStatus
 import org.carbure.app.features.budget.parseBudgetAmount
 import org.carbure.app.features.insight.CreditChart
 import org.carbure.app.features.insight.model.Insight
@@ -34,7 +35,6 @@ class BudgetTest {
     fun `exceeded when consumption passes the budget`() {
         val budget = Budget(id = 1, budget = 100.0, consummed = 120.0, progress = 120.0)
         assertTrue(budget.isExceeded)
-        assertFalse(budget.isWarning)
         assertEquals(-20.0, budget.remaining, 0.0)
     }
 
@@ -42,14 +42,32 @@ class BudgetTest {
     fun `not exceeded without a budget (carbure-org Carbure 612)`() {
         val budget = Budget(id = 1, budget = 0.0, consummed = 45.0, progress = 0.0)
         assertFalse(budget.isExceeded)
-        assertFalse(budget.isWarning)
+        assertNull("nothing to judge", budget.status)
     }
 
     @Test
-    fun `warning above 80 percent while not exceeded`() {
-        assertTrue(Budget(id = 1, budget = 100.0, consummed = 85.0, progress = 85.0).isWarning)
-        assertFalse(Budget(id = 1, budget = 100.0, consummed = 80.0, progress = 80.0).isWarning)
-        assertFalse("no warning without a budget, as on iOS", Budget(id = 1, budget = 0.0, progress = 90.0).isWarning)
+    fun `an overrun is small up to 5 percent of the budget`() {
+        fun status(consumed: Double) = Budget(id = 1, budget = 100.0, consummed = consumed).status
+
+        assertEquals("no warning near the limit", BudgetStatus.WITHIN, status(95.0))
+        assertEquals(BudgetStatus.WITHIN, status(100.0))
+        assertEquals(BudgetStatus.SLIGHTLY_OVER, status(100.01))
+        assertEquals(BudgetStatus.SLIGHTLY_OVER, status(105.0))
+        assertEquals(BudgetStatus.OVER, status(105.01))
+    }
+
+    @Test
+    fun `the amount spent carries the sign of the money`() {
+        assertEquals(-350.0, Budget(id = 1, consummed = 350.0, net = -350.0).signedConsumed, 0.0)
+        assertEquals("net refund", 20.0, Budget(id = 1, consummed = 0.0, net = 20.0).signedConsumed, 0.0)
+        assertEquals(0.0, Budget(id = 1, net = 0.0).signedConsumed, 0.0)
+    }
+
+    @Test
+    fun `an older server sends no net, the sign follows the type of the category`() {
+        assertEquals(-350.0, Budget(id = 1, consummed = 350.0).signedConsumed, 0.0)
+        assertEquals(2_000.0, Budget(id = 1, consummed = 2_000.0, type = "CREDIT").signedConsumed, 0.0)
+        assertEquals(0.0, Budget(id = 1).signedConsumed, 0.0)
     }
 
     @Test

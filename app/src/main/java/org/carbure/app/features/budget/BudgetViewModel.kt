@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.budget.model.BudgetStatus
 import org.carbure.app.features.category.CategoryTree
 import org.carbure.app.shared.WhileUiSubscribed
 import org.carbure.app.shared.theme.CarbureColors
@@ -41,23 +42,25 @@ data class BudgetUiState(
     val totalBudget: Double get() = budgets.sumOf { it.budget }
     val totalConsumed: Double get() = budgets.sumOf { it.consummed }
     val exceededCount: Int get() = budgets.count { it.isExceeded }
-    val warningCount: Int get() = budgets.count { it.isWarning }
-}
-
-/** Colour of the donut chart: red when exceeded, orange near the limit, green otherwise. */
-fun Budget.graphColor(): Color = when {
-    isExceeded -> CarbureColors.Red
-    isWarning -> CarbureColors.Orange
-    else -> CarbureColors.Green
 }
 
 /**
- * Colour of the row progress bar, by the same rules as the chart and the counters: red
- * when exceeded, orange near the limit, else the category's.
+ * Colour of the progress bar of the row and of the ring of the detail: green within the
+ * budget, orange for a small overrun, red beyond; [categoryColor] without a budget.
  */
-fun Budget.rowProgressColor(categoryColor: Color): Color = when {
-    isExceeded -> CarbureColors.Red
-    isWarning -> CarbureColors.Orange
+fun Budget.progressColor(categoryColor: Color): Color = when (status) {
+    BudgetStatus.WITHIN -> CarbureColors.Green
+    BudgetStatus.SLIGHTLY_OVER -> CarbureColors.Orange
+    BudgetStatus.OVER -> CarbureColors.Red
+    null -> categoryColor
+}
+
+/** [progressColor] for the texts: darker shades on a light background, to stay readable (WCAG AA). */
+fun Budget.amountColor(categoryColor: Color, darkTheme: Boolean): Color = when {
+    darkTheme -> progressColor(categoryColor)
+    status == BudgetStatus.WITHIN -> CarbureColors.GreenText
+    status == BudgetStatus.SLIGHTLY_OVER -> CarbureColors.OrangeText
+    status == BudgetStatus.OVER -> CarbureColors.RedText
     else -> categoryColor
 }
 

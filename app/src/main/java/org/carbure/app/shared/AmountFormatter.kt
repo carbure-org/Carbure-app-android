@@ -4,6 +4,7 @@ import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 /**
  * Centralized money and percentage formatting. Amounts from the API are euros, so the
@@ -34,13 +35,24 @@ object AmountFormatter {
     fun wholeCurrency(value: Double): String = currencyFormat(0).format(value)
 
     /** Amount carrying an explicit sign, e.g. "+12,34 €" / "-12,34 €". */
-    fun signedCurrency(value: Double): String {
-        val formatted = currencyFormat(2).format(abs(value))
-        return when {
-            value > 0 -> "+$formatted"
-            value < 0 -> "-$formatted"
-            else -> formatted
-        }
+    fun signedCurrency(value: Double): String = withSign(value, currencyFormat(2).format(abs(value)))
+
+    /** Amount rounded to whole units with an explicit sign, none once rounded to zero, e.g. "-350 €". */
+    fun signedWholeCurrency(value: Double): String {
+        val rounded = value.roundToLong().toDouble()
+        return withSign(rounded, wholeCurrency(abs(rounded)))
+    }
+
+    /** Whole number with an explicit sign, none for zero, e.g. "-350": for a text that names the currency. */
+    fun signedWholeNumber(value: Double): String {
+        val rounded = value.roundToLong()
+        return withSign(rounded.toDouble(), abs(rounded).toString())
+    }
+
+    private fun withSign(value: Double, magnitude: String): String = when {
+        value > 0 -> "+$magnitude"
+        value < 0 -> "-$magnitude"
+        else -> magnitude
     }
 
     /** Shortened amount for dense places such as chart axes, e.g. "1 k€". */
