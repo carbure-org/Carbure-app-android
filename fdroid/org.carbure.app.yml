@@ -2,7 +2,7 @@
 # https://gitlab.com/fdroid/fdroiddata as metadata/org.carbure.app.yml. The first build is
 # the first release with the foss flavor; F-Droid then follows the next tags.
 Categories:
-  - Money
+  - Finance Manager
 License: MIT
 AuthorName: Ludovic Toinel
 WebSite: https://carbure.org/
