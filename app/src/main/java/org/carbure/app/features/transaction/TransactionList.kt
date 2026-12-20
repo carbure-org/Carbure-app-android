@@ -49,7 +49,12 @@ fun TransactionList(
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         modifier = modifier.fillMaxSize().semantics { contentDescription = listLabel },
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = contentBottomPadding + bottomInset),
+        contentPadding = PaddingValues(
+            start = 12.dp,
+            end = 12.dp,
+            top = 8.dp,
+            bottom = contentBottomPadding + bottomInset,
+        ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(transactions, key = { it.id }) { transaction ->

@@ -1,11 +1,11 @@
 package org.carbure.app.core.network
 
-import org.carbure.app.core.data.AppPreferences
-import org.carbure.app.core.data.ServerConfiguration
-import org.carbure.app.core.data.UserAccess
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.Response
+import org.carbure.app.core.data.AppPreferences
+import org.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.core.data.UserAccess
 import java.io.IOException
 import javax.inject.Inject
 
@@ -39,9 +39,7 @@ class BaseUrlInterceptor @Inject constructor(
 }
 
 /** Adds the session's bearer token to every request once logged in. */
-class AuthInterceptor @Inject constructor(
-    private val session: SessionManager,
-) : Interceptor {
+class AuthInterceptor @Inject constructor(private val session: SessionManager) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val token = session.token
@@ -58,13 +56,13 @@ class AuthInterceptor @Inject constructor(
  * Turns the app read-only when the server refuses a request with `403 read_only`: the
  * role of the user changed to viewer since the profile was read, or was not read.
  */
-class ReadOnlyInterceptor @Inject constructor(
-    private val access: UserAccess,
-) : Interceptor {
+class ReadOnlyInterceptor @Inject constructor(private val access: UserAccess) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val response = chain.proceed(chain.request())
-        if (response.code == HTTP_FORBIDDEN && UserAccess.isReadOnlyError(response.peekBody(MAX_ERROR_BYTES).string())) {
+        if (response.code == HTTP_FORBIDDEN &&
+            UserAccess.isReadOnlyError(response.peekBody(MAX_ERROR_BYTES).string())
+        ) {
             access.markReadOnly()
         }
         return response

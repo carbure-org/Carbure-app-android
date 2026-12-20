@@ -72,6 +72,7 @@ class FakeCarbureApi : CarbureApi {
     var categories = listOf<Category>()
     var budgets = listOf<Budget>()
     var subBudgets = listOf<Budget>()
+
     /** Sub-budgets of one parent category, instead of [subBudgets]. */
     var subBudgetsOf = mapOf<Int, List<Budget>>()
     var transactions = listOf<Transaction>()
@@ -148,7 +149,11 @@ class FakeCarbureApi : CarbureApi {
 
     override suspend fun pointTransaction(id: Int) = call("pointTransaction", id)
 
-    override suspend fun updateTransactionCategory(id: Int, category: Int) = call("updateTransactionCategory", id, category)
+    override suspend fun updateTransactionCategory(id: Int, category: Int) = call(
+        "updateTransactionCategory",
+        id,
+        category,
+    )
 
     override suspend fun createBudget(month: Int, year: Int, amount: Double, category: Int) =
         call("createBudget", month, year, amount, category)
@@ -261,8 +266,12 @@ class FakeCredentialStore : CredentialStore {
 class FakeBiometricAuthService : BiometricAuthService {
     override var isBiometricAvailable = true
 
-    override suspend fun authenticate(activity: FragmentActivity, title: String, negativeButton: String, cipher: Cipher) =
-        throw UnsupportedOperationException("The tests give the prompt to the view model")
+    override suspend fun authenticate(
+        activity: FragmentActivity,
+        title: String,
+        negativeButton: String,
+        cipher: Cipher,
+    ) = throw UnsupportedOperationException("The tests give the prompt to the view model")
 }
 
 /** In-memory [SharedPreferences]: the edits apply at once. */
@@ -272,18 +281,26 @@ class FakeSharedPreferences : SharedPreferences {
     override fun getAll(): Map<String, *> = values
     override fun getString(key: String, defValue: String?) = values[key] as String? ?: defValue
     override fun getStringSet(key: String, defValues: Set<String>?) =
-        @Suppress("UNCHECKED_CAST") (values[key] as Set<String>? ?: defValues)
+        @Suppress("UNCHECKED_CAST")
+        (values[key] as Set<String>? ?: defValues)
     override fun getInt(key: String, defValue: Int) = values[key] as Int? ?: defValue
     override fun getLong(key: String, defValue: Long) = values[key] as Long? ?: defValue
     override fun getFloat(key: String, defValue: Float) = values[key] as Float? ?: defValue
     override fun getBoolean(key: String, defValue: Boolean) = values[key] as Boolean? ?: defValue
     override fun contains(key: String) = key in values
-    override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) = Unit
-    override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) = Unit
+    override fun registerOnSharedPreferenceChangeListener(
+        listener: SharedPreferences.OnSharedPreferenceChangeListener,
+    ) = Unit
+    override fun unregisterOnSharedPreferenceChangeListener(
+        listener: SharedPreferences.OnSharedPreferenceChangeListener,
+    ) = Unit
 
     override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
         override fun putString(key: String, value: String?) = apply { values[key] = value }
-        override fun putStringSet(key: String, values: Set<String>?) = apply { this@FakeSharedPreferences.values[key] = values }
+        override fun putStringSet(key: String, values: Set<String>?) = apply {
+            this@FakeSharedPreferences.values[key] =
+                values
+        }
         override fun putInt(key: String, value: Int) = apply { values[key] = value }
         override fun putLong(key: String, value: Long) = apply { values[key] = value }
         override fun putFloat(key: String, value: Float) = apply { values[key] = value }

@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 object ContentWidth {
     /** Lists and detail screens. */
     val content = 720.dp
+
     /** Forms, such as the login. */
     val form = 480.dp
 }

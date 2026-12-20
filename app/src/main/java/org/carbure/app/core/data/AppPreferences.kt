@@ -1,13 +1,13 @@
 package org.carbure.app.core.data
 
 import android.content.Context
-import org.carbure.app.core.theme.AppTheme
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.carbure.app.core.theme.AppTheme
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -16,17 +16,19 @@ import javax.inject.Singleton
  * `UserDefaults` keys used by the iOS app. Credentials live in [CredentialStore] instead.
  */
 @Singleton
-class AppPreferences @Inject constructor(
-    @ApplicationContext context: Context,
-) {
+class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
 
-    private val _serverUrl = MutableStateFlow(prefs.getString(Keys.SERVER_URL, null) ?: ServerConfiguration.DEFAULT_BASE_URL)
+    private val _serverUrl = MutableStateFlow(
+        prefs.getString(Keys.SERVER_URL, null) ?: ServerConfiguration.DEFAULT_BASE_URL,
+    )
+
     /** Server URL as typed by the user; see [ServerConfiguration.normalize] for the request form. */
     val serverUrl: StateFlow<String> = _serverUrl.asStateFlow()
 
     private val _theme = MutableStateFlow(AppTheme.fromApi(prefs.getString(Keys.THEME, null)) ?: AppTheme.System)
+
     /** Last display theme, applied at launch before the profile loads. */
     val theme: StateFlow<AppTheme> = _theme.asStateFlow()
 

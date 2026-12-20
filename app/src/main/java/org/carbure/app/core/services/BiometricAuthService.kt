@@ -37,9 +37,8 @@ interface BiometricAuthService {
 
 /** [BiometricAuthService] wrapping `BiometricPrompt` behind a suspending call. */
 @Singleton
-class SystemBiometricAuthService @Inject constructor(
-    @ApplicationContext private val context: Context,
-) : BiometricAuthService {
+class SystemBiometricAuthService @Inject constructor(@ApplicationContext private val context: Context) :
+    BiometricAuthService {
     override val isBiometricAvailable: Boolean
         get() = BiometricManager.from(context).canAuthenticate(BIOMETRIC_STRONG) ==
             BiometricManager.BIOMETRIC_SUCCESS
@@ -61,8 +60,11 @@ class SystemBiometricAuthService @Inject constructor(
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     if (!continuation.isActive) return
                     val authorized = result.cryptoObject?.cipher
-                    if (authorized != null) continuation.resume(authorized)
-                    else continuation.resumeWithException(BiometricException.Failed("No authorized cipher"))
+                    if (authorized != null) {
+                        continuation.resume(authorized)
+                    } else {
+                        continuation.resumeWithException(BiometricException.Failed("No authorized cipher"))
+                    }
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -86,10 +88,15 @@ class SystemBiometricAuthService @Inject constructor(
     private fun mapError(code: Int, message: CharSequence): BiometricException = when (code) {
         BiometricPrompt.ERROR_USER_CANCELED,
         BiometricPrompt.ERROR_NEGATIVE_BUTTON,
-        BiometricPrompt.ERROR_CANCELED -> BiometricException.Cancelled
+        BiometricPrompt.ERROR_CANCELED,
+        -> BiometricException.Cancelled
+
         BiometricPrompt.ERROR_NO_BIOMETRICS -> BiometricException.NotEnrolled
+
         BiometricPrompt.ERROR_HW_NOT_PRESENT,
-        BiometricPrompt.ERROR_HW_UNAVAILABLE -> BiometricException.NotAvailable
+        BiometricPrompt.ERROR_HW_UNAVAILABLE,
+        -> BiometricException.NotAvailable
+
         else -> BiometricException.Failed(message.toString())
     }
 }

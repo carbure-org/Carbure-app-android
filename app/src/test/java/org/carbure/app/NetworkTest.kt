@@ -133,11 +133,17 @@ class InterceptorTest {
 
     @Test
     fun `only a read-only refusal turns the app read-only`() {
-        client(ReadOnlyInterceptor(access), code = 403, body = """{"error": "Forbidden"}""").get("https://carbure.example/api/budget")
-        client(ReadOnlyInterceptor(access), code = 200, body = """{"error_code": "read_only"}""").get("https://carbure.example/api/budget")
+        client(ReadOnlyInterceptor(access), code = 403, body = """{"error": "Forbidden"}""").get(
+            "https://carbure.example/api/budget",
+        )
+        client(ReadOnlyInterceptor(access), code = 200, body = """{"error_code": "read_only"}""").get(
+            "https://carbure.example/api/budget",
+        )
         assertFalse(access.readOnly.value)
 
-        client(ReadOnlyInterceptor(access), code = 403, body = """{"error_code": "read_only"}""").get("https://carbure.example/api/budget")
+        client(ReadOnlyInterceptor(access), code = 403, body = """{"error_code": "read_only"}""").get(
+            "https://carbure.example/api/budget",
+        )
         assertTrue(access.readOnly.value)
     }
 }
@@ -191,7 +197,10 @@ class ApiAuthServiceTest {
         val (service, _) = service()
         api.loginResponse = LoginResponse(mfa = "verify", mfaToken = "mfa-token")
 
-        assertEquals(LoginResult.Challenge(MfaChallenge(MfaChallenge.Kind.Verify, "mfa-token")), service.login("alice", "secret"))
+        assertEquals(
+            LoginResult.Challenge(MfaChallenge(MfaChallenge.Kind.Verify, "mfa-token")),
+            service.login("alice", "secret"),
+        )
         assertFalse(session.isAuthenticated)
 
         api.loginResponse = LoginResponse()

@@ -54,7 +54,12 @@ import org.carbure.app.shared.theme.CarbureText
 import org.carbure.app.shared.theme.secondaryText
 
 /** Entries of the menu; [writes] ones are hidden from a read-only member. */
-enum class MenuDestination(@StringRes val title: Int, val icon: ImageVector, val color: Color, val writes: Boolean = false) {
+enum class MenuDestination(
+    @StringRes val title: Int,
+    val icon: ImageVector,
+    val color: Color,
+    val writes: Boolean = false,
+) {
     Trend(R.string.trend, Icons.AutoMirrored.Filled.ShowChart, CarbureColors.Orange),
     BankSync(R.string.sync, Icons.Filled.Sync, CarbureColors.Green, writes = true),
     Settings(R.string.settings, Icons.Filled.Settings, CarbureColors.Blue),
@@ -89,7 +94,11 @@ fun MenuScreen(onClose: () -> Unit, onNavigate: (MenuDestination) -> Unit, readO
                         Text(stringResource(R.string.slogan), style = CarbureText.label, color = secondaryText)
                         Text(versionLabel, style = CarbureText.caption2, color = secondaryText.copy(alpha = 0.7f))
                         if (readOnly) {
-                            Text(stringResource(R.string.read_only_account), style = CarbureText.caption2, color = secondaryText)
+                            Text(
+                                stringResource(R.string.read_only_account),
+                                style = CarbureText.caption2,
+                                color = secondaryText,
+                            )
                         }
                     }
                 }
@@ -100,7 +109,11 @@ fun MenuScreen(onClose: () -> Unit, onNavigate: (MenuDestination) -> Unit, readO
                     GroupedRow(onClick = { onNavigate(destination) }) {
                         IconTile(destination.icon, destination.color, size = 36.dp)
                         Text(stringResource(destination.title), modifier = Modifier.weight(1f))
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = secondaryText)
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = secondaryText,
+                        )
                     }
                 }
             }
@@ -151,7 +164,11 @@ fun AboutScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(stringResource(R.string.credits), style = CarbureText.label)
-                    Text(stringResource(R.string.copyright), style = CarbureText.caption2, color = secondaryText.copy(alpha = 0.7f))
+                    Text(
+                        stringResource(R.string.copyright),
+                        style = CarbureText.caption2,
+                        color = secondaryText.copy(alpha = 0.7f),
+                    )
                 }
             }
         }
@@ -176,8 +193,17 @@ fun LogoutScreen(onLogout: () -> Unit, onCancel: () -> Unit) {
                         tint = CarbureColors.Red,
                         modifier = Modifier.size(60.dp),
                     )
-                    Text(stringResource(R.string.logout_message), style = CarbureText.headline, textAlign = TextAlign.Center)
-                    Text(stringResource(R.string.logout_description), style = CarbureText.label, color = secondaryText, textAlign = TextAlign.Center)
+                    Text(
+                        stringResource(R.string.logout_message),
+                        style = CarbureText.headline,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        stringResource(R.string.logout_description),
+                        style = CarbureText.label,
+                        color = secondaryText,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
             GroupedSection {

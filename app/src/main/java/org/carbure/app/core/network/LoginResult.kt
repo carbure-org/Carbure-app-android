@@ -69,18 +69,17 @@ fun ServerHealth.requiresUpdate(appVersion: String): Boolean =
 
 /** Result of the test notification for one device (`POST device/push`). */
 @Serializable
-data class PushDeviceResult(
-    val success: Boolean = false,
-    val status: String? = null,
-    val error: String? = null,
-) {
+data class PushDeviceResult(val success: Boolean = false, val status: String? = null, val error: String? = null) {
     companion object {
-        private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; isLenient = true }
+        private val json = Json {
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+            isLenient = true
+        }
 
         /** The results keyed by device token; an empty JSON list when no device is registered. */
-        fun parse(body: JsonElement): List<PushDeviceResult> =
-            (body as? JsonObject)?.values?.mapNotNull {
-                runCatching { json.decodeFromJsonElement(serializer(), it) }.getOrNull()
-            }.orEmpty()
+        fun parse(body: JsonElement): List<PushDeviceResult> = (body as? JsonObject)?.values?.mapNotNull {
+            runCatching { json.decodeFromJsonElement(serializer(), it) }.getOrNull()
+        }.orEmpty()
     }
 }

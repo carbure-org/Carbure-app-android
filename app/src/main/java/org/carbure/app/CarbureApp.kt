@@ -18,6 +18,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import org.carbure.app.core.data.UserAccess
 import org.carbure.app.core.network.AuthService
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.core.theme.ThemeRepository
@@ -32,22 +39,22 @@ import org.carbure.app.features.menu.MenuScreen
 import org.carbure.app.features.settings.SettingsScreen
 import org.carbure.app.features.splash.SplashScreen
 import org.carbure.app.features.trend.TrendScreen
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import org.carbure.app.core.data.UserAccess
 import javax.inject.Inject
 
 @Serializable private data object SplashRoute
+
 @Serializable private data object MainRoute
+
 @Serializable private data object MenuRoute
+
 @Serializable private data object TrendRoute
+
 @Serializable private data object BankSyncRoute
+
 @Serializable private data object SettingsRoute
+
 @Serializable private data object AboutRoute
+
 @Serializable private data object LogoutRoute
 
 /** Session state of the whole app: signed in or not, and what the signed-in user may change. */

@@ -2,22 +2,20 @@ package org.carbure.app.core.services
 
 import android.os.Build
 import android.util.Log
-import org.carbure.app.BuildConfig
-import org.carbure.app.core.data.AppPreferences
-import org.carbure.app.core.network.DeviceInfo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withTimeoutOrNull
+import org.carbure.app.BuildConfig
+import org.carbure.app.core.data.AppPreferences
+import org.carbure.app.core.network.DeviceInfo
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Device identity and push token, sent with the login request so the server can push. */
 @Singleton
-class DeviceService @Inject constructor(
-    preferences: AppPreferences,
-    private val pushProvider: PushProvider,
-) : PushTokenSource {
+class DeviceService @Inject constructor(preferences: AppPreferences, private val pushProvider: PushProvider) :
+    PushTokenSource {
     /** Kept in memory only: [refreshDeviceToken] asks the push service for it at each login. */
     private val _deviceToken = MutableStateFlow<String?>(null)
     override val deviceToken: StateFlow<String?> = _deviceToken.asStateFlow()

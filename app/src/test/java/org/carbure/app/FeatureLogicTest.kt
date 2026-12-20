@@ -1,5 +1,7 @@
 package org.carbure.app
 
+import kotlinx.serialization.SerializationException
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.carbure.app.core.network.InvalidServerUrlException
 import org.carbure.app.features.banksync.BankSyncLogParser
 import org.carbure.app.features.banksync.LogLine
@@ -18,8 +20,6 @@ import org.carbure.app.shared.AmountFormatter
 import org.carbure.app.shared.UiText
 import org.carbure.app.shared.errorMessage
 import org.carbure.app.shared.theme.namedColor
-import kotlinx.serialization.SerializationException
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -82,7 +82,10 @@ class CategoryTreeTest {
         )
         assertEquals(listOf(10, 11), state.filtered(1).map { it.id })
         assertEquals(listOf(10, 11, 12), state.filtered(TransactionUiState.ALL_CATEGORIES).map { it.id })
-        assertEquals(listOf(10, 12), state.copy(hidePointed = true).filtered(TransactionUiState.ALL_CATEGORIES).map { it.id })
+        assertEquals(
+            listOf(10, 12),
+            state.copy(hidePointed = true).filtered(TransactionUiState.ALL_CATEGORIES).map { it.id },
+        )
     }
 }
 
@@ -93,7 +96,9 @@ class TrendStatsTest {
 
     @Test
     fun `empty months are left out of every figure`() {
-        val stats = TrendStats(listOf(trend(1, 0.0, 0.0), trend(2, 1_000.0, 800.0), trend(3, 1_000.0, 1_200.0, planned = 900.0)))
+        val stats = TrendStats(
+            listOf(trend(1, 0.0, 0.0), trend(2, 1_000.0, 800.0), trend(3, 1_000.0, 1_200.0, planned = 900.0)),
+        )
         assertEquals(2, stats.populated.size)
         assertEquals(1_000.0, stats.averageSpending, 0.0)
         assertEquals(1_000.0, stats.averageIncome, 0.0)
@@ -106,7 +111,9 @@ class TrendStatsTest {
 
     @Test
     fun `drift compares the recent half with the older half`() {
-        val stats = TrendStats(listOf(trend(1, 1.0, 100.0), trend(2, 1.0, 200.0), trend(3, 1.0, 300.0), trend(4, 1.0, 400.0)))
+        val stats = TrendStats(
+            listOf(trend(1, 1.0, 100.0), trend(2, 1.0, 200.0), trend(3, 1.0, 300.0), trend(4, 1.0, 400.0)),
+        )
         assertEquals(200.0, stats.spendingDrift!!, 0.0)
         assertNull(TrendStats(stats.trends.take(3)).spendingDrift)
     }
@@ -207,7 +214,10 @@ class LoginErrorsTest {
 
     @Test
     fun `an unexpected failure never shows its English message`() {
-        assertEquals(UiText.Resource(R.string.error_connection), loginErrorMessage(IllegalStateException("Unexpected login response")))
+        assertEquals(
+            UiText.Resource(R.string.error_connection),
+            loginErrorMessage(IllegalStateException("Unexpected login response")),
+        )
     }
 
     @Test
@@ -226,7 +236,10 @@ class BankSyncLogParserTest {
 
     @Test
     fun `json lines use message and level`() {
-        assertEquals("Fetched 12" to LogLine.Type.Success, BankSyncLogParser.parse("""{"message":"Fetched 12","level":"ok"}"""))
+        assertEquals(
+            "Fetched 12" to LogLine.Type.Success,
+            BankSyncLogParser.parse("""{"message":"Fetched 12","level":"ok"}"""),
+        )
         assertEquals("Oops" to LogLine.Type.Error, BankSyncLogParser.parse("""{"log":"Oops","type":"ERR"}"""))
         assertEquals("Hi" to LogLine.Type.Info, BankSyncLogParser.parse("""{"message":"Hi"}"""))
     }
@@ -247,7 +260,10 @@ class BankSyncLogParserTest {
     @Test
     fun `server-sent events are read and heartbeats ignored`() {
         assertNull(BankSyncLogParser.parse(": heartbeat"))
-        assertEquals("Done 12 transactions" to LogLine.Type.Success, BankSyncLogParser.parse("data: Done 12 transactions"))
+        assertEquals(
+            "Done 12 transactions" to LogLine.Type.Success,
+            BankSyncLogParser.parse("data: Done 12 transactions"),
+        )
         assertEquals(LogLine.Type.Warning, BankSyncLogParser.parse("data: Coming failed for account 3")!!.second)
         assertEquals(LogLine.Type.Warning, BankSyncLogParser.parse("data: Waiting for a validation")!!.second)
         assertEquals(LogLine.Type.Success, BankSyncLogParser.parse("data: Synchronization complete")!!.second)

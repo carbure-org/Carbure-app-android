@@ -36,10 +36,7 @@ val LocalDarkTheme = staticCompositionLocalOf { false }
 
 /** Material theme of the app, dark when [darkTheme]. */
 @Composable
-fun CarbureTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
-) {
+fun CarbureTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val colors = if (darkTheme) DarkColors else LightColors
     MaterialTheme(colorScheme = colors, typography = CarbureTypography) {
         CompositionLocalProvider(

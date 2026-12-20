@@ -2,8 +2,8 @@ package org.carbure.app.features.login
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
-import android.os.PersistableBundle
 import android.content.Intent
+import android.os.PersistableBundle
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,12 +32,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
+import kotlinx.coroutines.launch
 import org.carbure.app.R
 import org.carbure.app.core.network.MfaChallenge
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
 import org.carbure.app.shared.theme.secondaryText
-import kotlinx.coroutines.launch
 
 private object MfaLayout {
     val spacing = 12.dp
@@ -62,7 +62,10 @@ fun MfaDialog(
         confirmButton = {
             TextButton(onClick = onSubmit, enabled = state.isMfaCodeValid && !state.isLoading) {
                 if (state.isLoading) {
-                    CircularProgressIndicator(Modifier.size(MfaLayout.progressSize), strokeWidth = MfaLayout.progressStroke)
+                    CircularProgressIndicator(
+                        Modifier.size(MfaLayout.progressSize),
+                        strokeWidth = MfaLayout.progressStroke,
+                    )
                 } else {
                     Text(stringResource(R.string.mfa_verify))
                 }
@@ -79,7 +82,10 @@ private fun MfaContent(
     onCodeChange: (String) -> Unit,
     onSubmit: () -> Unit,
 ) {
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MfaLayout.spacing)) {
+    Column(
+        Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(MfaLayout.spacing),
+    ) {
         if (challenge.kind == MfaChallenge.Kind.Enroll) {
             EnrollmentSection(challenge)
         } else {
@@ -146,7 +152,10 @@ fun RecoveryCodesDialog(codes: List<String>, onDone: () -> Unit) {
         properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = false),
         title = { Text(stringResource(R.string.mfa_recovery_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MfaLayout.spacing)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(MfaLayout.spacing),
+            ) {
                 Text(stringResource(R.string.mfa_recovery_message))
                 SelectionContainer {
                     Text(codes.joinToString("\n"), fontFamily = FontFamily.Monospace)

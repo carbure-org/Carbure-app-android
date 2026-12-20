@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -51,21 +52,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import org.carbure.app.R
-import org.carbure.app.shared.theme.forTheme
-import org.carbure.app.shared.formatApiDate
 import org.carbure.app.shared.AmountFormatter
 import org.carbure.app.shared.CategoryIcons
 import org.carbure.app.shared.components.CategoryIconBadge
 import org.carbure.app.shared.components.ReadOnlyNotice
 import org.carbure.app.shared.components.glassPanel
 import org.carbure.app.shared.components.readableWidth
+import org.carbure.app.shared.formatApiDate
 import org.carbure.app.shared.playSuccessFeedback
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.forTheme
 import org.carbure.app.shared.theme.groupedBackground
 import org.carbure.app.shared.theme.secondaryText
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 private object DetailLayout {
@@ -99,8 +100,9 @@ fun TransactionDetailScreen(
     val scope = rememberCoroutineScope()
     val view = LocalView.current
 
+    val currentOnBack by rememberUpdatedState(onBack)
     LaunchedEffect(transaction == null) {
-        if (transaction == null) onBack()
+        if (transaction == null) currentOnBack()
     }
     if (transaction == null) return
 
@@ -113,7 +115,9 @@ fun TransactionDetailScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(color.copy(alpha = DetailLayout.BACKGROUND_TINT), groupedBackground)))
+            .background(
+                Brush.verticalGradient(listOf(color.copy(alpha = DetailLayout.BACKGROUND_TINT), groupedBackground)),
+            )
             .readableWidth()
             .padding(horizontal = DetailLayout.horizontalPadding),
         verticalArrangement = Arrangement.spacedBy(DetailLayout.sectionSpacing),
@@ -147,9 +151,19 @@ fun TransactionDetailScreen(
 
             DetailCard(color) {
                 Column(verticalArrangement = Arrangement.spacedBy(DetailLayout.cardSpacing)) {
-                    DetailRow(stringResource(R.string.description), transaction.label, Icons.AutoMirrored.Filled.Notes, color)
+                    DetailRow(
+                        stringResource(R.string.description),
+                        transaction.label,
+                        Icons.AutoMirrored.Filled.Notes,
+                        color,
+                    )
                     HorizontalDivider(color = secondaryText.copy(alpha = 0.3f))
-                    DetailRow(stringResource(R.string.date), formatApiDate(transaction.date), Icons.Filled.CalendarToday, color)
+                    DetailRow(
+                        stringResource(R.string.date),
+                        formatApiDate(transaction.date),
+                        Icons.Filled.CalendarToday,
+                        color,
+                    )
                     if (transaction.card.isNotEmpty()) {
                         HorizontalDivider(color = secondaryText.copy(alpha = 0.3f))
                         DetailRow(stringResource(R.string.card), transaction.card, Icons.Filled.CreditCard, color)
@@ -158,7 +172,9 @@ fun TransactionDetailScreen(
             }
         }
 
-        val actionsPadding = Modifier.padding(bottom = DetailLayout.horizontalPadding + contentBottomPadding + bottomInset)
+        val actionsPadding = Modifier.padding(
+            bottom = DetailLayout.horizontalPadding + contentBottomPadding + bottomInset,
+        )
         if (readOnly) {
             ReadOnlyNotice(actionsPadding.fillMaxWidth())
         } else {
@@ -223,8 +239,14 @@ private fun DetailCard(tint: Color, content: @Composable () -> Unit) {
             .fillMaxWidth()
             .shadow(4.dp, RoundedCornerShape(DetailLayout.cardRadius))
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(DetailLayout.cardRadius))
-            .glassPanel(tint, DetailLayout.cardRadius, baseOpacity = 0.04f, trailingBaseOpacity = 0.02f, borderWidth = 0.5.dp)
-            .padding(DetailLayout.cardPadding)
+            .glassPanel(
+                tint,
+                DetailLayout.cardRadius,
+                baseOpacity = 0.04f,
+                trailingBaseOpacity = 0.02f,
+                borderWidth = 0.5.dp,
+            )
+            .padding(DetailLayout.cardPadding),
     ) {
         content()
     }

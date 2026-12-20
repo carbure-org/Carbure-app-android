@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,8 +50,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import kotlinx.serialization.Serializable
 import org.carbure.app.R
-import org.carbure.app.shared.theme.forTheme
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.transaction.TransactionDetailRoute
 import org.carbure.app.features.transaction.TransactionList
@@ -59,8 +60,8 @@ import org.carbure.app.shared.components.EmptyState
 import org.carbure.app.shared.components.glassPanel
 import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.theme.CarbureColors
+import org.carbure.app.shared.theme.forTheme
 import org.carbure.app.shared.theme.groupedBackground
-import kotlinx.serialization.Serializable
 
 /** Route of the budget list. */
 @Serializable
@@ -175,8 +176,10 @@ fun BudgetDetailScreen(
         if (hasSubcategories) viewModel.loadSubBudgets(budgetId)
     }
 
+    // The latest onBack, without restarting the effect when it changes
+    val currentOnBack by rememberUpdatedState(onBack)
     if (budget == null) {
-        LaunchedEffect(Unit) { onBack() }
+        LaunchedEffect(Unit) { currentOnBack() }
         return
     }
 
@@ -186,8 +189,12 @@ fun BudgetDetailScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(categoryColor.copy(alpha = BudgetLayout.BACKGROUND_TINT), groupedBackground)))
-            .readableWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(categoryColor.copy(alpha = BudgetLayout.BACKGROUND_TINT), groupedBackground),
+                ),
+            )
+            .readableWidth(),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(BudgetLayout.listPadding),
@@ -217,7 +224,11 @@ fun BudgetDetailScreen(
                         isEditing = false
                     },
                 )
-                graphExpanded -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+
+                graphExpanded -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     BudgetGraph(budget = budget, categories = state.categories)
                     GraphToggle(expanded = true, onToggle = { graphExpanded = false })
                 }
@@ -240,11 +251,16 @@ fun BudgetDetailScreen(
 
 @Composable
 private fun GraphToggle(expanded: Boolean, onToggle: () -> Unit) {
-    val rotation by animateFloatAsState(if (expanded) 0f else BudgetLayout.CHEVRON_COLLAPSED_ROTATION, label = "chevron")
+    val rotation by animateFloatAsState(
+        if (expanded) 0f else BudgetLayout.CHEVRON_COLLAPSED_ROTATION,
+        label = "chevron",
+    )
     IconButton(onClick = onToggle) {
         Icon(
             Icons.Filled.ExpandCircleDown,
-            contentDescription = stringResource(if (expanded) R.string.hide_budget_graph else R.string.show_budget_graph),
+            contentDescription = stringResource(
+                if (expanded) R.string.hide_budget_graph else R.string.show_budget_graph,
+            ),
             tint = CarbureColors.Gray,
             modifier = Modifier.size(BudgetLayout.chevronSize).rotate(rotation),
         )

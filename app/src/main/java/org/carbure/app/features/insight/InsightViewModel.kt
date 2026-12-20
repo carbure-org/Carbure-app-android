@@ -3,12 +3,12 @@ package org.carbure.app.features.insight
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import org.carbure.app.core.data.CarbureRepository
-import org.carbure.app.features.insight.model.Insight
-import org.carbure.app.features.trend.model.MonthlyTrend
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.features.trend.model.MonthlyTrend
 import org.carbure.app.shared.WhileUiSubscribed
 import javax.inject.Inject
 import kotlin.math.ceil
@@ -75,9 +75,7 @@ data class CreditChart(
 
 /** Insights of the selected month, loaded with the month by [CarbureRepository]. */
 @HiltViewModel
-class InsightViewModel @Inject constructor(
-    repository: CarbureRepository,
-) : ViewModel() {
+class InsightViewModel @Inject constructor(repository: CarbureRepository) : ViewModel() {
 
     val uiState: StateFlow<InsightUiState> = combine(repository.insights, repository.monthSummary, ::InsightUiState)
         .stateIn(

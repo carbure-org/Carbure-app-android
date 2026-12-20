@@ -4,6 +4,15 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.carbure.app.BuildConfig
 import org.carbure.app.R
 import org.carbure.app.core.data.AppPreferences
@@ -18,15 +27,6 @@ import org.carbure.app.core.services.BiometricAuthService
 import org.carbure.app.core.services.BiometricException
 import org.carbure.app.core.services.CredentialStore
 import org.carbure.app.shared.UiText
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import javax.crypto.Cipher
 import javax.inject.Inject
 
@@ -66,6 +66,7 @@ sealed interface ServerCheck {
     data object Idle : ServerCheck
     data object Checking : ServerCheck
     data class Reachable(val version: String) : ServerCheck
+
     /** The server answers but needs a newer version of the app. */
     data object UpdateRequired : ServerCheck
     data object Unreachable : ServerCheck
@@ -91,7 +92,7 @@ class LoginViewModel @Inject constructor(
         LoginUiState(
             username = preferences.savedUsername,
             serverUrl = preferences.serverUrl.value,
-        )
+        ),
     )
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
@@ -140,8 +141,11 @@ class LoginViewModel @Inject constructor(
         serverCheckJob = viewModelScope.launch {
             val result = try {
                 val health = authService.health(serverUrl.trim())
-                if (health.requiresUpdate(BuildConfig.VERSION_NAME)) ServerCheck.UpdateRequired
-                else ServerCheck.Reachable(health.version.orEmpty())
+                if (health.requiresUpdate(BuildConfig.VERSION_NAME)) {
+                    ServerCheck.UpdateRequired
+                } else {
+                    ServerCheck.Reachable(health.version.orEmpty())
+                }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
@@ -196,7 +200,10 @@ class LoginViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
-                handle(authService.login(username, state.password), PendingLogin(username, state.password, remember = true))
+                handle(
+                    authService.login(username, state.password),
+                    PendingLogin(username, state.password, remember = true),
+                )
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Exception) {
@@ -231,7 +238,10 @@ class LoginViewModel @Inject constructor(
                 // The password is only sent to the server it was typed for, whatever the form shows
                 if (ServerConfiguration.normalize(_uiState.value.serverUrl.trim()) != locked.server) {
                     _uiState.update {
-                        it.copy(isLoading = false, errorMessage = UiText.Resource(R.string.error_credentials_other_server))
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = UiText.Resource(R.string.error_credentials_other_server),
+                        )
                     }
                     return@launch
                 }
@@ -275,8 +285,11 @@ class LoginViewModel @Inject constructor(
                 verifiedLogin = verified
                 _uiState.update { it.copy(mfaChallenge = null, mfaCode = "", isLoading = false) }
                 // The session opens once the user has kept his recovery codes
-                if (verified.recoveryCodes.isEmpty()) completeLogin()
-                else _uiState.update { it.copy(recoveryCodes = verified.recoveryCodes) }
+                if (verified.recoveryCodes.isEmpty()) {
+                    completeLogin()
+                } else {
+                    _uiState.update { it.copy(recoveryCodes = verified.recoveryCodes) }
+                }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Exception) {
@@ -306,7 +319,7 @@ class LoginViewModel @Inject constructor(
             it.copy(
                 canUseBiometricLogin = preferences.biometricEnabled.value &&
                     biometricService.isBiometricAvailable &&
-                    credentialStore.hasStoredCredentials
+                    credentialStore.hasStoredCredentials,
             )
         }
     }
@@ -315,6 +328,7 @@ class LoginViewModel @Inject constructor(
         pendingLogin = login
         when (result) {
             LoginResult.Session -> completeLogin()
+
             is LoginResult.Challenge -> _uiState.update {
                 it.copy(mfaChallenge = result.challenge, mfaCode = "", isLoading = false)
             }
@@ -327,7 +341,11 @@ class LoginViewModel @Inject constructor(
         if (login != null && login.remember) {
             preferences.savedUsername = login.username
             if (preferences.biometricEnabled.value) {
-                credentialStore.saveCredentials(login.username, login.password, preferences.serverUrl.value.let(ServerConfiguration::normalize))
+                credentialStore.saveCredentials(
+                    login.username,
+                    login.password,
+                    preferences.serverUrl.value.let(ServerConfiguration::normalize),
+                )
             }
         }
         pendingLogin = null
@@ -339,16 +357,23 @@ class LoginViewModel @Inject constructor(
     private fun handleMfaError(error: Exception) {
         when (httpCode(error)) {
             HTTP_UNAUTHORIZED -> _uiState.update {
-                it.copy(isLoading = false, mfaCode = "", errorMessage = UiText.Resource(R.string.error_mfa_invalid_code))
+                it.copy(
+                    isLoading = false,
+                    mfaCode = "",
+                    errorMessage = UiText.Resource(R.string.error_mfa_invalid_code),
+                )
             }
+
             HTTP_FORBIDDEN -> {
                 cancelMfa()
                 _uiState.update { it.copy(errorMessage = UiText.Resource(R.string.error_mfa_expired)) }
             }
+
             HTTP_LOCKED -> {
                 cancelMfa()
                 _uiState.update { it.copy(errorMessage = loginErrorMessage(error)) }
             }
+
             else -> _uiState.update { it.copy(isLoading = false, errorMessage = loginErrorMessage(error)) }
         }
     }

@@ -1,0 +1,17 @@
+# Settings of detekt for Carbure, on top of its default configuration
+# (buildUponDefaultConfig): only what differs is here.
+
+naming:
+  FunctionNaming:
+    # Composable functions are named like classes (PascalCase)
+    ignoreAnnotated: ['Composable']
+
+style:
+  MaxLineLength:
+    # Same limit as ktlint (.editorconfig): reported once, by ktlint
+    active: false
+  MagicNumber:
+    # Dimensions, colors and durations of the UI are literal values of the design
+    ignoreAnnotated: ['Composable', 'Preview']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true

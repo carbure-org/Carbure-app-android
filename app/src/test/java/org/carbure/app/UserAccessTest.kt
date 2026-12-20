@@ -12,7 +12,11 @@ import org.junit.Test
 
 class UserAccessTest {
 
-    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; isLenient = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+        isLenient = true
+    }
 
     @Test
     fun `only a viewer is read-only, a server without roles gives full access`() {
@@ -44,8 +48,16 @@ class UserAccessTest {
 
     @Test
     fun `only the read_only error code is a read-only refusal`() {
-        assertTrue(UserAccess.isReadOnlyError("""{"error":"Forbidden - Read-only account","code":403,"error_code":"read_only"}"""))
-        assertFalse(UserAccess.isReadOnlyError("""{"error":"Forbidden - Administrator only","code":403,"error_code":"admin_only"}"""))
+        assertTrue(
+            UserAccess.isReadOnlyError(
+                """{"error":"Forbidden - Read-only account","code":403,"error_code":"read_only"}""",
+            ),
+        )
+        assertFalse(
+            UserAccess.isReadOnlyError(
+                """{"error":"Forbidden - Administrator only","code":403,"error_code":"admin_only"}""",
+            ),
+        )
         assertFalse(UserAccess.isReadOnlyError("""{"error":"Forbidden","code":403}"""))
         assertFalse(UserAccess.isReadOnlyError("<html>403</html>"))
         assertFalse(UserAccess.isReadOnlyError(null))

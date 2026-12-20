@@ -17,6 +17,7 @@ sealed interface UiText {
             val resolved = args.map { if (it is UiText) it.asString() else it }
             stringResource(id, *resolved.toTypedArray())
         }
+
         is Raw -> value
     }
 }

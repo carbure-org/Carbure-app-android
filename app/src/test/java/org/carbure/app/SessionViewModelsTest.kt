@@ -141,7 +141,11 @@ class ServerLinkViewModelTest {
     private val preferences = testPreferences()
     private val session = SessionManager()
     private val credentials = FakeCredentialStore()
-    private val serverLinks = ServerLinks(preferences, session, ServerSwitcher(preferences, session, FakeAuthService(), credentials))
+    private val serverLinks = ServerLinks(
+        preferences,
+        session,
+        ServerSwitcher(preferences, session, FakeAuthService(), credentials),
+    )
     private val viewModel = ServerLinkViewModel(serverLinks, session)
     private val link = "https://carbure.org/app/?server=https%3A%2F%2Fother.example%2Fapi&user=bob"
 

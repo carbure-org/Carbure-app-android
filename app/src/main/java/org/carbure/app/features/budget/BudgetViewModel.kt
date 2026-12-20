@@ -4,19 +4,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import org.carbure.app.core.data.CarbureRepository
-import org.carbure.app.core.data.UserAccess
-import org.carbure.app.features.budget.model.Budget
-import org.carbure.app.features.category.CategoryTree
-import org.carbure.app.shared.theme.CarbureColors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.YearMonth
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.UserAccess
+import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.category.CategoryTree
 import org.carbure.app.shared.WhileUiSubscribed
+import org.carbure.app.shared.theme.CarbureColors
+import java.time.YearMonth
 import javax.inject.Inject
 
 /** What the budget screens show: the budgets of the month, the loaded sub-budgets and the categories. */
@@ -62,19 +62,15 @@ fun Budget.rowProgressColor(categoryColor: Color): Color = when {
 }
 
 /** Consumed share for the progress bars, clamped to 0..1. */
-fun Budget.progressRatio(): Float =
-    if (budget > 0) (consummed / budget).coerceIn(0.0, 1.0).toFloat() else 0f
-
+fun Budget.progressRatio(): Float = if (budget > 0) (consummed / budget).coerceIn(0.0, 1.0).toFloat() else 0f
 
 /** Parses the budget editor field: a strictly positive whole number of euros, else null. */
 fun parseBudgetAmount(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it > 0 }
 
 /** Budgets of the selected month, and the setting of a budget. */
 @HiltViewModel
-class BudgetViewModel @Inject constructor(
-    private val repository: CarbureRepository,
-    userAccess: UserAccess,
-) : ViewModel() {
+class BudgetViewModel @Inject constructor(private val repository: CarbureRepository, userAccess: UserAccess) :
+    ViewModel() {
 
     /** A read-only member cannot set a budget. */
     val readOnly: StateFlow<Boolean> = userAccess.readOnly

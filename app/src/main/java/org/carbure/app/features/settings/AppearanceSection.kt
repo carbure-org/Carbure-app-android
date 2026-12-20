@@ -33,9 +33,7 @@ import javax.inject.Inject
 
 /** Display theme chosen in the settings, applied and saved by [ThemeRepository]. */
 @HiltViewModel
-class AppearanceViewModel @Inject constructor(
-    private val themeRepository: ThemeRepository,
-) : ViewModel() {
+class AppearanceViewModel @Inject constructor(private val themeRepository: ThemeRepository) : ViewModel() {
     val theme = themeRepository.theme
     val saveError = themeRepository.saveError
     val isSaving = themeRepository.isSaving

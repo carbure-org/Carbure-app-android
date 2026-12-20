@@ -135,6 +135,8 @@ Two *flavors*: **`play`** for Google Play, with the push notifications of Fireba
 ./gradlew jacocoUnitTestCoverageCheck  # tests + coverage, fails under 90 % of the logic
                                  # report: app/build/reports/jacoco/jacocoUnitTestReport/
 ./gradlew lintPlayDebug lintFossDebug  # Android lint, like the CI
+./gradlew detekt                 # static analysis (detekt, ktlint, Compose rules), like the CI
+./gradlew detekt --auto-correct  # fixes the Kotlin formatting (ktlint)
 ./gradlew checkFossDependencies  # fails if the foss flavor depends on a Google library
 ./gradlew assembleRelease        # minified (R8) release builds of both flavors, unsigned without a key
 ./gradlew bundlePlayRelease      # Google Play App Bundle (R8), signed: see below

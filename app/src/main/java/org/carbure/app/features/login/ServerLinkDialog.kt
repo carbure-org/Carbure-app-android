@@ -26,6 +26,7 @@ class ServerLinkViewModel @Inject constructor(
 
     /** Uses the server of the link. */
     fun apply() = serverLinks.apply()
+
     /** Ignores the link. */
     fun dismiss() = serverLinks.dismiss()
 }

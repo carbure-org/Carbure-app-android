@@ -91,12 +91,23 @@ fun BankSyncScreen(onBack: () -> Unit, viewModel: BankSyncViewModel = hiltViewMo
                 ),
             ) {
                 if (isSyncing) {
-                    CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(SyncLayout.buttonIconSize))
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(SyncLayout.buttonIconSize),
+                    )
                 } else {
-                    Icon(Icons.Filled.Sync, contentDescription = null, modifier = Modifier.size(SyncLayout.buttonIconSize))
+                    Icon(
+                        Icons.Filled.Sync,
+                        contentDescription = null,
+                        modifier = Modifier.size(SyncLayout.buttonIconSize),
+                    )
                 }
                 Spacer(Modifier.width(10.dp))
-                Text(stringResource(if (isSyncing) R.string.syncing else R.string.start_sync), style = CarbureText.actionButton)
+                Text(
+                    stringResource(if (isSyncing) R.string.syncing else R.string.start_sync),
+                    style = CarbureText.actionButton,
+                )
             }
         }
     }
@@ -115,7 +126,7 @@ private fun Console(lines: List<LogLine>, state: SyncState, modifier: Modifier =
             .fillMaxWidth()
             .clip(shape)
             .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
-            .background(MaterialTheme.colorScheme.surface)
+            .background(MaterialTheme.colorScheme.surface),
     ) {
         Row(
             modifier = Modifier
@@ -137,7 +148,13 @@ private fun Console(lines: List<LogLine>, state: SyncState, modifier: Modifier =
             modifier = Modifier.fillMaxSize(),
         ) {
             if (lines.isEmpty()) {
-                item { Text(stringResource(R.string.sync_waiting), style = CarbureText.monospaced, color = secondaryText) }
+                item {
+                    Text(
+                        stringResource(R.string.sync_waiting),
+                        style = CarbureText.monospaced,
+                        color = secondaryText,
+                    )
+                }
             } else {
                 itemsIndexed(lines) { _, line -> LogLineRow(line) }
             }
@@ -149,8 +166,18 @@ private fun Console(lines: List<LogLine>, state: SyncState, modifier: Modifier =
 private fun LogLineRow(line: LogLine) {
     val color = line.type.color()
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-        Text(line.timestamp, style = CarbureText.monospacedCaption, color = secondaryText, modifier = Modifier.padding(top = 2.dp))
-        Icon(line.type.icon(), contentDescription = null, tint = color, modifier = Modifier.size(SyncLayout.lineIconSize).padding(top = 2.dp))
+        Text(
+            line.timestamp,
+            style = CarbureText.monospacedCaption,
+            color = secondaryText,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        Icon(
+            line.type.icon(),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(SyncLayout.lineIconSize).padding(top = 2.dp),
+        )
         Text(line.message.asString(), style = CarbureText.monospaced, color = color)
     }
 }

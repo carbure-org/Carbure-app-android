@@ -71,7 +71,9 @@ class ApiAuthService @Inject constructor(
     override suspend fun verifyMfa(challenge: MfaChallenge, code: String): VerifiedLogin {
         val device = device()
         val response = api.loginMfa(MfaLoginRequest(challenge.token, code.trim(), device))
-        val token = response.token?.takeIf { it.isNotEmpty() } ?: throw IllegalStateException("Unexpected login response")
+        val token = response.token?.takeIf { it.isNotEmpty() } ?: throw IllegalStateException(
+            "Unexpected login response",
+        )
         return VerifiedLogin(token, response.recoveryCodes, device.token)
     }
 
@@ -107,7 +109,10 @@ class ApiAuthService @Inject constructor(
         repository.clear()
         session.useDemoServer(true)
         try {
-            check(authenticate(ServerConfiguration.DEMO_USERNAME, ServerConfiguration.DEMO_PASSWORD) == LoginResult.Session) {
+            check(
+                authenticate(ServerConfiguration.DEMO_USERNAME, ServerConfiguration.DEMO_PASSWORD) ==
+                    LoginResult.Session,
+            ) {
                 "Unexpected demo login response"
             }
         } catch (error: Exception) {

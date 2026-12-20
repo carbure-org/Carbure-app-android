@@ -3,6 +3,14 @@ package org.carbure.app.features.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.carbure.app.R
 import org.carbure.app.core.data.AppPreferences
 import org.carbure.app.core.data.CarbureRepository
@@ -13,14 +21,6 @@ import org.carbure.app.core.services.BiometricAuthService
 import org.carbure.app.core.services.CredentialStore
 import org.carbure.app.core.services.PushTokenSource
 import org.carbure.app.shared.UiText
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import org.carbure.app.shared.WhileUiSubscribed
 import javax.inject.Inject
 
@@ -33,13 +33,16 @@ sealed interface PushTestResult {
         /** Outcome of the test notification from the result of each device. */
         fun of(results: List<PushDeviceResult>?): PushTestResult = when {
             results == null -> Failure(UiText.Resource(R.string.push_failed))
+
             results.isEmpty() -> Failure(UiText.Resource(R.string.push_no_device))
+
             results.any { it.success } -> Success
+
             else -> {
                 val reason = results.firstNotNullOfOrNull { it.error ?: it.status }
                 Failure(
                     reason?.let { UiText.Resource(R.string.push_refused, listOf(it)) }
-                        ?: UiText.Resource(R.string.push_failed)
+                        ?: UiText.Resource(R.string.push_failed),
                 )
             }
         }
@@ -84,6 +87,7 @@ class SettingsViewModel @Inject constructor(
     private val pendingServerUrl = MutableStateFlow<String?>(null)
 
     private val _saved = Channel<Unit>(Channel.CONFLATED)
+
     /** Fires each time a setting is saved, to show the confirmation toast. */
     val saved = _saved.receiveAsFlow()
 
@@ -95,7 +99,17 @@ class SettingsViewModel @Inject constructor(
         combine(pushState, pendingServerUrl, ::Pair),
     ) { server, edited, (available, enabled), token, (push, pending) ->
         val (sending, result) = push
-        SettingsUiState(server, edited, available, enabled, token != null, pushTokens.isPushConfigured, sending, result, pending)
+        SettingsUiState(
+            server,
+            edited,
+            available,
+            enabled,
+            token != null,
+            pushTokens.isPushConfigured,
+            sending,
+            result,
+            pending,
+        )
     }.stateIn(
         viewModelScope,
         WhileUiSubscribed,

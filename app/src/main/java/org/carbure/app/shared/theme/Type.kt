@@ -22,7 +22,12 @@ object CarbureText {
     val splashTitle = TextStyle(fontFamily = geometric, fontSize = 35.sp, fontWeight = FontWeight.Bold)
     val splashVersion = TextStyle(fontFamily = geometric, fontSize = 18.sp, fontWeight = FontWeight.Medium)
     val splashFooter = TextStyle(fontFamily = geometric, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-    val splashBuild = TextStyle(fontFamily = geometric, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontStyle = FontStyle.Italic)
+    val splashBuild = TextStyle(
+        fontFamily = geometric,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        fontStyle = FontStyle.Italic,
+    )
 
     val categoryName = TextStyle(fontFamily = geometric, fontSize = 16.sp)
     val progressBold = TextStyle(fontFamily = geometric, fontSize = 16.sp, fontWeight = FontWeight.Bold)

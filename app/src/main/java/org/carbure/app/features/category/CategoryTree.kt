@@ -26,9 +26,8 @@ class CategoryTree(val categories: List<Category>) {
     fun hasChildren(categoryId: Int): Boolean = categories.any { it.parentCategory == categoryId }
 
     /** Children of [parentId] (0 for the roots), sorted by name. */
-    fun children(parentId: Int): List<Category> =
-        categories.filter { it.parentCategory == parentId }
-            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+    fun children(parentId: Int): List<Category> = categories.filter { it.parentCategory == parentId }
+        .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
 
     /** Whether [categoryId] is [filterId] or one of its direct sub-categories. */
     fun belongsTo(categoryId: Int, filterId: Int): Boolean =

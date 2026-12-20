@@ -47,7 +47,7 @@ fun Modifier.glassPanel(
                 listOf(tint.copy(alpha = baseOpacity), tint.copy(alpha = trailingBaseOpacity)),
                 start = Offset.Zero,
                 end = Offset.Infinite,
-            )
+            ),
         )
         .background(
             // The highlight fades out by the centre of the panel.
@@ -55,7 +55,7 @@ fun Modifier.glassPanel(
                 0f to Color.White.copy(alpha = GlassStyle.HIGHLIGHT_STRONG),
                 0.25f to Color.White.copy(alpha = GlassStyle.HIGHLIGHT_SOFT),
                 0.5f to Color.Transparent,
-            )
+            ),
         )
         .border(
             borderWidth,
@@ -64,7 +64,7 @@ fun Modifier.glassPanel(
                     Color.White.copy(alpha = GlassStyle.BORDER_STRONG),
                     Color.White.copy(alpha = GlassStyle.BORDER_SOFT),
                     tint.copy(alpha = GlassStyle.BORDER_TINT),
-                )
+                ),
             ),
             shape,
         )

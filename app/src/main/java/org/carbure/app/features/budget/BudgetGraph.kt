@@ -25,12 +25,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.carbure.app.R
-import org.carbure.app.shared.theme.forTheme
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.category.CategoryTree
 import org.carbure.app.shared.AmountFormatter
 import org.carbure.app.shared.CategoryIcons
 import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.forTheme
 import org.carbure.app.shared.theme.secondaryText
 
 private object GraphLayout {
@@ -67,10 +67,19 @@ fun BudgetGraph(budget: Budget, categories: CategoryTree, modifier: Modifier = M
                 val ring = GraphLayout.ringWidth.toPx()
                 drawCircle(categoryColor.copy(alpha = GraphLayout.RING_BACKGROUND_OPACITY), style = Stroke(ring))
                 val sweep = GraphLayout.FULL_SWEEP * ratio
-                drawArc(progressColor, GraphLayout.START_ANGLE, sweep, useCenter = false, style = Stroke(ring, cap = StrokeCap.Round))
                 drawArc(
-                    Color.White.copy(alpha = GraphLayout.SHINE_OPACITY), GraphLayout.START_ANGLE, sweep,
-                    useCenter = false, style = Stroke(GraphLayout.shineWidth.toPx(), cap = StrokeCap.Round),
+                    progressColor,
+                    GraphLayout.START_ANGLE,
+                    sweep,
+                    useCenter = false,
+                    style = Stroke(ring, cap = StrokeCap.Round),
+                )
+                drawArc(
+                    Color.White.copy(alpha = GraphLayout.SHINE_OPACITY),
+                    GraphLayout.START_ANGLE,
+                    sweep,
+                    useCenter = false,
+                    style = Stroke(GraphLayout.shineWidth.toPx(), cap = StrokeCap.Round),
                 )
             }
             Column(
@@ -83,11 +92,24 @@ fun BudgetGraph(budget: Budget, categories: CategoryTree, modifier: Modifier = M
                     tint = categoryColor,
                     modifier = Modifier.padding(8.dp).size(GraphLayout.iconSize),
                 )
-                Text(category.name, style = CarbureText.categoryName, color = categoryColor, textAlign = TextAlign.Center)
+                Text(
+                    category.name,
+                    style = CarbureText.categoryName,
+                    color = categoryColor,
+                    textAlign = TextAlign.Center,
+                )
                 if (budget.budget > 0) {
-                    Text(AmountFormatter.percent(budget.progress), style = CarbureText.progressBold, color = progressColor)
+                    Text(
+                        AmountFormatter.percent(budget.progress),
+                        style = CarbureText.progressBold,
+                        color = progressColor,
+                    )
                 } else {
-                    Text(AmountFormatter.currency(budget.consummed), style = CarbureText.progressBold, color = categoryColor)
+                    Text(
+                        AmountFormatter.currency(budget.consummed),
+                        style = CarbureText.progressBold,
+                        color = categoryColor,
+                    )
                 }
             }
         }

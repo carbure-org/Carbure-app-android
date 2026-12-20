@@ -89,6 +89,11 @@ fun ReadOnlyNotice(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Lock, contentDescription = null, tint = secondaryText, modifier = Modifier.size(16.dp))
-        Text(stringResource(R.string.read_only_notice), style = CarbureText.label, color = secondaryText, textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.read_only_notice),
+            style = CarbureText.label,
+            color = secondaryText,
+            textAlign = TextAlign.Center,
+        )
     }
 }

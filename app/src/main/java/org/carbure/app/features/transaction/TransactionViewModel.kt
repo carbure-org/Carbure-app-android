@@ -3,16 +3,16 @@ package org.carbure.app.features.transaction
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import org.carbure.app.core.data.CarbureRepository
-import org.carbure.app.core.data.UserAccess
-import org.carbure.app.features.category.CategoryTree
-import org.carbure.app.features.transaction.model.Transaction
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.UserAccess
+import org.carbure.app.features.category.CategoryTree
+import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.shared.WhileUiSubscribed
 import javax.inject.Inject
 
@@ -38,10 +38,8 @@ data class TransactionUiState(
 
 /** Transaction lists, detail and the actions on a transaction. */
 @HiltViewModel
-class TransactionViewModel @Inject constructor(
-    private val repository: CarbureRepository,
-    userAccess: UserAccess,
-) : ViewModel() {
+class TransactionViewModel @Inject constructor(private val repository: CarbureRepository, userAccess: UserAccess) :
+    ViewModel() {
 
     /** A read-only member cannot point or recategorise. */
     val readOnly: StateFlow<Boolean> = userAccess.readOnly
@@ -63,6 +61,7 @@ class TransactionViewModel @Inject constructor(
     )
 
     private val _isSaving = MutableStateFlow(false)
+
     /** True while a change is sent; the actions are disabled meanwhile. */
     val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
 

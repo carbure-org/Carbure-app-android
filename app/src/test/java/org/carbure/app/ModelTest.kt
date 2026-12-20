@@ -1,26 +1,26 @@
 package org.carbure.app
 
+import androidx.compose.ui.graphics.Color
+import kotlinx.serialization.json.Json
 import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.core.data.ServerLink
 import org.carbure.app.core.network.LoginResponse
 import org.carbure.app.core.network.MfaChallenge
 import org.carbure.app.core.network.PushDeviceResult
 import org.carbure.app.core.network.ServerHealth
 import org.carbure.app.core.network.compareVersions
 import org.carbure.app.core.network.requiresUpdate
-import org.carbure.app.features.transaction.model.Transaction
-import org.carbure.app.features.trend.model.TrendRow
-import kotlinx.serialization.json.Json
-import org.carbure.app.core.data.ServerConfiguration
-import org.carbure.app.core.data.ServerLink
 import org.carbure.app.core.theme.AppTheme
 import org.carbure.app.core.theme.UserProfile
-import org.carbure.app.shared.theme.lightenedForDarkMode
-import androidx.compose.ui.graphics.Color
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.budget.parseBudgetAmount
 import org.carbure.app.features.insight.CreditChart
 import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.features.trend.model.MonthlyTrend
+import org.carbure.app.features.trend.model.TrendRow
+import org.carbure.app.shared.theme.lightenedForDarkMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -55,7 +55,12 @@ class BudgetTest {
     @Test
     fun `display order puts budgeted lines first, largest first`() {
         val sorted = Budget.sortForDisplay(
-            listOf(Budget(1, budget = 0.0), Budget(2, budget = 50.0), Budget(3, budget = 200.0), Budget(4, budget = 0.0)),
+            listOf(
+                Budget(1, budget = 0.0),
+                Budget(2, budget = 50.0),
+                Budget(3, budget = 200.0),
+                Budget(4, budget = 0.0),
+            ),
         )
         assertEquals(listOf(3, 2, 1, 4), sorted.map { it.id })
     }
@@ -169,7 +174,13 @@ class ServerConfigurationTest {
 
 class ApiResponseTest {
 
-    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; isLenient = true; explicitNulls = false }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+        isLenient = true
+        explicitNulls =
+            false
+    }
 
     @Test
     fun `a login answers with the session`() {
@@ -184,7 +195,10 @@ class ApiResponseTest {
             """{"mfa":"enroll","mfa_token":"t","exp":300,"secret":"JBSW","otpauth":"otpauth://totp/x"}""",
         )
         assertNull(response.token)
-        assertEquals(MfaChallenge(MfaChallenge.Kind.Enroll, "t", "JBSW", "otpauth://totp/x"), MfaChallenge.from(response))
+        assertEquals(
+            MfaChallenge(MfaChallenge.Kind.Enroll, "t", "JBSW", "otpauth://totp/x"),
+            MfaChallenge.from(response),
+        )
     }
 
     @Test
@@ -230,7 +244,9 @@ class ApiResponseTest {
     @Test
     fun `push results are read by device, and an empty list means no device`() {
         val results = PushDeviceResult.parse(
-            json.parseToJsonElement("""{"tok":{"success":false,"http_code":404,"status":"UNREGISTERED","response":null,"error":null}}"""),
+            json.parseToJsonElement(
+                """{"tok":{"success":false,"http_code":404,"status":"UNREGISTERED","response":null,"error":null}}""",
+            ),
         )
         assertEquals(listOf(PushDeviceResult(success = false, status = "UNREGISTERED")), results)
         assertTrue(PushDeviceResult.parse(json.parseToJsonElement("[]")).isEmpty())
@@ -274,7 +290,11 @@ class AppThemeTest {
 
     @Test
     fun `themes are read from the profile, unknown ones ignored`() {
-        val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; isLenient = true }
+        val json = Json {
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+            isLenient = true
+        }
         val profile = json.decodeFromString<UserProfile>("""{"id":3,"username":"bob","theme":"dark","language":"fr"}""")
         assertEquals(AppTheme.Dark, AppTheme.fromApi(profile.theme))
         assertNull(AppTheme.fromApi("sepia"))

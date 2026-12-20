@@ -21,7 +21,8 @@ import kotlin.math.pow
 enum class TrendSeries(@StringRes val title: Int, val color: Color) {
     Credit(R.string.income, CarbureColors.Green),
     Debit(R.string.spending, CarbureColors.Red),
-    Balance(R.string.balance, CarbureColors.Blue);
+    Balance(R.string.balance, CarbureColors.Blue),
+    ;
 
     /** Raw figure for a month. Income and spending are positive; the balance is signed. */
     fun value(trend: MonthlyTrend): Double = when (this) {

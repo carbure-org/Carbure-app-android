@@ -1,14 +1,14 @@
 package org.carbure.app.core.network
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import org.carbure.app.core.theme.UserProfile
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.category.model.Category
 import org.carbure.app.features.insight.model.Insight
 import org.carbure.app.features.transaction.model.Transaction
-import org.carbure.app.core.theme.UserProfile
 import org.carbure.app.features.trend.model.TrendRow
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -46,17 +46,11 @@ interface CarbureApi {
 
     /** Totals of [months] months, the last one [offset] months before the current one. */
     @GET("budget/trends")
-    suspend fun trends(
-        @Query("months") months: Int,
-        @Query("offset") offset: Int = 0,
-    ): List<TrendRow>
+    suspend fun trends(@Query("months") months: Int, @Query("offset") offset: Int = 0): List<TrendRow>
 
     /** Transactions of a month. */
     @GET("transaction")
-    suspend fun transactions(
-        @Query("month") month: Int,
-        @Query("year") year: Int,
-    ): List<Transaction>
+    suspend fun transactions(@Query("month") month: Int, @Query("year") year: Int): List<Transaction>
 
     /** Every category, the sub-categories included. */
     @GET("category")
@@ -72,10 +66,7 @@ interface CarbureApi {
 
     /** Spending highlights of a month. */
     @GET("budget/insights")
-    suspend fun insights(
-        @Query("month") month: Int,
-        @Query("year") year: Int,
-    ): List<Insight>
+    suspend fun insights(@Query("month") month: Int, @Query("year") year: Int): List<Insight>
 
     /** Marks a transaction as checked. */
     @PUT("transaction/pointed")
@@ -83,10 +74,7 @@ interface CarbureApi {
 
     /** Moves a transaction to another category; the server also points it. */
     @PUT("transaction/category")
-    suspend fun updateTransactionCategory(
-        @Query("id") id: Int,
-        @Query("category") category: Int,
-    )
+    suspend fun updateTransactionCategory(@Query("id") id: Int, @Query("category") category: Int)
 
     /** Sets the budget of a category for a month. */
     @POST("budget")
@@ -123,12 +111,7 @@ interface CarbureApi {
  * challenge; without it, a user who must give a code is refused (403).
  */
 @Serializable
-data class LoginRequest(
-    val username: String,
-    val password: String,
-    val device: DeviceInfo,
-    val mfa: Boolean,
-)
+data class LoginRequest(val username: String, val password: String, val device: DeviceInfo, val mfa: Boolean)
 
 /**
  * Device registered at login, or by `POST device` once signed in, for the push
@@ -150,11 +133,7 @@ data class DeviceInfo(
 
 /** Body of `POST user/login/mfa`: the code answering the challenge of [mfaToken]. */
 @Serializable
-data class MfaLoginRequest(
-    @SerialName("mfa_token") val mfaToken: String,
-    val code: String,
-    val device: DeviceInfo,
-)
+data class MfaLoginRequest(@SerialName("mfa_token") val mfaToken: String, val code: String, val device: DeviceInfo)
 
 /** Body of `POST user/login` and `POST user/login/mfa`: the session, or a two-factor challenge. */
 @Serializable
