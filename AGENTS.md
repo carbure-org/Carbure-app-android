@@ -2,7 +2,7 @@
 
 Rules for coding agents and contributors on Carbure for Android (same conventions as
 [Carbure](https://github.com/carbure-org/Carbure/blob/main/AGENTS.md)). Pending work:
-[TODO.md](TODO.md).
+the [issues](https://github.com/carbure-org/Carbure-app-android/issues).
 
 ## Project
 
@@ -118,5 +118,5 @@ Shared by every carbure-org repository:
   and release builds of both flavors (CI).
 - New logic tested (ViewModel, repository, models).
 - Change of an API call: `e2e/run.sh` green against the current server.
-- `TODO.md` updated, `README.md` and `README.fr.md` updated if behavior changes, and the page
+- Follow-up work in a GitHub issue, `README.md` and `README.fr.md` updated if behavior changes, and the page
   **Applications mobiles** of Carbure-docs (French **and** English).
