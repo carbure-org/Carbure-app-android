@@ -1,0 +1,1 @@
+Version F-Droid signée par le développeur, avec un build reproductible : F-Droid vérifie qu'elle est identique au code source publié.
