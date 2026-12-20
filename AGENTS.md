@@ -76,7 +76,25 @@ e2e/run.sh                               # before a release: against a real serv
   keystore (`.gitignore`); never log a password, a token or a push token.
 - **Release**: `versionName` and `versionCode` (+ 1) change together in
   `app/build.gradle.kts`, then the tag `v<versionName>` is pushed.
-- README in French; code, comments, commits in English.
+- README in English with its French version (see [README](#readme)); code, comments,
+  commits in English.
+
+## README
+
+Shared by every carbure-org repository:
+
+- `README.md` in English, `README.fr.md` its French version, changed together; a language
+  switch at the top of both.
+- Header, in this order: icon, title, language switch, tagline, highlights line, call to
+  action (demo or store buttons), badges, then the YouTube video of the project if it has
+  one (server: the teaser; mobile apps: the mobile video).
+- Badges, flat style, in this order: CI (one or more workflows) · version · platform ·
+  stack · docs · license.
+- Chapters, in this order: Features, the presentation chapters of the project, Getting
+  started, its technical chapters, Development, Support, Contributing, License (in French:
+  Fonctionnalités, Démarrer, Développement, Assistance, Contribuer, Licence).
+- The Carbure README presents the server; each mobile app is presented in its own
+  repository; the organization profile (`carbure-org/.github`) presents the whole project.
 
 ## Issues, branches, PRs and commits
 
@@ -100,5 +118,5 @@ e2e/run.sh                               # before a release: against a real serv
   and release builds of both flavors (CI).
 - New logic tested (ViewModel, repository, models).
 - Change of an API call: `e2e/run.sh` green against the current server.
-- Follow-up work in a GitHub issue, `README.md` updated if behavior changes, and the page
+- Follow-up work in a GitHub issue, `README.md` and `README.fr.md` updated if behavior changes, and the page
   **Applications mobiles** of Carbure-docs (French **and** English).
