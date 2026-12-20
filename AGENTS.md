@@ -62,10 +62,31 @@ cd store && python3 generate.py android  # Google Play visuals (Pillow) from sto
 - Machine-specific notes (JDK, Android SDK, emulator) go in an untracked
   `CLAUDE.local.md`, not here.
 
+## Feature parity
+
+The Android app and the iOS app (`carbure-org/Carbure-app-ios`) offer **the same features**:
+same screens, same behaviors, same data shown, same texts in the 6 languages. Only the look
+and the conventions of each platform differ.
+
+- **The first app that implements a feature is the reference.** The second app follows
+  it: read its pull request and its code first, then reproduce its behavior, its texts
+  (same wording in every language) and its API calls. Diverge only for a platform constraint, and
+  say why in the pull requests of both apps.
+- A feature, or a change of behavior, in this app opens an issue in
+  `carbure-org/Carbure-app-ios` (same title, link to this PR, same milestone), unless it
+  exists; the PR links it. A feature is finished when both apps ship it.
+- When the second app finds a gap or a better solution, it says so in an issue of the
+  first app instead of silently doing something else.
+- The page **Applications mobiles** of Carbure-docs describes the feature once for both
+  apps.
+- Only a feature that cannot exist on the other platform (for example a flavor, a store or
+  a system integration) stays in one app; its PR says so.
+
 ## Rules
 
 - **MVVM**, same split as the iOS app: Compose screen (no logic) → ViewModel (state) →
-  `CarbureRepository` → `CarbureApi`. A feature added to one app is added to the other.
+  `CarbureRepository` → `CarbureApi`. A feature added to one app
+  is added to the other (see [Feature parity](#feature-parity)).
 - **Texts**: every user-facing string is a resource, written in `scripts/gen_strings.py`
   in the 6 languages of the portal (en, fr, de, es, it, pt; same `%1$s` placeholders),
   never by hand in `values*/strings.xml`.
@@ -119,6 +140,8 @@ Shared by every carbure-org repository:
 
 ## Definition of done
 
+- Feature parity: the iOS app already has the feature, or its issue in
+  `carbure-org/Carbure-app-ios` is open and linked (or the PR says why the feature is Android-only).
 - Unit tests green with coverage ≥ 90 %, lint and detekt clean (no new entry in the baseline), `checkFossDependencies` green, debug
   and release builds of both flavors (CI).
 - New logic tested (ViewModel, repository, models).
