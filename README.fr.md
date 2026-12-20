@@ -153,8 +153,7 @@ Firebase, et **`foss`** pour F-Droid, sans aucune bibliothèque de Google, donc 
 ./gradlew jacocoUnitTestCoverageCheck  # tests + couverture, échoue sous 90 % de la logique
                                  # rapport : app/build/reports/jacoco/jacocoUnitTestReport/
 ./gradlew lintPlayDebug lintFossDebug  # lint Android, comme la CI
-./gradlew verifyRoborazziPlayDebug  # tests d'écran : comparés à app/src/test/screenshots, comme la CI
-./gradlew recordRoborazziPlayDebug  # réenregistre les captures après un changement voulu de l'interface
+./gradlew connectedPlayDebugAndroidTest  # tests sur l'émulateur lancé, comme la CI (efface les données de l'app)
 ./gradlew detekt                 # analyse statique (detekt, ktlint, règles Compose), comme la CI
 ./gradlew detekt --auto-correct  # corrige la mise en forme du Kotlin (ktlint)
 ./gradlew checkFossDependencies  # échoue si la variante foss dépend d'une bibliothèque de Google
@@ -162,8 +161,9 @@ Firebase, et **`foss`** pour F-Droid, sans aucune bibliothèque de Google, donc 
 ./gradlew bundlePlayRelease      # App Bundle de Google Play (R8), signé avec keystore.properties
 ```
 
-Avant une release, vérifier la compatibilité avec le serveur (vrai serveur Carbure dans
-Docker, voir [e2e/README.md](e2e/README.md)) :
+La compatibilité avec le serveur (vrai serveur Carbure dans Docker, voir
+[e2e/README.md](e2e/README.md)) est vérifiée par la CI contre `main` du serveur et sa
+dernière release (pull requests sur le code réseau, chaque nuit, à la demande), et en local :
 
 ```bash
 e2e/run.sh
@@ -184,7 +184,9 @@ Même découpage que l'app iOS
 | `core/` | `data/` (dépôt, configuration du serveur, liens de connexion), `network/` (API, session, intercepteurs), `services/` (identifiants chiffrés, appareil, notifications FCM), `theme/` |
 | `shared/` | Composants, thème, formats des montants et des dates, icônes des catégories |
 | `app/src/play/`, `app/src/foss/` | Push des variantes : `FirebasePushProvider` et `CarbureMessagingService` (FCM) dans `play`, `NoPushProvider` dans `foss` |
-| `app/src/test/` | Tests unitaires JUnit |
+| `app/src/test/` | Tests unitaires JUnit, sur la JVM |
+| `app/src/androidTest/` | Tests sur appareil, sur un émulateur : écrans Compose, démarrage de l'app, liens de connexion, App Links, Keystore |
+| `app/src/sharedTest/` | Faux partagés par les tests unitaires et sur appareil |
 | `scripts/gen_strings.py` | Génère `values/strings.xml` (anglais) et `values-fr`, `-de`, `-es`, `-it`, `-pt` depuis une seule table (une colonne par langue) |
 | `store/` | Visuels de Google Play |
 | `fastlane/`, `fdroid/` | Fiche F-Droid et recette de construction |

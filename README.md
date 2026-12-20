@@ -151,8 +151,7 @@ Two *flavors*: **`play`** for Google Play, with the push notifications of Fireba
 ./gradlew jacocoUnitTestCoverageCheck  # tests + coverage, fails under 90 % of the logic
                                  # report: app/build/reports/jacoco/jacocoUnitTestReport/
 ./gradlew lintPlayDebug lintFossDebug  # Android lint, like the CI
-./gradlew verifyRoborazziPlayDebug  # screen tests: compared with app/src/test/screenshots, like the CI
-./gradlew recordRoborazziPlayDebug  # records the screenshots again after a wanted change of the UI
+./gradlew connectedPlayDebugAndroidTest  # device tests on the running emulator, like the CI (clears the data of the app)
 ./gradlew detekt                 # static analysis (detekt, ktlint, Compose rules), like the CI
 ./gradlew detekt --auto-correct  # fixes the Kotlin formatting (ktlint)
 ./gradlew checkFossDependencies  # fails if the foss flavor depends on a Google library
@@ -160,8 +159,9 @@ Two *flavors*: **`play`** for Google Play, with the push notifications of Fireba
 ./gradlew bundlePlayRelease      # Google Play App Bundle (R8), signed with keystore.properties
 ```
 
-Before a release, check the compatibility with the server (a real Carbure server in
-Docker, see [e2e/README.md](e2e/README.md)):
+The compatibility with the server (a real Carbure server in Docker, see
+[e2e/README.md](e2e/README.md)) is checked by the CI against the `main` of the server and its
+latest release (pull requests on the network code, every night, on demand), and locally:
 
 ```bash
 e2e/run.sh
@@ -181,7 +181,9 @@ in memory) → `CarbureApi` (Retrofit).
 | `core/` | `data/` (repository, server configuration, login links), `network/` (API, session, interceptors), `services/` (encrypted credentials, device, FCM notifications), `theme/` |
 | `shared/` | Components, theme, formats of amounts and dates, category icons |
 | `app/src/play/`, `app/src/foss/` | Push of the flavors: `FirebasePushProvider` and `CarbureMessagingService` (FCM) in `play`, `NoPushProvider` in `foss` |
-| `app/src/test/` | JUnit unit tests |
+| `app/src/test/` | JUnit unit tests, on the JVM |
+| `app/src/androidTest/` | Device tests, on an emulator: Compose screens, start of the app, login links, App Links, Keystore |
+| `app/src/sharedTest/` | Fakes shared by the unit and device tests |
 | `scripts/gen_strings.py` | Generates `values/strings.xml` (English) and `values-fr`, `-de`, `-es`, `-it`, `-pt` from a single table (one column per language) |
 | `store/` | Google Play visuals |
 | `fastlane/`, `fdroid/` | F-Droid listing and build recipe |

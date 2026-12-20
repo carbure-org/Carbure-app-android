@@ -30,9 +30,8 @@ class LoginScreenTest : ScreenTest() {
     private val viewModel = LoginViewModel(auth, preferences, credentials, FakeBiometricAuthService(), serverLinks)
 
     @Test
-    fun `signing in needs both credentials, then sends them`() {
+    fun signingInNeedsBothCredentialsThenSendsThem() {
         setScreen { LoginScreen(viewModel = viewModel) }
-        screenshot("login")
         compose.onNodeWithText("Sign In").assertIsNotEnabled()
 
         val fields = compose.onAllNodes(hasSetTextAction())
@@ -46,20 +45,18 @@ class LoginScreenTest : ScreenTest() {
     }
 
     @Test
-    fun `the gear shows the server URL in place of the credentials`() {
+    fun theGearShowsTheServerURLInPlaceOfTheCredentials() {
         setScreen { LoginScreen(viewModel = viewModel) }
 
         compose.onNodeWithContentDescription("Server settings").performClick()
 
         compose.onNodeWithText("Server URL").assertIsDisplayed()
         compose.onNodeWithText("Username").assertDoesNotExist()
-        screenshot("login_server_settings")
     }
 
     @Test
-    fun `the demo is one tap away`() {
+    fun theDemoIsOneTapAway() {
         setScreen(darkTheme = true) { LoginScreen(viewModel = viewModel) }
-        screenshot("login_dark")
 
         compose.onNodeWithText("Try the demo", substring = true, ignoreCase = true).performClick()
         compose.waitForIdle()
