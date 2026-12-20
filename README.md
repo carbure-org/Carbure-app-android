@@ -264,16 +264,6 @@ permission, and the settings say that this version cannot receive any.
 - **App Links**: so that the `https://carbure.org/app/…` links also open the F-Droid app,
   `assetlinks.json` must also list the fingerprint of the foss key above.
 
-### Google Play visuals
-
-The raw screenshots (demo mode, in French, status bar at 9:41) are in `store/raw/`; the
-titled visuals (1260 × 2520), the feature graphic (`feature-graphic.png`, 1024 × 500) and
-the 512 px icon are generated with Pillow:
-
-```bash
-cd store && python3 generate.py android
-```
-
 ## Support
 
 <p>

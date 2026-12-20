@@ -268,16 +268,6 @@ par Firebase, elle n'a **pas de notifications** : ni service Firebase, ni permis
 - **App Links** : pour que les liens `https://carbure.org/app/…` ouvrent aussi l'app de
   F-Droid, `assetlinks.json` doit lister aussi l'empreinte de la clé foss ci-dessus.
 
-### Visuels de Google Play
-
-Les captures brutes (mode démo, en français, barre d'état à 9:41) sont dans `store/raw/` ;
-les visuels titrés (1260 × 2520), l'image de présentation (`feature-graphic.png`,
-1024 × 500) et l'icône 512 px se génèrent avec Pillow :
-
-```bash
-cd store && python3 generate.py android
-```
-
 ## Assistance
 
 <p>
