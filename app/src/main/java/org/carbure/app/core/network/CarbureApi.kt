@@ -152,4 +152,6 @@ data class LoginResponse(
 data class ServerHealth(
     val version: String? = null,
     @SerialName("min_mobile_version") val minMobileVersion: String? = null,
+    /** ISO 4217 code of the amounts, absent from the servers before this setting. */
+    val currency: String? = null,
 )

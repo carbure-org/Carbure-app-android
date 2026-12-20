@@ -7,13 +7,17 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.network.PushDeviceResult
+import org.carbure.app.core.network.ServerHealth
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.category.model.Category
 import org.carbure.app.features.insight.model.Insight
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.features.trend.model.MonthlyTrend
 import org.carbure.app.features.trend.model.TrendRow
+import org.carbure.app.shared.AmountFormatter
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,7 +31,8 @@ import java.time.YearMonth
 class CarbureRepositoryTest {
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api)
+    private val preferences = testPreferences()
+    private val repository = CarbureRepository(api, ServerCurrency(preferences))
     private val now = YearMonth.now()
     private val month = YearMonth.of(2026, 3)
 
@@ -40,6 +45,48 @@ class CarbureRepositoryTest {
         assertEquals(api.categories, repository.categories.value)
         assertEquals("Car", repository.category(2).name)
         assertSame(Category.Unknown, repository.category(99))
+    }
+
+    @After
+    fun resetCurrency() = AmountFormatter.setCurrency(null)
+
+    @Test
+    fun `the currency of the server comes with the categories`() = runTest {
+        api.health = ServerHealth(currency = "CHF")
+
+        repository.loadCategories()
+
+        assertEquals("CHF", AmountFormatter.currencyCode)
+        assertEquals("CHF", preferences.currency)
+    }
+
+    @Test
+    fun `a failed health check keeps the saved currency and the categories`() = runTest {
+        ServerCurrency(preferences).update("CHF")
+        api.failures["health"] = IOException()
+
+        assertTrue(repository.loadCategories())
+
+        assertEquals("CHF", AmountFormatter.currencyCode)
+    }
+
+    @Test
+    fun `no currency or an unknown one means the euro`() {
+        val currency = ServerCurrency(preferences)
+        listOf(null, "", "chf", "CH", "EURO", "€").forEach { code ->
+            currency.update("USD")
+            currency.update(code)
+            assertEquals("EUR", AmountFormatter.currencyCode)
+        }
+    }
+
+    @Test
+    fun `the saved currency is applied at launch`() {
+        preferences.currency = "CHF"
+
+        ServerCurrency(preferences)
+
+        assertEquals("CHF", AmountFormatter.currencyCode)
     }
 
     @Test

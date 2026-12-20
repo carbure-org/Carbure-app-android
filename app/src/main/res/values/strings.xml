@@ -112,8 +112,8 @@
     <string name="selects_category">Selects this category</string>
     <string name="select_budget_line">Select a budget line</string>
     <string name="consumed">Consumed</string>
-    <string name="budget_accessibility_with_budget">%1$s, %2$s euros spent of %3$s euros, %4$s percent used</string>
-    <string name="budget_accessibility_without_budget">%1$s, %2$s euros spent, no budget set</string>
+    <string name="budget_accessibility_with_budget">%1$s, %2$s spent out of %3$s, %4$s percent used</string>
+    <string name="budget_accessibility_without_budget">%1$s, %2$s spent, no budget set</string>
     <string name="budget_editor_for">Budget editor for %1$s</string>
     <string name="edit_budget">Edit budget</string>
     <string name="edit_budget_title">Edit Budget</string>

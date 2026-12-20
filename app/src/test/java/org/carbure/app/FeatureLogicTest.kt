@@ -164,6 +164,7 @@ class AmountFormatterTest {
     @After
     fun resetLocale() {
         AmountFormatter.localeOverride = null
+        AmountFormatter.setCurrency(null)
     }
 
     @Test
@@ -181,9 +182,17 @@ class AmountFormatterTest {
         assertEquals("+€20", AmountFormatter.signedWholeCurrency(20.0))
         assertEquals("€0", AmountFormatter.signedWholeCurrency(0.0))
         assertEquals("€0", AmountFormatter.signedWholeCurrency(-0.3))
-        assertEquals("-350", AmountFormatter.signedWholeNumber(-350.4))
-        assertEquals("+20", AmountFormatter.signedWholeNumber(20.0))
-        assertEquals("0", AmountFormatter.signedWholeNumber(-0.3))
+    }
+
+    @Test
+    fun `amounts carry the currency of the server, with its decimals`() {
+        AmountFormatter.setCurrency("USD")
+        assertEquals("$12.30", AmountFormatter.currency(12.3))
+        assertEquals("-$350", AmountFormatter.signedWholeCurrency(-350.0))
+        assertEquals("2 k$", AmountFormatter.compactCurrency(2_000.0))
+
+        AmountFormatter.setCurrency("JPY")
+        assertEquals("+¥1,200", AmountFormatter.signedCurrency(1_200.0))
     }
 
     @Test

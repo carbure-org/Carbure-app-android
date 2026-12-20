@@ -35,7 +35,7 @@ data class InsightUiState(
  * the next blue for what was planned but not spent, the rest green.
  */
 data class CreditChart(
-    val euroPerSquare: Double,
+    val amountPerSquare: Double,
     val creditSquares: Int,
     val plannedSquares: Int,
     val debitSquares: Int,
@@ -51,8 +51,8 @@ data class CreditChart(
     }
 
     companion object {
-        /** Euros represented by one square before any scaling. */
-        const val BASE_EURO_PER_SQUARE = 100.0
+        /** Amount represented by one square before any scaling. */
+        const val BASE_AMOUNT_PER_SQUARE = 100.0
 
         /** Above this many squares the scale is raised, so the grid stays bounded. */
         const val MAX_SQUARES = 300.0
@@ -60,11 +60,11 @@ data class CreditChart(
         const val SCALE_STEP = 10.0
 
         fun build(credit: Double, planned: Double, debit: Double): CreditChart {
-            var scale = BASE_EURO_PER_SQUARE
+            var scale = BASE_AMOUNT_PER_SQUARE
             while (credit / scale > MAX_SQUARES) scale *= SCALE_STEP
             fun squares(amount: Double) = ceil(amount / scale).toInt()
             return CreditChart(
-                euroPerSquare = scale,
+                amountPerSquare = scale,
                 creditSquares = max(1, squares(credit)),
                 plannedSquares = squares(min(planned, credit)),
                 debitSquares = squares(min(debit, credit)),

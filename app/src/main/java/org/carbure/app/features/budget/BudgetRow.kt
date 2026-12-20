@@ -52,14 +52,14 @@ private object BudgetRowLayout {
 fun BudgetRow(budget: Budget, categories: CategoryTree, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val category = categories.category(budget.id)
     val color = categories.color(category).forTheme()
-    val consumed = AmountFormatter.signedWholeNumber(budget.signedConsumed)
+    val consumed = AmountFormatter.signedWholeCurrency(budget.signedConsumed)
     val amountColor = budget.amountColor(color, LocalDarkTheme.current)
     val description = if (budget.hasBudget) {
         stringResource(
             R.string.budget_accessibility_with_budget,
             category.name,
             consumed,
-            budget.budget.roundToInt().toString(),
+            AmountFormatter.wholeCurrency(budget.budget),
             budget.progress.roundToInt().toString(),
         )
     } else {
@@ -87,7 +87,7 @@ fun BudgetRow(budget: Budget, categories: CategoryTree, onClick: () -> Unit, mod
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(category.name, style = CarbureText.budgetRowName, modifier = Modifier.weight(1f))
                 Text(
-                    AmountFormatter.signedWholeCurrency(budget.signedConsumed),
+                    consumed,
                     style = CarbureText.budgetRowAmount,
                     color = amountColor,
                 )

@@ -105,7 +105,7 @@ class InsightTest {
     @Test
     fun `one square is 100 euros for ordinary incomes`() {
         val chart = CreditChart.build(credit = 5_000.0, planned = 3_000.0, debit = 2_050.0)
-        assertEquals(100.0, chart.euroPerSquare, 0.0)
+        assertEquals(100.0, chart.amountPerSquare, 0.0)
         assertEquals(50, chart.creditSquares)
         assertEquals(30, chart.plannedSquares)
         assertEquals(21, chart.debitSquares)
@@ -117,7 +117,7 @@ class InsightTest {
     @Test
     fun `scale grows tenfold for large incomes and spending is capped at income`() {
         val chart = CreditChart.build(credit = 45_000.0, planned = 0.0, debit = 90_000.0)
-        assertEquals(1_000.0, chart.euroPerSquare, 0.0)
+        assertEquals(1_000.0, chart.amountPerSquare, 0.0)
         assertEquals(45, chart.creditSquares)
         assertEquals(45, chart.debitSquares)
     }

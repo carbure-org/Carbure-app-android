@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.data.ServerSwitcher
 import org.carbure.app.core.network.PushDeviceResult
 import org.carbure.app.core.network.SessionManager
@@ -37,7 +38,7 @@ class SettingsViewModelTest {
     private val credentials = FakeCredentialStore()
     private val biometrics = FakeBiometricAuthService()
     private val tokens = FakePushTokens()
-    private val repository = CarbureRepository(api)
+    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
 
     /** The settings screen, observing the state as it does. */
     private fun TestScope.viewModel() = SettingsViewModel(

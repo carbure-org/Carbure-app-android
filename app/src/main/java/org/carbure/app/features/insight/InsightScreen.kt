@@ -176,7 +176,7 @@ private fun CreditVisualization(state: InsightUiState) {
             }
         }
         Text(
-            stringResource(R.string.square_legend, AmountFormatter.wholeCurrency(chart.euroPerSquare)),
+            stringResource(R.string.square_legend, AmountFormatter.wholeCurrency(chart.amountPerSquare)),
             style = CarbureText.detail,
             color = secondaryText,
         )

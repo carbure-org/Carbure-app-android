@@ -5,6 +5,7 @@ import org.carbure.app.BuildConfig
 import org.carbure.app.FakePushTokens
 import org.carbure.app.R
 import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.core.network.ApiAuthService
 import org.carbure.app.core.network.AuthInterceptor
@@ -95,7 +96,7 @@ class ServerCompatibilityTest {
             ReadOnlyInterceptor(access),
         )
         api = NetworkModule.provideCarbureApi(client, NetworkModule.provideJson())
-        repository = CarbureRepository(api)
+        repository = CarbureRepository(api, ServerCurrency(testPreferences()))
         auth = ApiAuthService(api, session, pushTokens, repository, PushRegistrar(api, session, pushTokens))
     }
 
@@ -125,6 +126,14 @@ class ServerCompatibilityTest {
             "The server needs the app ${health.minMobileVersion}, this is ${BuildConfig.VERSION_NAME}",
             health.requiresUpdate(BuildConfig.VERSION_NAME),
         )
+    }
+
+    /** The currency is sent since server 1.14.0; the app shows euros without it. */
+    @Test
+    fun `the server gives the currency of its amounts`() = runBlocking<Unit> {
+        val currency = auth.health(checkNotNull(TestServer.baseUrl)).currency ?: return@runBlocking
+
+        assertEquals("EUR", currency)
     }
 
     // Login
