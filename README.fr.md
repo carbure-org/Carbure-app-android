@@ -83,8 +83,7 @@ l'app [iPhone](https://github.com/carbure-org/Carbure-app-ios) offre les mêmes 
 
 1. Installez **Carbure** depuis [Google Play](https://play.google.com/store/apps/details?id=org.carbure.app)
    (Android 12 ou plus). Sans services Google (un Fairphone sous /e/OS, par exemple), la
-   version `foss` est la même app sans notifications push, construite pour F-Droid (voir
-   [Publier sur F-Droid](#publier-sur-f-droid)).
+   version `foss` est la même app sans notifications push, construite pour F-Droid.
 2. Saisissez l'adresse de **votre** serveur Carbure, ou touchez **Essayer la démo** pour
    découvrir l'app sur [demo.carbure.org](https://demo.carbure.org/).
 3. Pas encore de serveur ? Installez-le chez vous en quelques minutes :
@@ -126,8 +125,7 @@ l'app [iPhone](https://github.com/carbure-org/Carbure-app-ios) offre les mêmes 
 ### Compiler et tester
 
 Deux variantes (*flavors*) : **`play`** pour Google Play, avec les notifications push de
-Firebase, et **`foss`** pour F-Droid, sans aucune bibliothèque de Google, donc sans push
-(voir [Publier sur F-Droid](#publier-sur-f-droid)).
+Firebase, et **`foss`** pour F-Droid, sans aucune bibliothèque de Google, donc sans push.
 
 ```bash
 ./gradlew assemblePlayDebug      # APK de debug : app/build/outputs/apk/play/debug/
@@ -143,7 +141,7 @@ Firebase, et **`foss`** pour F-Droid, sans aucune bibliothèque de Google, donc 
 ./gradlew detekt --auto-correct  # corrige la mise en forme du Kotlin (ktlint)
 ./gradlew checkFossDependencies  # échoue si la variante foss dépend d'une bibliothèque de Google
 ./gradlew assembleRelease        # builds release minifiés (R8) des deux variantes, non signés sans clé
-./gradlew bundlePlayRelease      # App Bundle de Google Play (R8), signé : voir ci-dessous
+./gradlew bundlePlayRelease      # App Bundle de Google Play (R8), signé avec keystore.properties
 ```
 
 Avant une release, vérifier la compatibilité avec le serveur (vrai serveur Carbure dans
@@ -189,89 +187,6 @@ python3 scripts/gen_strings.py
    que la langue soit proposée dans les réglages de l'app (Android 13 et suivants) ;
 4. compléter la liste des langues de ce README et de `README.md`, puis `./gradlew lintPlayDebug`
    (signale une traduction manquante).
-
-### Publier sur Google Play
-
-L'App Bundle (`.aab`) est signé avec la **clé d'upload** ; Google Play le re-signe avec la
-clé de l'app (Play App Signing). La clé d'upload et ses mots de passe ne sont **jamais**
-versionnés (`.gitignore` : `keystore.properties`, `*.jks`).
-
-**En local**, avec un fichier `keystore.properties` à la racine du projet (ou un lien vers
-celui gardé hors du dépôt) :
-
-```properties
-storeFile=/chemin/vers/carbure-upload.jks
-storePassword=…
-keyAlias=upload
-keyPassword=…
-```
-
-```bash
-./gradlew bundlePlayRelease
-# app/build/outputs/bundle/playRelease/app-play-release.aab
-```
-
-**Version** : `versionName` et `versionCode` sont écrits dans `app/build.gradle.kts`, où
-F-Droid les lit aussi. À chaque release, les deux changent dans un commit (`versionCode` + 1 :
-chaque envoi sur Google Play en exige un plus grand), puis le tag `v<versionName>` est poussé.
-Sans `keystore.properties` ni les variables ci-dessous, l'App Bundle n'est pas signé.
-
-**Par la CI** : le workflow `Release` construit l'App Bundle signé et l'APK F-Droid signé
-(voir [Publier sur F-Droid](#publier-sur-f-droid)) à chaque tag `vX.Y.Z` (joints à la
-release GitHub, avec leur SHA-256) ou à la demande (*Run workflow*, artefacts du run). Le
-workflow échoue si le tag n'est pas `v<versionName>` ou si le `versionCode` n'est pas plus
-grand que celui du tag précédent.
-Secrets du dépôt :
-
-| Secret | Contenu |
-|---|---|
-| `ANDROID_KEYSTORE_BASE64` | le fichier `.jks` en base64 (`base64 -w0 carbure-upload.jks`) |
-| `ANDROID_KEYSTORE_PASSWORD` | mot de passe du keystore |
-| `ANDROID_KEY_ALIAS` | alias de la clé (`upload`) |
-| `ANDROID_KEY_PASSWORD` | mot de passe de la clé |
-| `GOOGLE_SERVICES_JSON_BASE64` | `app/google-services.json` du projet Firebase, en base64 (`base64 -w0 google-services.json`) : sans lui, la release échoue |
-| `ANDROID_FOSS_KEYSTORE_BASE64` | le keystore de la clé foss (`carbure-foss-release.p12`) en base64 |
-| `ANDROID_FOSS_KEYSTORE_PASSWORD`, `ANDROID_FOSS_KEY_ALIAS`, `ANDROID_FOSS_KEY_PASSWORD` | ses mots de passe et son alias (`carbure-foss`) |
-
-**Notifications push** : sans `app/google-services.json` (jamais versionné, voir
-`.gitignore`), l'app se compile et fonctionne, sans push. Avec ce fichier du projet
-Firebase de Carbure, le plugin Google Services est téléchargé et appliqué automatiquement
-(sans lui, il n'est même pas téléchargé) ; la release l'écrit depuis le secret
-`GOOGLE_SERVICES_JSON_BASE64`. La CI des pull requests (`.github/workflows/ci.yml`)
-compile et teste l'app sans Firebase.
-
-### Publier sur F-Droid
-
-La variante **`foss`** est celle de F-Droid (et des téléphones sans services Google, comme
-un Fairphone sous /e/OS) : aucune bibliothèque propriétaire de Google, vérifié par
-`./gradlew checkFossDependencies` dans la CI. Le serveur ne sachant envoyer de push que
-par Firebase, elle n'a **pas de notifications** : ni service Firebase, ni permission
-`POST_NOTIFICATIONS`, et les réglages indiquent que cette version ne peut pas en recevoir.
-
-- **Build reproductible** : F-Droid compile lui-même la variante `foss` depuis le tag
-  `v<versionName>` (JDK 21, sans le fichier `gradle/gradle-daemon-jvm.properties`, sans
-  aucune modification des fichiers de build), vérifie que son APK non signé est
-  `carbure-foss-<version>.apk` de la release GitHub sans sa signature, puis distribue ce
-  dernier, signé avec **notre clé foss** (empreinte SHA-256 du certificat
-  `d825675b1ed49fbc689b3226ee2178b4401f45c5f83a74248ecdaed925617947`, `AllowedAPKSigningKeys`
-  de la recette). Le workflow `Release` construit cet APK comme F-Droid, vérifie sa
-  signature et le reconstruit une seconde fois, non signé, pour le comparer
-  (`apksigcopier compare`). Le build est déterministe : ni hash git
-  (`vcsInfo.include = false`), ni liste chiffrée des dépendances, ni date ou chemin.
-- **Clé foss** : distincte de la clé d'upload et de la clé de Google Play. Elle ne doit
-  jamais être perdue (sans elle, plus de mise à jour pour les utilisateurs F-Droid) : en
-  local, `foss.storeFile`, `foss.storePassword`, `foss.keyAlias`, `foss.keyPassword` dans
-  `keystore.properties`. L'app de Google Play et celle de F-Droid ont le même identifiant
-  mais pas la même signature : il faut désinstaller l'une pour installer l'autre.
-- **Recette** : `fdroid/org.carbure.app.yml`, à proposer par une merge request au dépôt
-  [fdroiddata](https://gitlab.com/fdroid/fdroiddata). Ensuite F-Droid suit les nouveaux tags
-  tout seul (`UpdateCheckMode: Tags`), avec le `versionName` et le `versionCode` de
-  `app/build.gradle.kts`.
-- **Fiche** : titre, descriptions, icône, captures et notes de version dans
-  `fastlane/metadata/android/<langue>/`, lus par F-Droid à chaque version. Les notes d'une
-  release vont dans `changelogs/<versionCode>.txt` (500 caractères au plus).
-- **App Links** : pour que les liens `https://carbure.org/app/…` ouvrent aussi l'app de
-  F-Droid, `assetlinks.json` doit lister aussi l'empreinte de la clé foss ci-dessus.
 
 ## Assistance
 
