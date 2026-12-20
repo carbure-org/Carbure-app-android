@@ -55,6 +55,18 @@ jobs:
       - name: Static analysis (detekt)
         run: ./gradlew --no-daemon detekt
 
+      # Screens compared with their reference screenshots (app/src/test/screenshots)
+      - name: Screen tests (Roborazzi)
+        run: ./gradlew --no-daemon verifyRoborazziPlayDebug --tests 'org.carbure.app.ui.*'
+
+      - name: Screenshot differences
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: roborazzi-diff
+          path: app/build/outputs/roborazzi
+          if-no-files-found: ignore
+
       # foss flavor (F-Droid): no proprietary library of Google
       - name: foss without Google
         run: ./gradlew --no-daemon checkFossDependencies
