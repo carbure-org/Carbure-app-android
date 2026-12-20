@@ -223,6 +223,7 @@ val coverageExclusions = listOf(
     "**/BudgetEditorKt*.class", "**/BudgetCopyKt*.class", "**/BudgetGraphKt*.class", "**/BudgetRowKt*.class",
     "**/TransactionRowKt*.class", "**/TransactionListKt*.class", "**/TransactionsTabKt*.class",
     "**/RecurringKt*.class",
+    "**/ProfileComponentsKt*.class",
     "**/TrendChartKt*.class", "**/MainTab.class", "**/shared/components/**",
     "**/shared/theme/ThemeKt*.class", "**/shared/theme/TypeKt*.class", "**/shared/theme/CarbureText.class",
     // Android and Firebase platform

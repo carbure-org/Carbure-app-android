@@ -59,10 +59,18 @@ object NetworkModule {
     /** The API, whose relative paths [BaseUrlInterceptor] resolves against the configured server. */
     @Provides
     @Singleton
-    fun provideCarbureApi(client: OkHttpClient, json: Json): CarbureApi = Retrofit.Builder()
+    fun provideCarbureApi(retrofit: Retrofit): CarbureApi = retrofit.create(CarbureApi::class.java)
+
+    /** The routes of the account of the signed-in user. */
+    @Provides
+    @Singleton
+    fun provideProfileApi(retrofit: Retrofit): ProfileApi = retrofit.create(ProfileApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideRetrofit(client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
         .baseUrl(CarbureApi.PLACEHOLDER_BASE_URL)
         .client(client)
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
-        .create(CarbureApi::class.java)
 }
