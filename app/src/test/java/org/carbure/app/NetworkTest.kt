@@ -17,8 +17,8 @@ import org.carbure.app.core.network.ApiAuthService
 import org.carbure.app.core.network.AppUpdateRequiredException
 import org.carbure.app.core.network.AuthInterceptor
 import org.carbure.app.core.network.BaseUrlInterceptor
-import org.carbure.app.core.network.HttpsUpgradeInterceptor
 import org.carbure.app.core.network.CarbureApi
+import org.carbure.app.core.network.HttpsUpgradeInterceptor
 import org.carbure.app.core.network.InvalidServerUrlException
 import org.carbure.app.core.network.LoginResponse
 import org.carbure.app.core.network.LoginResult

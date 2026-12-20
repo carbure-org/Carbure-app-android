@@ -10,8 +10,8 @@ import org.carbure.app.core.data.UserAccess
 import org.carbure.app.core.network.ApiAuthService
 import org.carbure.app.core.network.AuthInterceptor
 import org.carbure.app.core.network.BaseUrlInterceptor
-import org.carbure.app.core.network.HttpsUpgradeInterceptor
 import org.carbure.app.core.network.CarbureApi
+import org.carbure.app.core.network.HttpsUpgradeInterceptor
 import org.carbure.app.core.network.LoginResult
 import org.carbure.app.core.network.MfaChallenge
 import org.carbure.app.core.network.NetworkModule
