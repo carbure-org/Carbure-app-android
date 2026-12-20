@@ -45,8 +45,8 @@ android {
         // Both changed for each release, versionCode + 1: each upload to Google Play needs a
         // greater one. The release workflow checks them against the tag vX.Y.Z, and F-Droid
         // reads them here (literal values)
-        versionCode = 109
-        versionName = "1.14.2"
+        versionCode = 110
+        versionName = "1.15.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
