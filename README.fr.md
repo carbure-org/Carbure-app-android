@@ -25,6 +25,7 @@
 
 <p align="center">
   <a href="https://github.com/carbure-org/Carbure-app-android/actions/workflows/ci.yml"><img src="https://github.com/carbure-org/Carbure-app-android/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/carbure-org/Carbure-app-android/actions/workflows/codeql.yml"><img src="https://github.com/carbure-org/Carbure-app-android/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
   <a href="https://github.com/carbure-org/Carbure-app-android/actions/workflows/ci.yml"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcarbure-org%2FCarbure-app-android%2Fbadges%2Fcoverage.json" alt="Couverture des tests unitaires (lignes)"></a>
   <a href="https://github.com/carbure-org/Carbure-app-android/releases"><img src="https://img.shields.io/github/v/release/carbure-org/Carbure-app-android" alt="Release"></a>
   <a href="https://play.google.com/store/apps/details?id=org.carbure.app"><img src="https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white" alt="Android 12 et plus"></a>
