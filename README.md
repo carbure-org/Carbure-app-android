@@ -53,27 +53,27 @@ Firebase Cloud Messaging). It is available on [**Google Play**](https://play.goo
 
 ## Features
 
-- **Login** to your server (API address), with **fingerprint or face** (strong biometrics:
+- 🔐 **Login** to your server (API address), with **fingerprint or face** (strong biometrics:
   password encrypted by a Keystore key that requires biometrics at each use),
   **two-factor authentication** (TOTP code or recovery code, enrollment with recovery codes)
   and a **demo mode** on [demo.carbure.org](https://demo.carbure.org/).
-- **Login link** (App Link `https://carbure.org/app/?server=…&user=…`, or a QR code scanned
+- 🔗 **Login link** (App Link `https://carbure.org/app/?server=…&user=…`, or a QR code scanned
   by the camera): server and username filled in after confirmation.
-- **Version check**: before each login, `GET /health`; the app refuses a server that
+- 🛡️ **Version check**: before each login, `GET /health`; the app refuses a server that
   requires a newer version of the app (`min_mobile_version`).
-- **Transactions** of the month: categorization (category tree), checking off, filter of
+- 💳 **Transactions** of the month: categorization (category tree), checking off, filter of
   the transactions already checked.
-- **Budgets**: progress per category, ring of the budget spent, sub-budgets, transactions
+- 🎯 **Budgets**: progress per category, ring of the budget spent, sub-budgets, transactions
   of the category, change of the amount of the month.
-- **Insights**: insights of the server and a square chart (spent, planned, left).
-- **Trends** over 24 months: income, spending, balance, selection of a month with the
+- 📊 **Insights**: insights of the server and a square chart (spent, planned, left).
+- 📈 **Trends** over 24 months: income, spending, balance, selection of a month with the
   finger, summary (averages, cumulative balance, months over budget).
-- **Bank synchronization** with a live log (SSE).
-- **Settings**: server, system / light / dark theme (saved in the profile), biometrics,
+- 🔄 **Bank synchronization** with a live log (SSE).
+- ⚙️ **Settings**: server, system / light / dark theme (saved in the profile), biometrics,
   test push notification.
-- **Push notifications** (FCM, "Notifications" channel; Google Play version only):
+- 🔔 **Push notifications** (FCM, "Notifications" channel; Google Play version only):
   synchronization, large expense, watched rule, budget reached.
-- **Languages**: French, English, German, Spanish, Italian and Portuguese, like the web
+- 🌍 **Languages**: French, English, German, Spanish, Italian and Portuguese, like the web
   portal and the iOS app (the language of the phone, or the one chosen for the app in the
   settings of Android 13 and later).
 

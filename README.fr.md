@@ -54,27 +54,27 @@ l'app [iPhone](https://github.com/carbure-org/Carbure-app-ios) offre les mêmes 
 
 ## Fonctionnalités
 
-- **Connexion** à son serveur (adresse de l'API), avec **empreinte ou visage** (biométrie
+- 🔐 **Connexion** à son serveur (adresse de l'API), avec **empreinte ou visage** (biométrie
   forte : mot de passe chiffré par une clé du Keystore qui exige la biométrie à chaque
   usage), **double authentification** (code TOTP ou code de secours, enrôlement avec codes
   de secours) et **mode démo** sur [demo.carbure.org](https://demo.carbure.org/).
-- **Lien de connexion** (App Link `https://carbure.org/app/?server=…&user=…`, ou QR code
+- 🔗 **Lien de connexion** (App Link `https://carbure.org/app/?server=…&user=…`, ou QR code
   scanné par l'appareil photo) : serveur et identifiant pré-remplis après confirmation.
-- **Contrôle de version** : avant chaque connexion, `GET /health` ; l'app refuse un serveur
+- 🛡️ **Contrôle de version** : avant chaque connexion, `GET /health` ; l'app refuse un serveur
   qui exige une version plus récente (`min_mobile_version`).
-- **Transactions** du mois : catégorisation (arborescence des catégories), pointage, filtre
+- 💳 **Transactions** du mois : catégorisation (arborescence des catégories), pointage, filtre
   des transactions déjà pointées.
-- **Budgets** : progression par catégorie, anneau du budget consommé, sous-budgets,
+- 🎯 **Budgets** : progression par catégorie, anneau du budget consommé, sous-budgets,
   transactions de la catégorie, modification du montant du mois.
-- **Aperçus** : insights du serveur et graphique en carrés (dépensé, prévu, reste).
-- **Tendances** sur 24 mois : revenus, dépenses, solde, sélection d'un mois au doigt,
+- 📊 **Aperçus** : insights du serveur et graphique en carrés (dépensé, prévu, reste).
+- 📈 **Tendances** sur 24 mois : revenus, dépenses, solde, sélection d'un mois au doigt,
   synthèse (moyennes, solde cumulé, mois en dépassement).
-- **Synchronisation bancaire** avec journal en direct (SSE).
-- **Réglages** : serveur, thème système / clair / sombre (enregistré dans le profil),
+- 🔄 **Synchronisation bancaire** avec journal en direct (SSE).
+- ⚙️ **Réglages** : serveur, thème système / clair / sombre (enregistré dans le profil),
   biométrie, notification push de test.
-- **Notifications push** (FCM, canal « Notifications » ; version Google Play seulement) :
+- 🔔 **Notifications push** (FCM, canal « Notifications » ; version Google Play seulement) :
   synchronisation, dépense importante, règle surveillée, budget atteint.
-- **Langues** : français, anglais, allemand, espagnol, italien et portugais, comme le
+- 🌍 **Langues** : français, anglais, allemand, espagnol, italien et portugais, comme le
   portail web et l'app iOS (celle du téléphone, ou celle choisie pour l'app dans les
   réglages d'Android 13 et suivants).
 
