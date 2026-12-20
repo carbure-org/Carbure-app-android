@@ -257,7 +257,7 @@ cd store && python3 generate.py android
 
 ## État
 
-Tâches restantes (App Links, projet Firebase…) : [TODO.md](TODO.md).
+Tâches restantes : [issues](https://github.com/carbure-org/Carbure-app-android/issues).
 
 ## Assistance
 
@@ -275,7 +275,8 @@ signale en privé ([SECURITY.md](https://github.com/carbure-org/Carbure/blob/mai
 ## Contribuer
 
 Les contributions sont les bienvenues : lisez [AGENTS.md](AGENTS.md) (règles du code,
-issues, branches et pull requests) et choisissez une tâche dans [TODO.md](TODO.md). Si
+issues, branches et pull requests) et choisissez une tâche dans les
+[issues](https://github.com/carbure-org/Carbure-app-android/issues). Si
 Carbure vous est utile, une ⭐ sur le [dépôt principal](https://github.com/carbure-org/Carbure)
 aide d'autres personnes à le découvrir.
 
