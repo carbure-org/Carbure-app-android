@@ -52,7 +52,7 @@ of this repository. The App Links file `docs/.well-known/assetlinks.json` lives 
 ./gradlew checkFossDependencies          # foss flavor without any Google library
 ./gradlew assembleDebug assembleRelease  # both flavors, release minified by R8, as the CI
 python3 scripts/gen_strings.py           # after changing a text
-e2e/run.sh                               # against a real server (../Carbure); in the CI: Server compatibility
+e2e/run.sh                               # before a release: against a real server (../Carbure)
 cd store && python3 generate.py android  # Google Play visuals (Pillow) from store/raw/ (demo mode, French, 9:41):
                                          # titled 1260 × 2520, feature-graphic.png 1024 × 500, 512 px icon
 ```
@@ -106,6 +106,11 @@ and the conventions of each platform differ.
   keystore (`.gitignore`); never log a password, a token or a push token.
 - **Release**: `versionName` and `versionCode` (+ 1) change together in
   `app/build.gradle.kts`, then the tag `v<versionName>` is pushed.
+- **Tests**: the CI of every carbure-org repository runs only the lint and the unit tests
+  (and builds). End-to-end tests run only in
+  [Carbure-release](https://github.com/carbure-org/Carbure-release), on the complete
+  environment (`./run.sh`: every component together, before a release); a component keeps
+  its end-to-end tests in its repository, but no CI job of its own runs them.
 - README in English with its French version (see [README](#readme)); code, comments,
   commits in English.
 
@@ -149,7 +154,6 @@ Shared by every carbure-org repository:
 - Unit tests green with coverage ≥ 90 %, lint and detekt clean (a finding is fixed, or suppressed in place with its reason), `checkFossDependencies` green, debug
   and release builds of both flavors (CI).
 - New logic tested (ViewModel, repository, models).
-- Change of an API call: the `Server compatibility` workflow green (main and latest release
-  of the server), or `e2e/run.sh` locally.
+- Change of an API call: `e2e/run.sh` green against the current server.
 - Follow-up work in a GitHub issue, `README.md` and `README.fr.md` updated if behavior changes, and the page
   **Applications mobiles** of Carbure-docs (French **and** English).
