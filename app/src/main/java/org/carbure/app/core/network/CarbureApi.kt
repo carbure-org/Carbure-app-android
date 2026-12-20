@@ -156,6 +156,9 @@ data class LoginResponse(
 @Serializable
 data class ChangeMarker(val version: Int = 0)
 
+/** First server with the note of the budgets. */
+private const val BUDGET_NOTES_VERSION = "1.13.0"
+
 /** Body of `GET health`. */
 @Serializable
 data class ServerHealth(
@@ -174,9 +177,5 @@ data class ServerHealth(
     private fun isAtLeast(minimum: String): Boolean {
         val release = version.orEmpty().removePrefix("v")
         return release.isNotEmpty() && (!release.first().isDigit() || compareVersions(release, minimum) >= 0)
-    }
-
-    private companion object {
-        const val BUDGET_NOTES_VERSION = "1.13.0"
     }
 }
