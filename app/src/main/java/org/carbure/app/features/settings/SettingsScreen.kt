@@ -118,7 +118,6 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel:
             ) {
                 ServerSection(state, serverCheck, viewModel::onUrlChange, viewModel::testServer, viewModel::save)
                 CurrentServerSection(state.serverUrl)
-                AppearanceSection()
                 BiometricSection(state, viewModel::setBiometricEnabled)
                 NotificationsSection(state, viewModel::sendTestPush)
                 ResetSection(state, viewModel::resetToDefault)
