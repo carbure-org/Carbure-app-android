@@ -11,6 +11,22 @@
 </p>
 
 <p align="center">
+  <strong>🔐 Empreinte ou visage · 🔔 Notifications push · 🌍 Six langues</strong>
+</p>
+
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=org.carbure.app"><img src="https://img.shields.io/badge/Google_Play-Android-01875F?style=for-the-badge&logo=googleplay&logoColor=white" alt="Disponible sur Google Play (Android)"></a><br>
+  <sub>📱 Gratuite, sans publicité ni collecte de données, connectée à <strong>votre</strong> serveur</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/carbure-org/Carbure-app-android/actions/workflows/ci.yml"><img src="https://github.com/carbure-org/Carbure-app-android/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/carbure-org/Carbure-app-android/releases"><img src="https://img.shields.io/github/v/release/carbure-org/Carbure-app-android" alt="Release"></a>
+  <a href="https://carbure.org/applications-mobiles/"><img src="https://img.shields.io/badge/docs-carbure.org-EF4860" alt="Docs"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+</p>
+
+<p align="center">
   <img src="store/raw/tx.png" alt="Transactions du mois" width="22%">
   <img src="store/raw/budget.png" alt="Budgets du mois" width="22%">
   <img src="store/raw/insights.png" alt="Aperçus du mois" width="22%">
@@ -19,9 +35,10 @@
 
 L'app se connecte à **votre** serveur Carbure, par son API REST : aucune donnée ne passe
 par un service tiers, sauf les notifications push (relais
-Carbure Push, puis Firebase Cloud Messaging).
-Elle reprend les écrans de l'app [iPhone](https://github.com/carbure-org/Carbure-app-ios) et
-sera prochainement disponible sur **Google Play**.
+[Carbure Push](https://carbure.org/applications-mobiles/#notifications-push), puis Firebase
+Cloud Messaging). Elle est disponible sur
+[**Google Play**](https://play.google.com/store/apps/details?id=org.carbure.app) (Android 12) ;
+l'app [iPhone](https://github.com/carbure-org/Carbure-app-ios) offre les mêmes écrans.
 
 👉 **Fonctionnalités détaillées, écran par écran : [carbure.org/applications-mobiles](https://carbure.org/applications-mobiles/)**
 
@@ -226,9 +243,28 @@ cd store && python3 generate.py android
 
 ## État
 
-Tâches restantes (projet Firebase, signature de release et App Links…) :
-[TODO.md](TODO.md).
+Tâches restantes (App Links, projet Firebase…) : [TODO.md](TODO.md).
+
+## Assistance
+
+<p>
+  <a href="https://discord.gg/QsxYw4Rx9D"><img src="https://img.shields.io/badge/Discord-Rejoindre%20le%20serveur-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Rejoindre le serveur Discord de Carbure"></a>
+  <a href="https://www.youtube.com/@carbure-org"><img src="https://img.shields.io/badge/YouTube-Voir%20les%20vid%C3%A9os-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Voir les vidéos de Carbure sur YouTube"></a>
+</p>
+
+Questions et entraide sur le [Discord](https://discord.gg/QsxYw4Rx9D), FAQ dans
+l'[assistance](https://carbure.org/assistance/). Un bug de l'app ?
+[Ouvrez une issue](https://github.com/carbure-org/Carbure-app-android/issues) ; un bug du serveur va
+dans le dépôt [Carbure](https://github.com/carbure-org/Carbure/issues). Une faille de sécurité se
+signale en privé ([SECURITY.md](https://github.com/carbure-org/Carbure/blob/main/SECURITY.md)).
+
+## Contribuer
+
+Les contributions sont les bienvenues : lisez [AGENTS.md](AGENTS.md) (règles du code,
+issues, branches et pull requests) et choisissez une tâche dans [TODO.md](TODO.md). Si
+Carbure vous est utile, une ⭐ sur le [dépôt principal](https://github.com/carbure-org/Carbure)
+aide d'autres personnes à le découvrir.
 
 ## Licence
 
-[MIT](LICENSE), comme le serveur Carbure. © 2023-2026 Ludovic Toinel.
+[MIT](LICENSE) © 2023-2026 Ludovic Toinel, comme le serveur Carbure.
