@@ -36,11 +36,13 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(
         baseUrlInterceptor: BaseUrlInterceptor,
+        httpsUpgradeInterceptor: HttpsUpgradeInterceptor,
         authInterceptor: AuthInterceptor,
         readOnlyInterceptor: ReadOnlyInterceptor,
     ): OkHttpClient {
         val builder = OkHttpClient.Builder()
             .addInterceptor(baseUrlInterceptor)
+            .addInterceptor(httpsUpgradeInterceptor)
             .addInterceptor(authInterceptor)
             .addInterceptor(readOnlyInterceptor)
             .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
