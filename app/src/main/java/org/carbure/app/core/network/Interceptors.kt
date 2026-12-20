@@ -58,11 +58,8 @@ class HttpsUpgradeInterceptor @Inject constructor(
         val redirectedToHttps = response.priorResponse != null && !request.isHttps &&
             response.request.url == request.url.toHttps()
         val server = ServerConfiguration.httpUrl(preferences.serverUrl.value)
-        if (redirectedToHttps && !session.isDemo && server != null &&
-            request.url.toString().startsWith(server.toString())
-        ) {
-            preferences.setServerUrl(server.toHttps().toString())
-        }
+            ?.takeIf { !session.isDemo && request.url.toString().startsWith(it.toString()) }
+        if (redirectedToHttps && server != null) preferences.setServerUrl(server.toHttps().toString())
         return response
     }
 
