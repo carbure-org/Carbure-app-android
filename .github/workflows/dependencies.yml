@@ -2,9 +2,9 @@
 # - Each push on main sends the Gradle dependencies to the dependency graph of GitHub, which
 #   GitHub cannot read from build.gradle.kts by itself: base of the reviews, and of the
 #   Dependabot alerts.
-# - Each pull request sends its own, then the review fails on a dependency it adds or updates
-#   with a known vulnerability of high severity, or with a license the MIT license of the app
-#   cannot ship with.
+# - Each pull request sends its own, then the review fails on a library of the APKs it adds or
+#   updates with a known vulnerability of high severity, or on a dependency with a license the
+#   MIT license of the app cannot ship with.
 name: Dependencies
 
 on:
@@ -39,7 +39,13 @@ jobs:
           distribution: temurin
           java-version: '25'
 
+      # Everything the build resolves is sent; only the libraries shipped in the APKs (release
+      # runtime classpath of play and foss) are in the 'runtime' scope, the one the review fails
+      # on. The build tools (Gradle plugins, lint, tests) are in the 'development' scope:
+      # reported by the review and by the Dependabot alerts, without failing it
       - uses: gradle/actions/dependency-submission@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        env:
+          DEPENDENCY_GRAPH_RUNTIME_INCLUDE_CONFIGURATIONS: '(play|foss)ReleaseRuntimeClasspath'
 
   review:
     name: Dependency review
@@ -54,6 +60,7 @@ jobs:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
+          fail-on-scopes: runtime
           deny-licenses: AGPL-1.0-only, AGPL-1.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later, GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, SSPL-1.0
           # The graph of the pull request may still be processed by GitHub
           retry-on-snapshot-warnings: true
