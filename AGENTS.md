@@ -59,6 +59,9 @@ cd store && python3 generate.py android  # Google Play visuals (Pillow) from sto
 ## Local environment
 
 - LF line endings.
+- Git hooks of the repository, once per clone: `git config core.hooksPath .githooks`
+  (pre-commit: no secret, `strings.xml` generated; commit-msg: Conventional Commits;
+  pre-push: detekt and unit tests). The CI stays the reference.
 - Machine-specific notes (JDK, Android SDK, emulator) go in an untracked
   `CLAUDE.local.md`, not here.
 

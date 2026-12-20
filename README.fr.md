@@ -122,6 +122,23 @@ l'app [iPhone](https://github.com/carbure-org/Carbure-app-ios) offre les mêmes 
   (`http://10.0.2.2:8000/api/` depuis l'émulateur). Le HTTP en clair est autorisé pour
   les serveurs du réseau local.
 
+### Hooks git
+
+Une fois par clone, les hooks du dépôt (`.githooks/`) attrapent avant un commit ou un push
+ce que la CI refuserait :
+
+```bash
+git config core.hooksPath .githooks
+```
+
+| Hook | Vérification |
+|---|---|
+| `pre-commit` | aucun secret (`google-services.json`, `keystore.properties`, keystores) ; `strings.xml` générés depuis `scripts/gen_strings.py` |
+| `commit-msg` | Conventional Commits (`type(scope): description`), comme les titres des pull requests |
+| `pre-push` | `./gradlew detekt testPlayDebugUnitTest` (une à deux minutes) |
+
+`--no-verify` les saute (`git commit --no-verify`, `git push --no-verify`).
+
 ### Compiler et tester
 
 Deux variantes (*flavors*) : **`play`** pour Google Play, avec les notifications push de

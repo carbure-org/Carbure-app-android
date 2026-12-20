@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Before each commit, the quick checks (git config core.hooksPath .githooks, see AGENTS.md):
+# no secret, and texts generated from scripts/gen_strings.py. Skipped by git commit --no-verify.
+set -euo pipefail
+
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+
+# Secrets: Firebase configuration, signing passwords and keys (also against git add --force)
+secrets="$(grep -E '(^|/)(google-services\.json|keystore\.properties)$|\.(jks|keystore|p12|pfx)$' <<<"$staged" || true)"
+if [[ -n "$secrets" ]]; then
+    echo "pre-commit: never commit a secret (AGENTS.md):" >&2
+    sed 's/^/  /' <<<"$secrets" >&2
+    echo "Unstage it: git restore --staged <file>" >&2
+    exit 1
+fi
+
+# Texts: values*/strings.xml are generated, never edited by hand
+if grep -qE '^scripts/gen_strings\.py$|^app/src/main/res/values[^/]*/strings\.xml$' <<<"$staged"; then
+    python3 scripts/gen_strings.py >/dev/null
+    if ! git diff --quiet -- 'app/src/main/res/values*/strings.xml'; then
+        echo "pre-commit: the strings.xml files did not match scripts/gen_strings.py." >&2
+        echo "They are generated again now: review them, add them, then commit." >&2
+        exit 1
+    fi
+fi

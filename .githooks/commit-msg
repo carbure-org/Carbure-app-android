@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# The first line of each commit follows Conventional Commits, as the title of the pull
+# requests (.github/workflows/pr-title.yml, AGENTS.md). Skipped by git commit --no-verify.
+set -euo pipefail
+
+subject="$(head -n 1 "$1")"
+
+# Commits made by git itself, squashed or rewritten before the merge
+case "$subject" in
+    "Merge "* | "Revert \""* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+
+types='feat|fix|security|perf|refactor|docs|test|ci|chore|build|revert'
+pattern="^($types)(\([a-z0-9._/-]+\))?!?: [^A-Z[:space:]](.*[^.[:space:]])?$"
+if [[ "$subject" =~ $pattern ]]; then
+    exit 0
+fi
+
+{
+    echo "commit-msg: the first line must follow Conventional Commits: 'type(scope): description'"
+    echo "  - type: ${types//|/, }"
+    echo "  - optional scope in parentheses, optional '!' for a breaking change"
+    echo "  - the description starts with a lowercase letter and does not end with a period"
+    echo "  got: $subject"
+} >&2
+exit 1
