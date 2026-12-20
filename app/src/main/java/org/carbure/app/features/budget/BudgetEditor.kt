@@ -152,8 +152,9 @@ private fun AmountChoice(
     }
 }
 
+/** One of the choices of a group, only one of which is selected. */
 @Composable
-private fun ChoiceRow(text: String, selected: Boolean, onSelect: () -> Unit) {
+internal fun ChoiceRow(text: String, selected: Boolean, onSelect: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onSelect)
             .padding(vertical = 8.dp),

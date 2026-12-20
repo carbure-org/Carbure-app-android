@@ -126,6 +126,13 @@
     <string name="budget_none">Kein Budget für diese Kategorie</string>
     <string name="budget_note">Notiz</string>
     <string name="budget_note_placeholder">Z. B. Kantine + Ferienbetreuung</string>
+    <string name="budget_own_transactions">%1$s (ohne Unterkategorie)</string>
+    <string name="budget_copy_button">Budgets aus dem Vormonat übernehmen (%1$s)</string>
+    <string name="budget_copy_title">Budgets übernehmen</string>
+    <string name="budget_copy_help">Übernimmt die Budgets des Vormonats (%1$s) in den angezeigten Monat.</string>
+    <string name="budget_copy_missing">Nur ergänzen (bereits erfasste Beträge behalten)</string>
+    <string name="budget_copy_overwrite">Budgets des angezeigten Monats überschreiben</string>
+    <string name="budget_copy_confirm">Übernehmen</string>
     <string name="hide_budget_graph">Budgetdiagramm ausblenden</string>
     <string name="show_budget_graph">Budgetdiagramm anzeigen</string>
     <string name="square_legend">1 Kästchen = %1$s</string>

@@ -126,6 +126,13 @@
     <string name="budget_none">Pas de budget pour cette catégorie</string>
     <string name="budget_note">Note</string>
     <string name="budget_note_placeholder">Ex. : cantine + centre de loisirs</string>
+    <string name="budget_own_transactions">%1$s (hors sous-catégories)</string>
+    <string name="budget_copy_button">Recopier les budgets du mois précédent (%1$s)</string>
+    <string name="budget_copy_title">Recopier les budgets</string>
+    <string name="budget_copy_help">Recopie les budgets du mois précédent (%1$s) vers le mois affiché.</string>
+    <string name="budget_copy_missing">Compléter seulement (garder les montants déjà saisis)</string>
+    <string name="budget_copy_overwrite">Écraser les budgets du mois affiché</string>
+    <string name="budget_copy_confirm">Recopier</string>
     <string name="hide_budget_graph">Masquer le graphique</string>
     <string name="show_budget_graph">Afficher le graphique</string>
     <string name="square_legend">1 carré = %1$s</string>

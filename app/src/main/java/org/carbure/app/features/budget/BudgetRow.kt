@@ -52,6 +52,7 @@ private object BudgetRowLayout {
 @Composable
 fun BudgetRow(budget: Budget, categories: CategoryTree, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val category = categories.category(budget.id)
+    val name = budget.displayedName(category)
     val color = categories.color(category).forTheme()
     val consumed = AmountFormatter.signedWholeCurrency(budget.signedConsumed)
     val amountColor = budget.amountColor(color, LocalDarkTheme.current)
@@ -59,13 +60,13 @@ fun BudgetRow(budget: Budget, categories: CategoryTree, onClick: () -> Unit, mod
     val description = if (budget.hasBudget) {
         stringResource(
             R.string.budget_accessibility_with_budget,
-            category.name,
+            name,
             consumed,
             AmountFormatter.wholeCurrency(budget.budget),
             budget.progress.roundToInt().toString(),
         )
     } else {
-        stringResource(R.string.budget_accessibility_without_budget, category.name, consumed)
+        stringResource(R.string.budget_accessibility_without_budget, name, consumed)
     }
 
     Row(
@@ -90,7 +91,7 @@ fun BudgetRow(budget: Budget, categories: CategoryTree, onClick: () -> Unit, mod
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(category.name, style = CarbureText.budgetRowName, modifier = Modifier.weight(1f))
+                Text(name, style = CarbureText.budgetRowName, modifier = Modifier.weight(1f))
                 Text(
                     consumed,
                     style = CarbureText.budgetRowAmount,

@@ -77,11 +77,13 @@ class CategoryTreeTest {
                 Transaction(10, category = 2, pointed = 0),
                 Transaction(11, category = 3, pointed = 1),
                 Transaction(12, category = 4, pointed = 0),
+                Transaction(13, category = 1, pointed = 1),
             ),
             categories = tree,
         )
-        assertEquals(listOf(10, 11), state.filtered(1).map { it.id })
-        assertEquals(listOf(10, 11, 12), state.filtered(TransactionUiState.ALL_CATEGORIES).map { it.id })
+        assertEquals(listOf(10, 11, 13), state.filtered(1).map { it.id })
+        assertEquals("not those of the sub-categories", listOf(13), state.filtered(1, ownOnly = true).map { it.id })
+        assertEquals(listOf(10, 11, 12, 13), state.filtered(TransactionUiState.ALL_CATEGORIES).map { it.id })
         assertEquals(
             listOf(10, 12),
             state.copy(hidePointed = true).filtered(TransactionUiState.ALL_CATEGORIES).map { it.id },

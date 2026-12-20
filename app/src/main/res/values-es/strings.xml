@@ -126,6 +126,13 @@
     <string name="budget_none">Sin presupuesto para esta categoría</string>
     <string name="budget_note">Nota</string>
     <string name="budget_note_placeholder">P. ej.: comedor + campamento</string>
+    <string name="budget_own_transactions">%1$s (sin subcategoría)</string>
+    <string name="budget_copy_button">Copiar los presupuestos del mes anterior (%1$s)</string>
+    <string name="budget_copy_title">Copiar los presupuestos</string>
+    <string name="budget_copy_help">Copia los presupuestos del mes anterior (%1$s) al mes mostrado.</string>
+    <string name="budget_copy_missing">Solo completar (conservar los importes ya definidos)</string>
+    <string name="budget_copy_overwrite">Sobrescribir los presupuestos del mes mostrado</string>
+    <string name="budget_copy_confirm">Copiar</string>
     <string name="hide_budget_graph">Ocultar el gráfico del presupuesto</string>
     <string name="show_budget_graph">Mostrar el gráfico del presupuesto</string>
     <string name="square_legend">1 cuadro = %1$s</string>

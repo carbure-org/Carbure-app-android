@@ -73,7 +73,7 @@ class ServerCompatibilityTest {
         const val NEW_BUDGET = 150.0
         const val NOTE = "cantine + été"
 
-        /** First server with the note of the budgets. */
+        /** First server with the note of the budgets and the transactions of a parent itself. */
         const val BUDGET_NOTE_VERSION = "1.13.0"
         const val TREND_MONTHS = 3
         const val MEMBER_ROLE = "member"
@@ -310,6 +310,36 @@ class ServerCompatibilityTest {
         assertTrue(repository.createBudget(DataSet.FOOD, Values.NEW_BUDGET, month))
         assertFalse(food().isSumOfChildren)
         assertEquals(Values.NEW_BUDGET, food().budget, 0.0)
+    }
+
+    @Test
+    fun `the budgets of a month are copied to the next one`() = runBlocking<Unit> {
+        signIn()
+        val next = month.plusMonths(1)
+        assertTrue(repository.createBudget(DataSet.RESTAURANT, Values.NEW_BUDGET, month))
+        assertTrue(repository.loadBudgets(next))
+        assertTrue("the next month has no budget yet", repository.canCopyBudgets.value)
+
+        assertTrue(repository.copyBudgets(next, overwrite = false))
+
+        assertFalse(repository.canCopyBudgets.value)
+        repository.loadSubBudgets(next, DataSet.FOOD)
+        assertEquals(Values.NEW_BUDGET, repository.subBudgets.value.first { it.id == DataSet.RESTAURANT }.budget, 0.0)
+    }
+
+    @Test
+    fun `the transactions put on a parent category itself are listed with its sub-budgets`() = runBlocking<Unit> {
+        if (!serverIsAtLeast(Values.BUDGET_NOTE_VERSION)) return@runBlocking
+        signIn()
+        repository.loadCategories()
+        repository.loadTransactions(month)
+        assertTrue(repository.updateTransactionCategory(transaction(DataSet.UNCATEGORIZED_LABEL), DataSet.FOOD))
+
+        repository.loadSubBudgets(month, DataSet.FOOD)
+
+        val own = repository.subBudgets.value.single { it.own }
+        assertEquals(DataSet.FOOD, own.id)
+        assertTrue(own.consummed > 0)
     }
 
     @Test

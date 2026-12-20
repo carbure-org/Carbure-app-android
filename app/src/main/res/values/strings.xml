@@ -127,6 +127,13 @@
     <string name="budget_none">No budget for this category</string>
     <string name="budget_note">Note</string>
     <string name="budget_note_placeholder">E.g. school canteen + holiday club</string>
+    <string name="budget_own_transactions">%1$s (no sub-category)</string>
+    <string name="budget_copy_button">Copy budgets from %1$s</string>
+    <string name="budget_copy_title">Copy the budgets</string>
+    <string name="budget_copy_help">Copies the budgets of %1$s to the displayed month.</string>
+    <string name="budget_copy_missing">Fill in only (keep the amounts already set)</string>
+    <string name="budget_copy_overwrite">Overwrite the budgets of the displayed month</string>
+    <string name="budget_copy_confirm">Copy</string>
     <string name="hide_budget_graph">Hide budget graph</string>
     <string name="show_budget_graph">Show budget graph</string>
     <string name="square_legend">1 square = %1$s</string>

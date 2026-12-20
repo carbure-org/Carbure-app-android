@@ -24,11 +24,16 @@ data class TransactionUiState(
 ) {
     /**
      * Transactions of [categoryId] and its sub-categories ([ALL_CATEGORIES] for every
-     * one), without the pointed ones when [hidePointed] is on.
+     * one), without those of the sub-categories with [ownOnly], nor the pointed ones when
+     * [hidePointed] is on.
      */
-    fun filtered(categoryId: Int): List<Transaction> = transactions.filter { transaction ->
+    fun filtered(categoryId: Int, ownOnly: Boolean = false): List<Transaction> = transactions.filter { transaction ->
         val pointedOk = !hidePointed || !transaction.isPointed
-        pointedOk && (categoryId == ALL_CATEGORIES || categories.belongsTo(transaction.category, categoryId))
+        pointedOk && when {
+            categoryId == ALL_CATEGORIES -> true
+            ownOnly -> transaction.category == categoryId
+            else -> categories.belongsTo(transaction.category, categoryId)
+        }
     }
 
     companion object {

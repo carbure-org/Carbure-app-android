@@ -25,6 +25,11 @@ data class Budget(
     @SerialName("children_budget") val childrenBudget: Double = 0.0,
     /** Reminder of what the budget covers, null without one (and before Carbure 1.13). */
     val note: String? = null,
+    /**
+     * The transactions put on a parent category itself rather than on one of its
+     * sub-categories: no budget, and [id] is the one of the parent.
+     */
+    val own: Boolean = false,
 ) {
     val remaining: Double get() = budget - consummed
 

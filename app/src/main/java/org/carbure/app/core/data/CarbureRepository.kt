@@ -56,6 +56,10 @@ class CarbureRepository @Inject constructor(
     private val _subBudgets = MutableStateFlow<List<Budget>>(emptyList())
     val subBudgets: StateFlow<List<Budget>> = _subBudgets.asStateFlow()
 
+    /** Whether the budgets of the previous month can be copied: the selected month has none, the previous one has some. */
+    private val _canCopyBudgets = MutableStateFlow(false)
+    val canCopyBudgets: StateFlow<Boolean> = _canCopyBudgets.asStateFlow()
+
     private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
     val transactions: StateFlow<List<Transaction>> = _transactions.asStateFlow()
 
@@ -109,6 +113,7 @@ class CarbureRepository @Inject constructor(
         if (_selectedMonth.value == month) return
         _selectedMonth.value = month
         _budgets.value = emptyList()
+        _canCopyBudgets.value = false
         _subBudgets.value = emptyList()
         _transactions.value = emptyList()
         _insights.value = emptyList()
@@ -152,19 +157,32 @@ class CarbureRepository @Inject constructor(
         .onFailure { Log.w(TAG, "Server currency not loaded", it) }
         .getOrNull()
 
-    /** Loads the budgets of the top-level categories for [month]. */
+    /** Loads the budgets of the top-level categories for [month], and whether those of the previous month can be copied. */
     suspend fun loadBudgets(month: YearMonth): Boolean = loadDataset(Dataset.Budgets) { store ->
         val fetched = api.budgets(month.monthValue, month.year)
-        store { _budgets.value = fetched }
+        // The server only offers it for a month without any budget
+        val canCopy = fetched.isNotEmpty() && fetched.none { it.hasBudget } && fetchCanCopyBudgets(month)
+        store {
+            _budgets.value = fetched
+            _canCopyBudgets.value = canCopy
+        }
     }
 
+    /** False when the check failed, as on a server without the copy. */
+    private suspend fun fetchCanCopyBudgets(month: YearMonth): Boolean =
+        runSuspendCatching { api.budgetCopyStatus(month.monthValue, month.year).copyable }
+            .onFailure { Log.w(TAG, "Copy of the budgets not checked", it) }
+            .getOrDefault(false)
+
     /**
-     * Loads the budgets of the sub-categories of [parentCategory] into [subBudgets]. Only
+     * Loads the budgets of the sub-categories of [parentCategory] into [subBudgets], with the
+     * item of the transactions put on [parentCategory] itself when the server has it. Only
      * the last parent asked is kept: an earlier answer arriving late is dropped.
      */
     suspend fun loadSubBudgets(month: YearMonth, parentCategory: Int): Boolean =
         loadDataset(Dataset.SubBudgets) { store ->
-            val fetched = api.budgets(month.monthValue, month.year, parentCategory)
+            val own = true.takeIf { _server.value?.hasOwnTransactions == true }
+            val fetched = api.budgets(month.monthValue, month.year, parentCategory, own)
             store {
                 subBudgetParent = parentCategory
                 _subBudgets.value = fetched
@@ -303,10 +321,19 @@ class CarbureRepository @Inject constructor(
         if (!created) return false
         val reloaded = loadBudgets(month)
         val parent = subBudgetParent
-        if (parent != null && _subBudgets.value.any { it.id == categoryId }) {
+        if (parent != null && _subBudgets.value.any { it.id == categoryId && !it.own }) {
             loadSubBudgets(month, parent)
         }
         return reloaded
+    }
+
+    /**
+     * Copies the budgets of the month before [month] to it, over those already set with
+     * [overwrite], then refreshes the budgets.
+     */
+    suspend fun copyBudgets(month: YearMonth, overwrite: Boolean): Boolean {
+        val copied = load("copy budgets") { api.copyBudgets(month.monthValue, month.year, overwrite) }
+        return copied && loadBudgets(month)
     }
 
     /** Result of each registered device, or null when the request failed. */
@@ -333,6 +360,7 @@ class CarbureRepository @Inject constructor(
         lastLoads.clear()
         _categories.value = emptyList()
         _budgets.value = emptyList()
+        _canCopyBudgets.value = false
         _subBudgets.value = emptyList()
         _transactions.value = emptyList()
         _insights.value = emptyList()

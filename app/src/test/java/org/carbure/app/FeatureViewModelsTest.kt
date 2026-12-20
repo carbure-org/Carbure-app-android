@@ -261,6 +261,41 @@ class BudgetViewModelTest {
     private val month = YearMonth.of(2026, 3)
 
     @Test
+    fun `the transactions put on a parent itself are listed with its sub-budgets`() {
+        val own = Budget(1, consummed = 12.0, own = true)
+        val state = BudgetUiState(
+            budgets = listOf(Budget(1, budget = 100.0), Budget(2)),
+            subBudgets = listOf(own, Budget(11, budget = 20.0), Budget(21, budget = 5.0)),
+            categories = CategoryTree(listOf(Category(1), Category(2), Category(11, parentCategory = 1))),
+        )
+
+        assertEquals(listOf(11, 1), state.sortedSubBudgets(1).map { it.id })
+        assertEquals(own, state.budget(1, own = true))
+        assertFalse("the budget of the parent", state.budget(1, own = false)!!.own)
+        assertEquals("nothing spent this month", Budget(2, own = true), state.ownBudget(2))
+
+        assertEquals("the detail lists them", 1, state.subBudgetParent(1, own = false))
+        assertEquals("one of them", 1, state.subBudgetParent(11, own = false))
+        assertEquals(1, state.subBudgetParent(1, own = true))
+        assertNull(state.subBudgetParent(2, own = false))
+    }
+
+    @Test
+    fun `the budgets of the previous month are copied to the selected one`() = runTest {
+        repository.selectMonth(month)
+        api.budgets = listOf(Budget(1))
+        api.canCopyBudgets = true
+        repository.loadBudgets(month)
+        val viewModel = BudgetViewModel(repository, UserAccess())
+        observe(viewModel.uiState)
+        assertTrue(viewModel.uiState.value.canCopyPreviousMonth)
+
+        viewModel.copyPreviousMonth(overwrite = false)
+
+        assertTrue("copyBudgets 3 2026 false" in api.calls)
+    }
+
+    @Test
     fun `the editor offers the note once the server is known to have it`() = runTest {
         val viewModel = BudgetViewModel(repository, UserAccess())
         observe(viewModel.hasNotes)

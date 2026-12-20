@@ -20,6 +20,7 @@ import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.ChangeTracker
 import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.network.AuthService
+import org.carbure.app.core.network.BudgetCopyStatus
 import org.carbure.app.core.network.CarbureApi
 import org.carbure.app.core.network.ChangeMarker
 import org.carbure.app.core.network.DeviceInfo
@@ -84,6 +85,7 @@ class FakeCarbureApi : CarbureApi {
     var categories = listOf<Category>()
     var budgets = listOf<Budget>()
     var subBudgets = listOf<Budget>()
+    var canCopyBudgets = false
 
     /** Sub-budgets of one parent category, instead of [subBudgets]. */
     var subBudgetsOf = mapOf<Int, List<Budget>>()
@@ -154,8 +156,8 @@ class FakeCarbureApi : CarbureApi {
         return categories
     }
 
-    override suspend fun budgets(month: Int, year: Int, category: Int?): List<Budget> {
-        call("budgets", month, year, category)
+    override suspend fun budgets(month: Int, year: Int, category: Int?, own: Boolean?): List<Budget> {
+        call("budgets", month, year, category, *listOfNotNull("own".takeIf { own == true }).toTypedArray())
         return if (category == null) budgets else subBudgetsOf[category] ?: subBudgets
     }
 
@@ -171,6 +173,16 @@ class FakeCarbureApi : CarbureApi {
         id,
         category,
     )
+
+    override suspend fun budgetCopyStatus(month: Int, year: Int): BudgetCopyStatus {
+        call("budgetCopyStatus", month, year)
+        return BudgetCopyStatus(copyable = canCopyBudgets)
+    }
+
+    override suspend fun copyBudgets(month: Int, year: Int, overwrite: Boolean): JsonElement {
+        call("copyBudgets", month, year, overwrite)
+        return JsonObject(emptyMap())
+    }
 
     override suspend fun createBudget(month: Int, year: Int, amount: Double, category: Int, note: String?) =
         call("createBudget", month, year, amount, category, *listOfNotNull(note).toTypedArray())

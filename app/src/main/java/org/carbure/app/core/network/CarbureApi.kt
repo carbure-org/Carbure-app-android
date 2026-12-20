@@ -61,12 +61,16 @@ interface CarbureApi {
     @GET("category")
     suspend fun categories(): List<Category>
 
-    /** Budgets of a month: of the top-level categories, or of the children of [category]. */
+    /**
+     * Budgets of a month: of the top-level categories, or of the children of [category]. With
+     * [own], also an item for the transactions put on [category] itself, if any.
+     */
     @GET("budget")
     suspend fun budgets(
         @Query("month") month: Int,
         @Query("year") year: Int,
         @Query("category") category: Int? = null,
+        @Query("own") own: Boolean? = null,
     ): List<Budget>
 
     /** Spending highlights of a month. */
@@ -80,6 +84,18 @@ interface CarbureApi {
     /** Moves a transaction to another category; the server also points it. */
     @PUT("transaction/category")
     suspend fun updateTransactionCategory(@Query("id") id: Int, @Query("category") category: Int)
+
+    /** Whether the budgets of the previous month can be copied to this one (server 1.12.0 and later). */
+    @GET("budget/copy")
+    suspend fun budgetCopyStatus(@Query("month") month: Int, @Query("year") year: Int): BudgetCopyStatus
+
+    /** Copies the budgets of the previous month; with [overwrite], over those already set. */
+    @POST("budget/copy")
+    suspend fun copyBudgets(
+        @Query("month") month: Int,
+        @Query("year") year: Int,
+        @Query("overwrite") overwrite: Boolean,
+    ): JsonElement
 
     /** Sets the budget of a category for a month. */
     @POST("budget")
@@ -156,8 +172,15 @@ data class LoginResponse(
 @Serializable
 data class ChangeMarker(val version: Int = 0)
 
+/** Body of `GET budget/copy`. */
+@Serializable
+data class BudgetCopyStatus(val copyable: Boolean = false)
+
 /** First server with the note of the budgets. */
 private const val BUDGET_NOTES_VERSION = "1.13.0"
+
+/** First server listing the transactions put on a parent category itself. */
+private const val OWN_TRANSACTIONS_VERSION = "1.13.0"
 
 /** Body of `GET health`. */
 @Serializable
@@ -172,6 +195,9 @@ data class ServerHealth(
      * it does not know: it refuses the request.
      */
     val hasBudgetNotes: Boolean get() = isAtLeast(BUDGET_NOTES_VERSION)
+
+    /** Whether the server can list, with the sub-budgets, the transactions put on the parent itself. */
+    val hasOwnTransactions: Boolean get() = isAtLeast(OWN_TRANSACTIONS_VERSION)
 
     /** A server run from its sources (`dev`, no number) is the latest; one without a version is the oldest. */
     private fun isAtLeast(minimum: String): Boolean {

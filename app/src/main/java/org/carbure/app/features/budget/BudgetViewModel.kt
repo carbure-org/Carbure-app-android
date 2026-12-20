@@ -1,6 +1,8 @@
 package org.carbure.app.features.budget
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -10,11 +12,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.carbure.app.R
 import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.budget.model.BudgetStatus
 import org.carbure.app.features.category.CategoryTree
+import org.carbure.app.features.category.model.Category
 import org.carbure.app.shared.WhileUiSubscribed
 import org.carbure.app.shared.theme.CarbureColors
 import java.time.YearMonth
@@ -26,18 +30,38 @@ data class BudgetUiState(
     val subBudgets: List<Budget> = emptyList(),
     val categories: CategoryTree = CategoryTree.Empty,
     val month: YearMonth = YearMonth.now(),
+    /** Whether the budgets of the previous month can be copied to this one. */
+    val canCopyPreviousMonth: Boolean = false,
 ) {
     val sortedBudgets: List<Budget> get() = Budget.sortForDisplay(budgets)
 
+    /** [budget] or, with [own], [ownBudget]. */
+    fun budget(id: Int, own: Boolean): Budget? = if (own) ownBudget(id) else budget(id)
+
     /** A budget from the month list, else from the loaded sub-budgets. */
-    fun budget(id: Int): Budget? = budgets.firstOrNull { it.id == id } ?: subBudgets.firstOrNull { it.id == id }
+    fun budget(id: Int): Budget? = budgets.firstOrNull { it.id == id }
+        ?: subBudgets.firstOrNull { it.id == id && !it.own }
+
+    /** The transactions put on the parent category [parentId] itself, nothing spent when there are none. */
+    fun ownBudget(parentId: Int): Budget =
+        subBudgets.firstOrNull { it.id == parentId && it.own } ?: Budget(parentId, own = true)
 
     /** Whether the budget's category has sub-categories, whose budgets are then listed. */
     fun hasSubcategories(budgetId: Int): Boolean = budgetId != 0 && categories.hasChildren(budgetId)
 
-    /** Budgets of the sub-categories of [parentId], in display order. */
-    fun sortedSubBudgets(parentId: Int): List<Budget> =
-        Budget.sortForDisplay(subBudgets.filter { categories.category(it.id).parentCategory == parentId })
+    /**
+     * The parent category whose sub-budgets the detail of a budget needs: the category itself
+     * when it lists them, else the one it belongs to, null for a category without any.
+     */
+    fun subBudgetParent(budgetId: Int, own: Boolean): Int? {
+        if (own || hasSubcategories(budgetId)) return budgetId
+        return categories.category(budgetId).parentCategory.takeIf { it != 0 }
+    }
+
+    /** Budgets of the sub-categories of [parentId] and its own transactions, in display order. */
+    fun sortedSubBudgets(parentId: Int): List<Budget> = Budget.sortForDisplay(
+        subBudgets.filter { if (it.own) it.id == parentId else categories.category(it.id).parentCategory == parentId },
+    )
 
     val totalBudget: Double get() = budgets.sumOf { it.budget }
     val totalConsumed: Double get() = budgets.sumOf { it.consummed }
@@ -67,6 +91,11 @@ fun Budget.amountColor(categoryColor: Color, darkTheme: Boolean): Color = when {
 /** Consumed share for the progress bars, clamped to 0..1. */
 fun Budget.progressRatio(): Float = if (budget > 0) (consummed / budget).coerceIn(0.0, 1.0).toFloat() else 0f
 
+/** Name of the budget: the one of its [category], with a mention for the transactions put on a parent itself. */
+@Composable
+fun Budget.displayedName(category: Category): String =
+    if (own) stringResource(R.string.budget_own_transactions, category.name) else category.name
+
 /** The amount of the budget in [format], marked as the sum of those of the sub-categories when it is one. */
 fun Budget.displayedAmount(format: (Double) -> String): String =
     if (isSumOfChildren) "Σ ${format(budget)}" else format(budget)
@@ -87,8 +116,9 @@ class BudgetViewModel @Inject constructor(private val repository: CarbureReposit
         repository.subBudgets,
         repository.categories.map(::CategoryTree),
         repository.selectedMonth,
-    ) { budgets, subBudgets, tree, month ->
-        BudgetUiState(budgets, subBudgets, tree, month)
+        repository.canCopyBudgets,
+    ) { budgets, subBudgets, tree, month, canCopy ->
+        BudgetUiState(budgets, subBudgets, tree, month, canCopy)
     }.stateIn(
         viewModelScope,
         WhileUiSubscribed,
@@ -97,6 +127,7 @@ class BudgetViewModel @Inject constructor(private val repository: CarbureReposit
             repository.subBudgets.value,
             CategoryTree(repository.categories.value),
             repository.selectedMonth.value,
+            repository.canCopyBudgets.value,
         ),
     )
 
@@ -110,6 +141,11 @@ class BudgetViewModel @Inject constructor(private val repository: CarbureReposit
     fun loadSubBudgets(parentId: Int) {
         subBudgetJob?.cancel()
         subBudgetJob = viewModelScope.launch { repository.loadSubBudgets(repository.selectedMonth.value, parentId) }
+    }
+
+    /** Copies the budgets of the previous month to the selected one, over those already set with [overwrite]. */
+    fun copyPreviousMonth(overwrite: Boolean) {
+        viewModelScope.launch { repository.copyBudgets(repository.selectedMonth.value, overwrite) }
     }
 
     /**
