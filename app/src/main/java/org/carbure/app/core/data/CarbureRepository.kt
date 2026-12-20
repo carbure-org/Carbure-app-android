@@ -16,6 +16,7 @@ import org.carbure.app.core.network.ServerHealth
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.category.model.Category
 import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.features.transaction.model.RecurringSeries
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.features.trend.model.MonthlyTrend
 import org.carbure.app.shared.runSuspendCatching
@@ -62,6 +63,10 @@ class CarbureRepository @Inject constructor(
 
     private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
     val transactions: StateFlow<List<Transaction>> = _transactions.asStateFlow()
+
+    /** Recurring series of the selected month, received or expected; none on a server without them. */
+    private val _recurring = MutableStateFlow<List<RecurringSeries>>(emptyList())
+    val recurring: StateFlow<List<RecurringSeries>> = _recurring.asStateFlow()
 
     private val _insights = MutableStateFlow<List<Insight>>(emptyList())
     val insights: StateFlow<List<Insight>> = _insights.asStateFlow()
@@ -116,6 +121,7 @@ class CarbureRepository @Inject constructor(
         _canCopyBudgets.value = false
         _subBudgets.value = emptyList()
         _transactions.value = emptyList()
+        _recurring.value = emptyList()
         _insights.value = emptyList()
         _monthSummary.value = null
         // The previous month is neither loaded again nor stored by a load still running
@@ -189,11 +195,24 @@ class CarbureRepository @Inject constructor(
             }
         }
 
-    /** Loads the transactions of [month]. */
+    /** Loads the transactions of [month], and which of them are recurring. */
     suspend fun loadTransactions(month: YearMonth): Boolean = loadDataset(Dataset.Transactions) { store ->
-        val fetched = api.transactions(month.monthValue, month.year)
-        store { _transactions.value = fetched }
+        coroutineScope {
+            val recurring = async { fetchRecurring(month) }
+            val fetched = api.transactions(month.monthValue, month.year)
+            val series = recurring.await()
+            store {
+                _transactions.value = fetched
+                _recurring.value = series
+            }
+        }
     }
+
+    /** Empty when the request failed, as on a server older than the recurring series: only their badge and filter depend on it. */
+    private suspend fun fetchRecurring(month: YearMonth): List<RecurringSeries> =
+        runSuspendCatching { api.recurringTransactions(month.monthValue, month.year) }
+            .onFailure { Log.w(TAG, "Recurring transactions not loaded", it) }
+            .getOrDefault(emptyList())
 
     /** The insights of the month and its totals, which the insights chart shows. */
     suspend fun loadInsights(month: YearMonth): Boolean = loadDataset(Dataset.Insights) { store ->
@@ -363,6 +382,7 @@ class CarbureRepository @Inject constructor(
         _canCopyBudgets.value = false
         _subBudgets.value = emptyList()
         _transactions.value = emptyList()
+        _recurring.value = emptyList()
         _insights.value = emptyList()
         _monthSummary.value = null
         _monthlyTrends.value = emptyList()

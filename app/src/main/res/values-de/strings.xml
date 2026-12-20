@@ -39,6 +39,13 @@
     <string name="server_install">So installierst du einen Server</string>
     <string name="server_install_description">Öffnet die Installationsanleitung auf carbure.org</string>
     <string name="first_launch_message">Carbure ist selbst gehostet: Die Daten bleiben auf dem eigenen Server. Zum Start dessen Adresse eingeben.</string>
+    <string name="recurring_badge">Monatlich</string>
+    <string name="recurring_badge_description">Wiederkehrende Transaktion: jeden Monat gefunden</string>
+    <string name="recurring_only">Nur diese</string>
+    <string name="recurring_expected_title">Diesen Monat erwartet</string>
+    <string name="recurring_missing_title">Diesen Monat fehlend</string>
+    <string name="recurring_day">um den %1$d.</string>
+    <string name="recurring_none_received">Diesen Monat keine wiederkehrende Transaktion eingegangen</string>
     <string name="biometrics">Biometrie</string>
     <string name="biometric_prompt_reason">Authentifizieren Sie sich, um auf Carbure zuzugreifen</string>
     <string name="error_fill_fields">Bitte füllen Sie alle Felder korrekt aus</string>
@@ -224,5 +231,21 @@
     <plurals name="transactions_tab">
         <item quantity="one">%1$d Transaktion</item>
         <item quantity="other">%1$d Transaktionen</item>
+    </plurals>
+    <plurals name="recurring_count">
+        <item quantity="one">%1$d wiederkehrende Transaktion</item>
+        <item quantity="other">%1$d wiederkehrende Transaktionen</item>
+    </plurals>
+    <plurals name="recurring_received">
+        <item quantity="one">%1$d eingegangen</item>
+        <item quantity="other">%1$d eingegangen</item>
+    </plurals>
+    <plurals name="recurring_expected">
+        <item quantity="one">%1$d erwartet</item>
+        <item quantity="other">%1$d erwartet</item>
+    </plurals>
+    <plurals name="recurring_missing">
+        <item quantity="one">%1$d fehlt</item>
+        <item quantity="other">%1$d fehlen</item>
     </plurals>
 </resources>

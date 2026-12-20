@@ -38,6 +38,7 @@ import org.carbure.app.core.theme.UserProfile
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.category.model.Category
 import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.features.transaction.model.RecurringSeries
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.features.trend.model.TrendRow
 import org.junit.rules.TestWatcher
@@ -90,6 +91,7 @@ class FakeCarbureApi : CarbureApi {
     /** Sub-budgets of one parent category, instead of [subBudgets]. */
     var subBudgetsOf = mapOf<Int, List<Budget>>()
     var transactions = listOf<Transaction>()
+    var recurring = listOf<RecurringSeries>()
     var insights = listOf<Insight>()
     var trends = listOf<TrendRow>()
     var profile = UserProfile(id = 7)
@@ -149,6 +151,12 @@ class FakeCarbureApi : CarbureApi {
     override suspend fun transactions(month: Int, year: Int): List<Transaction> {
         call("transactions", month, year)
         return transactions
+    }
+
+    /** Asked with every load of the transactions: not recorded in [calls]. */
+    override suspend fun recurringTransactions(month: Int, year: Int): List<RecurringSeries> {
+        failures["recurringTransactions"]?.let { throw it }
+        return recurring
     }
 
     override suspend fun categories(): List<Category> {

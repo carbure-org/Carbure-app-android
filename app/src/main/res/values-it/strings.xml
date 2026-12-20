@@ -39,6 +39,13 @@
     <string name="server_install">Come installare un server</string>
     <string name="server_install_description">Apre la guida all\'installazione su carbure.org</string>
     <string name="first_launch_message">Carbure è self-hosted: i tuoi dati restano sul tuo server. Inserisci il suo indirizzo per iniziare.</string>
+    <string name="recurring_badge">Mensile</string>
+    <string name="recurring_badge_description">Transazione ricorrente: presente ogni mese</string>
+    <string name="recurring_only">Solo queste</string>
+    <string name="recurring_expected_title">Attese questo mese</string>
+    <string name="recurring_missing_title">Mancanti questo mese</string>
+    <string name="recurring_day">verso il %1$d</string>
+    <string name="recurring_none_received">Nessuna transazione ricorrente ricevuta questo mese</string>
     <string name="biometrics">Biometria</string>
     <string name="biometric_prompt_reason">Autenticati per accedere a Carbure</string>
     <string name="error_fill_fields">Compila correttamente tutti i campi</string>
@@ -225,5 +232,25 @@
         <item quantity="one">%1$d transazione</item>
         <item quantity="many">%1$d transazioni</item>
         <item quantity="other">%1$d transazioni</item>
+    </plurals>
+    <plurals name="recurring_count">
+        <item quantity="one">%1$d transazione ricorrente</item>
+        <item quantity="many">%1$d transazioni ricorrenti</item>
+        <item quantity="other">%1$d transazioni ricorrenti</item>
+    </plurals>
+    <plurals name="recurring_received">
+        <item quantity="one">%1$d ricevuta</item>
+        <item quantity="many">%1$d ricevute</item>
+        <item quantity="other">%1$d ricevute</item>
+    </plurals>
+    <plurals name="recurring_expected">
+        <item quantity="one">%1$d attesa</item>
+        <item quantity="many">%1$d attese</item>
+        <item quantity="other">%1$d attese</item>
+    </plurals>
+    <plurals name="recurring_missing">
+        <item quantity="one">%1$d mancante</item>
+        <item quantity="many">%1$d mancanti</item>
+        <item quantity="other">%1$d mancanti</item>
     </plurals>
 </resources>
