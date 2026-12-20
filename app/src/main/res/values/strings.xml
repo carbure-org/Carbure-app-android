@@ -120,6 +120,13 @@
     <string name="current_format">Current: %1$s</string>
     <string name="budget_amount">Budget amount</string>
     <string name="invalid_whole_number">Please enter a valid whole number</string>
+    <string name="budget_use_children">Sum of the sub-categories (%1$s)</string>
+    <string name="budget_set_amount">Set amount</string>
+    <string name="budget_children_help">Without a set amount, the budget of the category is the sum of the budgets of its sub-categories.</string>
+    <string name="budget_sum_of_children">Sum of the budgets of the sub-categories</string>
+    <string name="budget_none">No budget for this category</string>
+    <string name="budget_note">Note</string>
+    <string name="budget_note_placeholder">E.g. school canteen + holiday club</string>
     <string name="hide_budget_graph">Hide budget graph</string>
     <string name="show_budget_graph">Show budget graph</string>
     <string name="square_legend">1 square = %1$s</string>

@@ -1,5 +1,6 @@
 package org.carbure.app.features.budget.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -16,6 +17,14 @@ data class Budget(
     val progress: Double = 0.0,
     val net: Double? = null,
     val type: String = "DEBIT",
+    /** `own` for an amount of its own, `children` for the sum of the budgets of its sub-categories. */
+    @SerialName("budget_mode") val mode: String = "own",
+    /** Number of sub-categories. */
+    val children: Int = 0,
+    /** Sum of the budgets of the sub-categories. */
+    @SerialName("children_budget") val childrenBudget: Double = 0.0,
+    /** Reminder of what the budget covers, null without one (and before Carbure 1.13). */
+    val note: String? = null,
 ) {
     val remaining: Double get() = budget - consummed
 
@@ -39,11 +48,17 @@ data class Budget(
 
     val hasBudget: Boolean get() = budget != 0.0
 
+    /** Whether [budget] is the sum of the budgets of the sub-categories, not an amount of its own. */
+    val isSumOfChildren: Boolean get() = mode == CHILDREN_MODE
+
     companion object {
         private const val PERCENT = 100
 
         /** Consumption (in % of the budget) up to which an overrun is small. */
         private const val TOLERATED_PROGRESS = 105
+
+        /** Mode of a budget that is the sum of those of its sub-categories. */
+        private const val CHILDREN_MODE = "children"
 
         /** Type of the income categories in the API. */
         private const val INCOME_TYPE = "CREDIT"

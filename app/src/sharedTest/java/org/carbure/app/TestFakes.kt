@@ -172,8 +172,8 @@ class FakeCarbureApi : CarbureApi {
         category,
     )
 
-    override suspend fun createBudget(month: Int, year: Int, amount: Double, category: Int) =
-        call("createBudget", month, year, amount, category)
+    override suspend fun createBudget(month: Int, year: Int, amount: Double, category: Int, note: String?) =
+        call("createBudget", month, year, amount, category, *listOfNotNull(note).toTypedArray())
 
     override suspend fun profile(): UserProfile {
         call("profile")

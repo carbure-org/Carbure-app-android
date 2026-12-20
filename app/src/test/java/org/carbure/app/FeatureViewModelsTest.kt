@@ -283,7 +283,7 @@ class BudgetViewModelTest {
     fun `a budget is set for the selected month`() {
         repository.selectMonth(month)
 
-        BudgetViewModel(repository, UserAccess()).setBudget(categoryId = 4, amount = 250)
+        BudgetViewModel(repository, UserAccess()).setBudget(categoryId = 4, amount = 250.0)
 
         assertEquals(listOf("createBudget 3 2026 250.0 4", "budgets 3 2026 null"), api.calls)
     }

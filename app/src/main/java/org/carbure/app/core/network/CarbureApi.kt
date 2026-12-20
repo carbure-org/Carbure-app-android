@@ -88,6 +88,7 @@ interface CarbureApi {
         @Query("year") year: Int,
         @Query("amount") amount: Double,
         @Query("category") category: Int,
+        @Query("note") note: String?,
     )
 
     /** Profile of the signed-in user, with the display theme chosen in the app or the portal. */

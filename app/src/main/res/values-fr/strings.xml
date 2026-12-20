@@ -119,6 +119,13 @@
     <string name="current_format">Actuel : %1$s</string>
     <string name="budget_amount">Montant du budget</string>
     <string name="invalid_whole_number">Veuillez entrer un nombre entier valide</string>
+    <string name="budget_use_children">Somme des sous-catégories (%1$s)</string>
+    <string name="budget_set_amount">Montant défini</string>
+    <string name="budget_children_help">Sans montant défini, le budget de la catégorie est la somme des budgets de ses sous-catégories.</string>
+    <string name="budget_sum_of_children">Somme des budgets des sous-catégories</string>
+    <string name="budget_none">Pas de budget pour cette catégorie</string>
+    <string name="budget_note">Note</string>
+    <string name="budget_note_placeholder">Ex. : cantine + centre de loisirs</string>
     <string name="hide_budget_graph">Masquer le graphique</string>
     <string name="show_budget_graph">Afficher le graphique</string>
     <string name="square_legend">1 carré = %1$s</string>

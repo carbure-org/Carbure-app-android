@@ -220,8 +220,8 @@ fun BudgetDetailScreen(
                     budget = budget,
                     categoryName = category.name,
                     onCancel = { isEditing = false },
-                    onApply = { amount ->
-                        viewModel.setBudget(budget.id, amount)
+                    onApply = { amount, note ->
+                        viewModel.setBudget(budget.id, amount, note)
                         isEditing = false
                     },
                 )
