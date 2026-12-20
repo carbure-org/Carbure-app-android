@@ -28,4 +28,20 @@ enum class AppTheme(val apiValue: String) {
  * [role] (`admin`, `member` or `viewer`) on servers without roles (before 1.14.0).
  */
 @Serializable
-data class UserProfile(val id: Int, val theme: String? = null, val role: String? = null)
+data class UserProfile(
+    val id: Int,
+    val theme: String? = null,
+    val role: String? = null,
+    val username: String? = null,
+    val firstname: String? = null,
+    val lastname: String? = null,
+    val email: String? = null,
+    /** Language of the portal, the notifications and the emails. */
+    val language: String? = null,
+) {
+    /** First and last names, or the username without them. */
+    val displayName: String
+        get() = listOfNotNull(firstname, lastname).filter { it.isNotBlank() }.joinToString(" ").ifEmpty {
+            username.orEmpty()
+        }
+}

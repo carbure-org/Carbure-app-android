@@ -52,6 +52,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -117,8 +119,6 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel:
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 ServerSection(state, serverCheck, viewModel::onUrlChange, viewModel::testServer, viewModel::save)
-                CurrentServerSection(state.serverUrl)
-                AppearanceSection()
                 BiometricSection(state, viewModel::setBiometricEnabled)
                 NotificationsSection(state, viewModel::sendTestPush)
                 ResetSection(state, viewModel::resetToDefault)
@@ -146,6 +146,7 @@ private fun ServerSection(
     onTest: () -> Unit,
     onSave: () -> Unit,
 ) {
+    val isCurrentServer = state.editedUrl == state.serverUrl
     GroupedSection(
         header = stringResource(R.string.server_configuration),
         footer = stringResource(R.string.server_description),
@@ -171,7 +172,19 @@ private fun ServerSection(
                 ),
                 modifier = Modifier.weight(1f),
             )
+            // The address in the field is the one in use
+            if (isCurrentServer) {
+                val label = stringResource(R.string.current_server)
+                Box(
+                    Modifier
+                        .size(10.dp)
+                        .background(CarbureColors.Green, CircleShape)
+                        .semantics { contentDescription = label },
+                )
+            }
         }
+        // While another address is typed, the one in use stays in sight
+        if (!isCurrentServer) CurrentServerLine(state.serverUrl)
         if (state.showInvalidUrl) InvalidUrlLine()
         val statusModifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
         InsecureServerWarning(state.editedUrl, statusModifier)
@@ -231,15 +244,13 @@ private fun ServerTestRow(isChecking: Boolean, onTest: () -> Unit) {
 }
 
 @Composable
-private fun CurrentServerSection(serverUrl: String) {
-    GroupedSection {
-        GroupedRow {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.current_server), style = CarbureText.label, color = secondaryText)
-                Text(serverUrl, style = CarbureText.detail, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-            }
-            Box(Modifier.size(10.dp).background(CarbureColors.Green, CircleShape))
-        }
+private fun CurrentServerLine(serverUrl: String) {
+    Column(
+        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(stringResource(R.string.current_server), style = CarbureText.label, color = secondaryText)
+        Text(serverUrl, style = CarbureText.detail, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
     }
 }
 
@@ -277,6 +288,7 @@ private fun NotificationsSection(state: SettingsUiState, onTestPush: () -> Unit)
         header = stringResource(R.string.notifications),
         footer = stringResource(
             when {
+                state.hasDeviceToken && !state.serverSendsPush -> R.string.notifications_push_unavailable
                 state.hasDeviceToken -> R.string.test_push_description
                 state.pushConfigured -> R.string.push_not_available_description
                 else -> R.string.push_not_configured_description
@@ -284,10 +296,18 @@ private fun NotificationsSection(state: SettingsUiState, onTestPush: () -> Unit)
         ),
     ) {
         if (state.hasDeviceToken) {
-            GroupedRow(onClick = onTestPush, enabled = !state.isSendingPush) {
-                Icon(Icons.Filled.NotificationsActive, contentDescription = null, tint = CarbureColors.Orange)
+            val sendsPush = state.serverSendsPush
+            GroupedRow(onClick = onTestPush, enabled = !state.isSendingPush && sendsPush) {
+                Icon(
+                    Icons.Filled.NotificationsActive,
+                    contentDescription = null,
+                    tint = if (sendsPush) CarbureColors.Orange else secondaryText,
+                )
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.test_push))
+                    Text(
+                        stringResource(R.string.test_push),
+                        color = if (sendsPush) Color.Unspecified else secondaryText,
+                    )
                     when {
                         state.isSendingPush -> Text(
                             stringResource(R.string.sending),

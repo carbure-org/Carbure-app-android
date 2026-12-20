@@ -87,7 +87,7 @@ private fun MfaContent(
         verticalArrangement = Arrangement.spacedBy(MfaLayout.spacing),
     ) {
         if (challenge.kind == MfaChallenge.Kind.Enroll) {
-            EnrollmentSection(challenge)
+            EnrollmentSection(stringResource(R.string.mfa_enroll_message), challenge.secret, challenge.otpauth)
         } else {
             Text(stringResource(R.string.mfa_code_prompt), style = CarbureText.detail, color = secondaryText)
         }
@@ -105,17 +105,17 @@ private fun MfaContent(
     }
 }
 
-/** The secret to add to the authenticator app, typed or opened through its `otpauth://` link. */
+/** [message], then the secret to add to the authenticator app, typed or opened through its `otpauth://` link. */
 @Composable
-private fun EnrollmentSection(challenge: MfaChallenge) {
+fun EnrollmentSection(message: String, secret: String?, otpauth: String?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    Column(verticalArrangement = Arrangement.spacedBy(MfaLayout.spacing)) {
-        Text(stringResource(R.string.mfa_enroll_message))
-        challenge.secret?.let { secret ->
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(MfaLayout.spacing)) {
+        Text(message)
+        secret?.let { secret ->
             SelectionContainer { Text(secret, fontFamily = FontFamily.Monospace) }
             CopyButton(secret, R.string.mfa_copy_key)
         }
-        challenge.otpauth?.let { uri ->
+        otpauth?.let { uri ->
             TextButton(onClick = {
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()))

@@ -39,6 +39,7 @@ class SettingsViewModelTest {
     private val biometrics = FakeBiometricAuthService()
     private val tokens = FakePushTokens()
     private val repository = testRepository(api)
+    private val profileApi = FakeProfileApi()
 
     /** The settings screen, observing the state as it does. */
     private fun TestScope.viewModel() = SettingsViewModel(
@@ -49,6 +50,8 @@ class SettingsViewModelTest {
         repository,
         tokens,
         auth,
+        profileApi,
+        session,
     )
         .also { viewModel ->
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
@@ -195,6 +198,24 @@ class SettingsViewModelTest {
         viewModel.onUrlChange("$server/")
         viewModel.save()
         assertNull(viewModel.state.pushTestResult)
+    }
+
+    @Test
+    fun `the test notification is offered unless the server is known not to send push`() = runTest {
+        profileApi.notifications = profileApi.notifications.copy(pushAvailable = false)
+        val signedOut = viewModel()
+        assertNull(signedOut.state.serverPushAvailable)
+        assertTrue(signedOut.state.serverSendsPush)
+        assertTrue(profileApi.calls.isEmpty())
+
+        session.start("jwt")
+        val viewModel = viewModel()
+        assertEquals(false, viewModel.state.serverPushAvailable)
+        assertFalse(viewModel.state.serverSendsPush)
+
+        profileApi.failures["notifications"] = IOException("offline")
+        val unreadable = viewModel()
+        assertNull(unreadable.state.serverPushAvailable)
     }
 
     @Test

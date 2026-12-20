@@ -2,6 +2,7 @@ package org.carbure.app.e2e
 
 import kotlinx.coroutines.runBlocking
 import org.carbure.app.BuildConfig
+import org.carbure.app.FakeCredentialStore
 import org.carbure.app.FakePushTokens
 import org.carbure.app.R
 import org.carbure.app.core.data.CarbureRepository
@@ -16,6 +17,7 @@ import org.carbure.app.core.network.ChangeInterceptor
 import org.carbure.app.core.network.LoginResult
 import org.carbure.app.core.network.MfaChallenge
 import org.carbure.app.core.network.NetworkModule
+import org.carbure.app.core.network.ProfileApi
 import org.carbure.app.core.network.ReadOnlyInterceptor
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.core.network.compareVersions
@@ -25,8 +27,13 @@ import org.carbure.app.core.theme.AppTheme
 import org.carbure.app.core.theme.ThemeRepository
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.login.loginErrorMessage
+import org.carbure.app.features.profile.ProfileRepository
+import org.carbure.app.features.profile.model.MfaCode
+import org.carbure.app.features.profile.model.NotificationsUpdate
+import org.carbure.app.features.profile.model.ProfileUpdate
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.shared.UiText
+import org.carbure.app.shared.apiErrorMessage
 import org.carbure.app.testPreferences
 import org.carbure.app.testRepository
 import org.junit.Assert.assertEquals
@@ -80,6 +87,7 @@ class ServerCompatibilityTest {
         const val MEMBER_ROLE = "member"
         const val DEVICE_TOKEN = "e2e-android-device"
         const val RENEWED_TOKEN = "e2e-android-renewed"
+        const val NEW_PASSWORD = "marie-new-password"
 
         /** First server with `POST device`, to give a push token once signed in. */
         const val DEVICE_REGISTRATION_VERSION = "1.11.0"
@@ -94,6 +102,7 @@ class ServerCompatibilityTest {
     private val changes = ChangeTracker()
     private val pushTokens = FakePushTokens(Values.DEVICE_TOKEN)
     private lateinit var api: CarbureApi
+    private lateinit var profileApi: ProfileApi
     private lateinit var repository: CarbureRepository
     private lateinit var auth: ApiAuthService
     private val month = YearMonth.now()
@@ -109,7 +118,9 @@ class ServerCompatibilityTest {
             AuthInterceptor(session),
             ReadOnlyInterceptor(access),
         )
-        api = NetworkModule.provideCarbureApi(client, NetworkModule.provideJson())
+        val retrofit = NetworkModule.provideRetrofit(client, NetworkModule.provideJson())
+        api = NetworkModule.provideCarbureApi(retrofit)
+        profileApi = NetworkModule.provideProfileApi(retrofit)
         repository = testRepository(api, changes = changes)
         auth = ApiAuthService(api, session, pushTokens, repository, PushRegistrar(api, session, pushTokens))
     }
@@ -381,6 +392,87 @@ class ServerCompatibilityTest {
 
         assertNull(themes.saveError.value)
         assertEquals(themes.theme.value.apiValue, api.profile().theme)
+    }
+
+    // My profile
+
+    @Test
+    fun `a member changes their profile, then their password without losing the session`() = runBlocking<Unit> {
+        signIn()
+        val credentials = FakeCredentialStore().apply { saveCredentials("marie", "marie-password", "server") }
+        val profiles = ProfileRepository(api, profileApi, session, credentials, NetworkModule.provideJson())
+        val before = profiles.refresh()
+
+        val saved = profiles.save(ProfileUpdate(firstname = "Maria", language = "en"))
+        assertEquals("Maria", saved.firstname)
+        assertEquals("en", api.profile().language)
+        assertEquals(before.email, saved.email)
+
+        val refused = runCatching { profiles.save(ProfileUpdate(password = Values.NEW_PASSWORD)) }.exceptionOrNull()
+        assertEquals(UiText.Resource(R.string.error_current_password_required), apiErrorMessage(refused!!))
+
+        profiles.save(ProfileUpdate(password = Values.NEW_PASSWORD, currentPassword = TestServer.User.Marie.password))
+        assertEquals("the session goes on with its new token", "marie", api.profile().username)
+        assertEquals(Values.NEW_PASSWORD, credentials.stored?.password)
+        auth.logout()
+        assertEquals(LoginResult.Session, auth.login("marie", Values.NEW_PASSWORD))
+    }
+
+    @Test
+    fun `the notifications of a member are read, and saved setting by setting`() = runBlocking<Unit> {
+        signIn()
+        val settings = runCatching { profileApi.notifications() }
+            .getOrElse { error -> return@runBlocking assumeTrue("No notification settings: $error", false) }
+        assertTrue(settings.kinds.containsAll(listOf("sync", "expense", "budget")))
+
+        val saved = profileApi.updateNotifications(
+            NotificationsUpdate(
+                preferences = mapOf("sync" to mapOf("push" to false)),
+                budgetThreshold = 90,
+                alertThreshold = "150.5",
+            ),
+        )
+        assertFalse(saved.preferences.getValue("sync").push)
+        assertEquals(90, saved.budgetThreshold)
+        assertEquals(150.5, saved.alertThreshold!!, 0.0)
+        assertNull(profileApi.updateNotifications(NotificationsUpdate(alertThreshold = "")).alertThreshold)
+
+        val refused =
+            runCatching { profileApi.updateNotifications(NotificationsUpdate(budgetThreshold = 300)) }.exceptionOrNull()
+        assertEquals(400, (refused as? HttpException)?.code())
+        assertEquals(90, profileApi.notifications().budgetThreshold)
+    }
+
+    @Test
+    fun `a member sets up two-factor authentication from their profile, then disables it`() = runBlocking<Unit> {
+        signIn()
+        val status = runCatching { profileApi.mfa() }.getOrNull()
+        assumeTrue("No two-factor authentication on this server", status?.available == true)
+        assertFalse(status!!.enabled)
+
+        val setup = profileApi.setupMfa()
+        val codes = profileApi.enableMfa(MfaCode(TestServer.totp(setup.secret))).codes
+        assertTrue("No recovery codes", codes.isNotEmpty())
+        assertTrue(profileApi.mfa().enabled)
+
+        val wrong = runCatching { profileApi.disableMfa(MfaCode("000000")) }.exceptionOrNull()
+        assertEquals(UiText.Resource(R.string.error_mfa_invalid_code), apiErrorMessage(wrong!!))
+        profileApi.disableMfa(MfaCode(codes.first()))
+        assertFalse(profileApi.mfa().enabled)
+    }
+
+    @Test
+    fun `the devices of a member are listed, and removed`() = runBlocking<Unit> {
+        signIn()
+        val device = profileApi.devices().firstOrNull { it.token == Values.DEVICE_TOKEN }
+        assertNotNull("the device of the login is listed", device)
+        // Before their migration, the browsers answer 404 or an empty list
+        runCatching { profileApi.browsers() }.onSuccess { assertTrue(it.isEmpty()) }
+
+        profileApi.deleteDevice(device!!.id)
+        assertTrue(profileApi.devices().none { it.id == device.id })
+        val missing = runCatching { profileApi.deleteDevice(device.id) }.exceptionOrNull()
+        assertEquals(404, (missing as? HttpException)?.code())
     }
 
     @Test
