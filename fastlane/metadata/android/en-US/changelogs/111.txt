@@ -1,0 +1,1 @@
+F-Droid version signed by the developer, with a reproducible build: F-Droid checks that it matches the published source code.
