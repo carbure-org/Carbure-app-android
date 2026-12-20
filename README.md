@@ -44,9 +44,9 @@
 </p>
 
 The app connects to **your** Carbure server, through its REST API: no data goes through a
-third-party service, except push notifications
-([Carbure Push](https://carbure.org/en/applications-mobiles/#notifications-push) relay, then
-Firebase Cloud Messaging). It is available on [**Google Play**](https://play.google.com/store/apps/details?id=org.carbure.app) (Android 12); the
+third-party service, except push notifications, which are off by default: once enabled,
+they go through the [Carbure Push](https://carbure.org/en/applications-mobiles/#notifications-push) relay, then
+Firebase Cloud Messaging. It is available on [**Google Play**](https://play.google.com/store/apps/details?id=org.carbure.app) (Android 12); the
 [iPhone](https://github.com/carbure-org/Carbure-app-ios) app has the same screens.
 
 👉 **Features in detail, screen by screen: [carbure.org/en/applications-mobiles](https://carbure.org/en/applications-mobiles/)**

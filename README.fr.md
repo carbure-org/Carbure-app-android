@@ -44,9 +44,9 @@
 </p>
 
 L'app se connecte à **votre** serveur Carbure, par son API REST : aucune donnée ne passe
-par un service tiers, sauf les notifications push (relais
-[Carbure Push](https://carbure.org/applications-mobiles/#notifications-push), puis Firebase
-Cloud Messaging). Elle est disponible sur
+par un service tiers, sauf les notifications push, désactivées par défaut : une fois
+activées, elles passent par le relais [Carbure Push](https://carbure.org/applications-mobiles/#notifications-push), puis Firebase
+Cloud Messaging. Elle est disponible sur
 [**Google Play**](https://play.google.com/store/apps/details?id=org.carbure.app) (Android 12) ;
 l'app [iPhone](https://github.com/carbure-org/Carbure-app-ios) offre les mêmes écrans.
 
