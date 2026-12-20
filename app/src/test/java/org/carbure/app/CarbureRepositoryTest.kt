@@ -228,6 +228,10 @@ class CarbureRepositoryTest {
         )
 
         api.calls.clear()
+        assertTrue(repository.createBudget(5, 0.0, month, note = "canteen"))
+        assertEquals("createBudget 3 2026 0.0 5 canteen", api.calls.first())
+
+        api.calls.clear()
         api.failures["createBudget"] = IOException()
         assertFalse(repository.createBudget(5, 80.0, month))
         assertEquals(listOf("createBudget 3 2026 80.0 5"), api.calls)

@@ -177,6 +177,7 @@ fun BudgetDetailScreen(
     var lastKnown by remember { mutableStateOf<Budget?>(null) }
     val budget = state.budget(budgetId)?.also { lastKnown = it } ?: lastKnown
     val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
+    val hasNotes by viewModel.hasNotes.collectAsStateWithLifecycle()
     var isEditing by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(readOnly) { if (readOnly) isEditing = false }
     var graphExpanded by rememberSaveable { mutableStateOf(true) }
@@ -219,9 +220,10 @@ fun BudgetDetailScreen(
                 isEditing -> BudgetEditor(
                     budget = budget,
                     categoryName = category.name,
+                    showsNote = hasNotes,
                     onCancel = { isEditing = false },
-                    onApply = { amount ->
-                        viewModel.setBudget(budget.id, amount)
+                    onApply = { amount, note ->
+                        viewModel.setBudget(budget.id, amount, note)
                         isEditing = false
                     },
                 )

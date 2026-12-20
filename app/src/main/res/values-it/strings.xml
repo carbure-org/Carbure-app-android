@@ -119,6 +119,13 @@
     <string name="current_format">Attuale: %1$s</string>
     <string name="budget_amount">Importo del budget</string>
     <string name="invalid_whole_number">Inserisci un numero intero valido</string>
+    <string name="budget_use_children">Somma delle sottocategorie (%1$s)</string>
+    <string name="budget_set_amount">Importo definito</string>
+    <string name="budget_children_help">Senza un importo definito, il budget della categoria è la somma dei budget delle sue sottocategorie.</string>
+    <string name="budget_sum_of_children">Somma dei budget delle sottocategorie</string>
+    <string name="budget_none">Nessun budget per questa categoria</string>
+    <string name="budget_note">Nota</string>
+    <string name="budget_note_placeholder">Es.: mensa + centro estivo</string>
     <string name="hide_budget_graph">Nascondi il grafico del budget</string>
     <string name="show_budget_graph">Mostra il grafico del budget</string>
     <string name="square_legend">1 quadrato = %1$s</string>

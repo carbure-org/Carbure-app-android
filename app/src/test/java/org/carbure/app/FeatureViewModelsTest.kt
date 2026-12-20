@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.carbure.app.core.data.UserAccess
+import org.carbure.app.core.network.ServerHealth
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.features.budget.BudgetUiState
 import org.carbure.app.features.budget.BudgetViewModel
@@ -260,6 +261,21 @@ class BudgetViewModelTest {
     private val month = YearMonth.of(2026, 3)
 
     @Test
+    fun `the editor offers the note once the server is known to have it`() = runTest {
+        val viewModel = BudgetViewModel(repository, UserAccess())
+        observe(viewModel.hasNotes)
+        assertFalse(viewModel.hasNotes.value)
+
+        api.health = ServerHealth(version = "1.12.0")
+        repository.loadCategories()
+        assertFalse(viewModel.hasNotes.value)
+
+        api.health = ServerHealth(version = "1.13.0")
+        repository.loadCategories()
+        assertTrue(viewModel.hasNotes.value)
+    }
+
+    @Test
     fun `the state follows the budgets of the selected month`() = runTest {
         repository.selectMonth(month)
         val viewModel = BudgetViewModel(repository, UserAccess())
@@ -283,7 +299,7 @@ class BudgetViewModelTest {
     fun `a budget is set for the selected month`() {
         repository.selectMonth(month)
 
-        BudgetViewModel(repository, UserAccess()).setBudget(categoryId = 4, amount = 250)
+        BudgetViewModel(repository, UserAccess()).setBudget(categoryId = 4, amount = 250.0)
 
         assertEquals(listOf("createBudget 3 2026 250.0 4", "budgets 3 2026 null"), api.calls)
     }

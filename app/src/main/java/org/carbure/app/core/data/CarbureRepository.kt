@@ -74,6 +74,10 @@ class CarbureRepository @Inject constructor(
     private val _trendProgress = MutableStateFlow(0f)
     val trendProgress: StateFlow<Float> = _trendProgress.asStateFlow()
 
+    /** What the server says of itself, null until it answered. */
+    private val _server = MutableStateFlow<ServerHealth?>(null)
+    val server: StateFlow<ServerHealth?> = _server.asStateFlow()
+
     private val _error = MutableStateFlow<Throwable?>(null)
     val error: StateFlow<Throwable?> = _error.asStateFlow()
 
@@ -133,7 +137,10 @@ class CarbureRepository @Inject constructor(
             val fetched = api.categories()
             val answered = health.await()
             store {
-                answered?.let { currency.update(it.currency) }
+                answered?.let {
+                    currency.update(it.currency)
+                    _server.value = it
+                }
                 categoryLookup = fetched.associateBy { it.id }
                 _categories.value = fetched
             }
@@ -283,10 +290,14 @@ class CarbureRepository @Inject constructor(
             store { updateTransaction(transaction.id) { it.copy(category = categoryId, pointed = 1) } }
         }
 
-    /** Sets the budget of a category for a month, then refreshes the affected lists. */
-    suspend fun createBudget(categoryId: Int, amount: Double, month: YearMonth): Boolean {
+    /**
+     * Sets the budget of a category for a month, then refreshes the affected lists. With the
+     * [amount] 0, the budget is the sum of those of the sub-categories, if any, else there is
+     * none. A null [note] keeps the current one, an empty one removes it.
+     */
+    suspend fun createBudget(categoryId: Int, amount: Double, month: YearMonth, note: String? = null): Boolean {
         val created = load("create budget") {
-            api.createBudget(month.monthValue, month.year, amount, categoryId)
+            api.createBudget(month.monthValue, month.year, amount, categoryId, note)
         }
         // The reloads below drop their answers if the session ended meanwhile
         if (!created) return false
@@ -328,6 +339,7 @@ class CarbureRepository @Inject constructor(
         _monthSummary.value = null
         _monthlyTrends.value = emptyList()
         _error.value = null
+        _server.value = null
         categoryLookup = emptyMap()
         subBudgetParent = null
         _selectedMonth.value = YearMonth.now()

@@ -22,6 +22,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.carbure.app.R
@@ -70,6 +73,7 @@ fun BudgetGraph(budget: Budget, categories: CategoryTree, modifier: Modifier = M
             RingLabel(budget, category, categoryColor, amountColor)
         }
         BudgetAmounts(budget, categoryColor, amountColor)
+        budget.note?.let { BudgetNote(it) }
     }
 }
 
@@ -154,8 +158,37 @@ private fun BudgetAmounts(budget: Budget, categoryColor: Color, amountColor: Col
         if (budget.budget > 0) {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.budget), style = CarbureText.amountRegular, color = secondaryText)
-                Text(AmountFormatter.currency(budget.budget), style = CarbureText.amountBold, color = categoryColor)
+                PlannedAmount(budget, categoryColor)
             }
         }
+    }
+}
+
+/** The amount of the budget; TalkBack says in words that it is the sum of the sub-categories. */
+@Composable
+private fun PlannedAmount(budget: Budget, color: Color, modifier: Modifier = Modifier) {
+    val sumLabel = stringResource(R.string.budget_sum_of_children)
+    Text(
+        budget.displayedAmount(AmountFormatter::currency),
+        style = CarbureText.amountBold,
+        color = color,
+        modifier = modifier.semantics {
+            if (budget.isSumOfChildren) {
+                contentDescription = AmountFormatter.currency(budget.budget)
+                stateDescription = sumLabel
+            }
+        },
+    )
+}
+
+/** The reminder of what the budget covers. */
+@Composable
+private fun BudgetNote(note: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = GraphLayout.textPadding).semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(stringResource(R.string.budget_note), style = CarbureText.amountRegular, color = secondaryText)
+        Text(note, style = CarbureText.label)
     }
 }

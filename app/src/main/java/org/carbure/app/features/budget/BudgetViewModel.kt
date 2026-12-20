@@ -67,6 +67,10 @@ fun Budget.amountColor(categoryColor: Color, darkTheme: Boolean): Color = when {
 /** Consumed share for the progress bars, clamped to 0..1. */
 fun Budget.progressRatio(): Float = if (budget > 0) (consummed / budget).coerceIn(0.0, 1.0).toFloat() else 0f
 
+/** The amount of the budget in [format], marked as the sum of those of the sub-categories when it is one. */
+fun Budget.displayedAmount(format: (Double) -> String): String =
+    if (isSumOfChildren) "Σ ${format(budget)}" else format(budget)
+
 /** Parses the budget editor field: a strictly positive whole number, else null. */
 fun parseBudgetAmount(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it > 0 }
 
@@ -96,6 +100,10 @@ class BudgetViewModel @Inject constructor(private val repository: CarbureReposit
         ),
     )
 
+    /** Whether the server has the note of the budgets, which the editor then offers. */
+    val hasNotes: StateFlow<Boolean> = repository.server.map { it?.hasBudgetNotes == true }
+        .stateIn(viewModelScope, WhileUiSubscribed, repository.server.value?.hasBudgetNotes == true)
+
     private var subBudgetJob: Job? = null
 
     /** Loads the budgets of the sub-categories of [parentId] for the selected month, replacing the previous load. */
@@ -104,10 +112,13 @@ class BudgetViewModel @Inject constructor(private val repository: CarbureReposit
         subBudgetJob = viewModelScope.launch { repository.loadSubBudgets(repository.selectedMonth.value, parentId) }
     }
 
-    /** Sets the budget of [categoryId] to [amount] for the selected month. */
-    fun setBudget(categoryId: Int, amount: Int) {
+    /**
+     * Sets the budget of [categoryId] to [amount] for the selected month, 0 for none of its
+     * own; a null [note] keeps the current one.
+     */
+    fun setBudget(categoryId: Int, amount: Double, note: String? = null) {
         viewModelScope.launch {
-            repository.createBudget(categoryId, amount.toDouble(), repository.selectedMonth.value)
+            repository.createBudget(categoryId, amount, repository.selectedMonth.value, note)
         }
     }
 }

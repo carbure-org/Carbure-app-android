@@ -88,6 +88,7 @@ interface CarbureApi {
         @Query("year") year: Int,
         @Query("amount") amount: Double,
         @Query("category") category: Int,
+        @Query("note") note: String?,
     )
 
     /** Profile of the signed-in user, with the display theme chosen in the app or the portal. */
@@ -155,6 +156,9 @@ data class LoginResponse(
 @Serializable
 data class ChangeMarker(val version: Int = 0)
 
+/** First server with the note of the budgets. */
+private const val BUDGET_NOTES_VERSION = "1.13.0"
+
 /** Body of `GET health`. */
 @Serializable
 data class ServerHealth(
@@ -162,4 +166,16 @@ data class ServerHealth(
     @SerialName("min_mobile_version") val minMobileVersion: String? = null,
     /** ISO 4217 code of the amounts, absent from the servers before this setting. */
     val currency: String? = null,
-)
+) {
+    /**
+     * Whether the server has the note of the budgets. An older one does not ignore a parameter
+     * it does not know: it refuses the request.
+     */
+    val hasBudgetNotes: Boolean get() = isAtLeast(BUDGET_NOTES_VERSION)
+
+    /** A server run from its sources (`dev`, no number) is the latest; one without a version is the oldest. */
+    private fun isAtLeast(minimum: String): Boolean {
+        val release = version.orEmpty().removePrefix("v")
+        return release.isNotEmpty() && (!release.first().isDigit() || compareVersions(release, minimum) >= 0)
+    }
+}

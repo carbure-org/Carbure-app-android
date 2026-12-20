@@ -119,6 +119,13 @@
     <string name="current_format">Atual: %1$s</string>
     <string name="budget_amount">Montante do orçamento</string>
     <string name="invalid_whole_number">Introduza um número inteiro válido</string>
+    <string name="budget_use_children">Soma das subcategorias (%1$s)</string>
+    <string name="budget_set_amount">Montante definido</string>
+    <string name="budget_children_help">Sem montante definido, o orçamento da categoria é a soma dos orçamentos das suas subcategorias.</string>
+    <string name="budget_sum_of_children">Soma dos orçamentos das subcategorias</string>
+    <string name="budget_none">Sem orçamento para esta categoria</string>
+    <string name="budget_note">Nota</string>
+    <string name="budget_note_placeholder">Ex.: cantina + centro de férias</string>
     <string name="hide_budget_graph">Ocultar o gráfico do orçamento</string>
     <string name="show_budget_graph">Mostrar o gráfico do orçamento</string>
     <string name="square_legend">1 quadrado = %1$s</string>

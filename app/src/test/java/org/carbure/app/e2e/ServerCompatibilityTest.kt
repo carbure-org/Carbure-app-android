@@ -23,6 +23,7 @@ import org.carbure.app.core.network.requiresUpdate
 import org.carbure.app.core.services.PushRegistrar
 import org.carbure.app.core.theme.AppTheme
 import org.carbure.app.core.theme.ThemeRepository
+import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.login.loginErrorMessage
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.shared.UiText
@@ -70,6 +71,10 @@ class ServerCompatibilityTest {
 
     private object Values {
         const val NEW_BUDGET = 150.0
+        const val NOTE = "cantine + été"
+
+        /** First server with the note of the budgets. */
+        const val BUDGET_NOTE_VERSION = "1.13.0"
         const val TREND_MONTHS = 3
         const val MEMBER_ROLE = "member"
         const val DEVICE_TOKEN = "e2e-android-device"
@@ -286,6 +291,42 @@ class ServerCompatibilityTest {
 
         repository.loadSubBudgets(month, DataSet.FOOD)
         assertEquals(Values.NEW_BUDGET, repository.subBudgets.value.first { it.id == DataSet.RESTAURANT }.budget, 0.0)
+    }
+
+    @Test
+    fun `a parent category has its own budget, or the sum of those of its sub-categories`() = runBlocking<Unit> {
+        signIn()
+        suspend fun food(): Budget {
+            assertTrue(repository.loadBudgets(month))
+            return repository.budgets.value.first { it.id == DataSet.FOOD }
+        }
+
+        assertTrue(repository.createBudget(DataSet.FOOD, 0.0, month))
+        val sum = food()
+        assertTrue(sum.isSumOfChildren)
+        assertTrue(sum.children > 0)
+        assertEquals(sum.childrenBudget, sum.budget, 0.0)
+
+        assertTrue(repository.createBudget(DataSet.FOOD, Values.NEW_BUDGET, month))
+        assertFalse(food().isSumOfChildren)
+        assertEquals(Values.NEW_BUDGET, food().budget, 0.0)
+    }
+
+    @Test
+    fun `the note of a budget is saved, kept, then removed`() = runBlocking<Unit> {
+        if (!serverIsAtLeast(Values.BUDGET_NOTE_VERSION)) return@runBlocking
+        signIn()
+        suspend fun note(): String? {
+            assertTrue(repository.loadSubBudgets(month, DataSet.FOOD))
+            return repository.subBudgets.value.first { it.id == DataSet.RESTAURANT }.note
+        }
+
+        assertTrue(repository.createBudget(DataSet.RESTAURANT, Values.NEW_BUDGET, month, Values.NOTE))
+        assertEquals(Values.NOTE, note())
+        assertTrue(repository.createBudget(DataSet.RESTAURANT, Values.NEW_BUDGET, month))
+        assertEquals(Values.NOTE, note())
+        assertTrue(repository.createBudget(DataSet.RESTAURANT, Values.NEW_BUDGET, month, note = ""))
+        assertNull(note())
     }
 
     @Test

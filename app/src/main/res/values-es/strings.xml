@@ -119,6 +119,13 @@
     <string name="current_format">Actual: %1$s</string>
     <string name="budget_amount">Importe del presupuesto</string>
     <string name="invalid_whole_number">Introduce un número entero válido</string>
+    <string name="budget_use_children">Suma de las subcategorías (%1$s)</string>
+    <string name="budget_set_amount">Importe fijo</string>
+    <string name="budget_children_help">Sin importe fijo, el presupuesto de la categoría es la suma de los presupuestos de sus subcategorías.</string>
+    <string name="budget_sum_of_children">Suma de los presupuestos de las subcategorías</string>
+    <string name="budget_none">Sin presupuesto para esta categoría</string>
+    <string name="budget_note">Nota</string>
+    <string name="budget_note_placeholder">P. ej.: comedor + campamento</string>
     <string name="hide_budget_graph">Ocultar el gráfico del presupuesto</string>
     <string name="show_budget_graph">Mostrar el gráfico del presupuesto</string>
     <string name="square_legend">1 cuadro = %1$s</string>

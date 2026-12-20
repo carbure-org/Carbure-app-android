@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import org.carbure.app.R
 import org.carbure.app.features.budget.model.Budget
@@ -54,6 +55,7 @@ fun BudgetRow(budget: Budget, categories: CategoryTree, onClick: () -> Unit, mod
     val color = categories.color(category).forTheme()
     val consumed = AmountFormatter.signedWholeCurrency(budget.signedConsumed)
     val amountColor = budget.amountColor(color, LocalDarkTheme.current)
+    val sumLabel = stringResource(R.string.budget_sum_of_children)
     val description = if (budget.hasBudget) {
         stringResource(
             R.string.budget_accessibility_with_budget,
@@ -72,7 +74,10 @@ fun BudgetRow(budget: Budget, categories: CategoryTree, onClick: () -> Unit, mod
             .glassCard(color)
             .clickable(onClick = onClick)
             .padding(BudgetRowLayout.cardPadding)
-            .semantics(mergeDescendants = true) { contentDescription = description },
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                if (budget.hasBudget && budget.isSumOfChildren) stateDescription = sumLabel
+            },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BudgetRowLayout.spacing),
     ) {
@@ -126,7 +131,11 @@ private fun ProgressBar(budget: Budget, progressColor: Color, textColor: Color) 
         Row {
             Text(AmountFormatter.percent(budget.progress), style = CarbureText.caption2, color = textColor)
             Spacer(Modifier.weight(1f))
-            Text(AmountFormatter.wholeCurrency(budget.budget), style = CarbureText.caption2, color = secondaryText)
+            Text(
+                budget.displayedAmount(AmountFormatter::wholeCurrency),
+                style = CarbureText.caption2,
+                color = secondaryText,
+            )
         }
     }
 }
