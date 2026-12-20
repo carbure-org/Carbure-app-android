@@ -51,7 +51,10 @@ val fossReleaseKeystore = signingValue("foss.storeFile", "ANDROID_FOSS_KEYSTORE_
 
 android {
     namespace = "org.carbure.app"
-    compileSdk = 37
+    // 37.1: the Compose 1.13 libraries require it
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "org.carbure.app"
@@ -325,6 +328,11 @@ dependencies {
     // Android 16 and later (InputManager.getInstance removed)
     androidTestImplementation(libs.androidx.test.espresso)
     androidTestUtil(libs.androidx.test.orchestrator)
+    constraints {
+        // AGP aligns the device tests with the runtime of the app, where concurrent-futures
+        // comes at 1.1.0 (profileinstaller) since Compose 1.13; androidx.test 1.7 needs 1.2.0
+        implementation(libs.androidx.concurrent.futures)
+    }
 
     detektPlugins(libs.detekt.ktlint)
     detektPlugins(libs.compose.rules.detekt)
