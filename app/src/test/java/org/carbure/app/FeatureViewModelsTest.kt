@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.features.budget.BudgetUiState
@@ -56,7 +57,7 @@ class MainViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api)
+    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
     private val session = SessionManager()
 
     @Test
@@ -140,7 +141,7 @@ class SplashViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api)
+    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
 
     @Test
     fun `the current month is loaded step by step, then the app opens`() {
@@ -153,8 +154,8 @@ class SplashViewModelTest {
         assertFalse(state.loadFailed)
         assertEquals(YearMonth.now(), repository.selectedMonth.value)
         assertEquals(
-            listOf("categories", "budgets", "transactions"),
-            api.calls.map { it.substringBefore(' ') }.take(3),
+            listOf("categories", "health", "budgets", "transactions"),
+            api.calls.map { it.substringBefore(' ') }.take(4),
         )
         assertTrue(api.calls.any { it.startsWith("insights") })
     }
@@ -184,7 +185,7 @@ class TransactionViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api)
+    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
     private val access = UserAccess()
 
     @Test
@@ -241,7 +242,7 @@ class BudgetViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api)
+    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
     private val month = YearMonth.of(2026, 3)
 
     @Test
@@ -333,7 +334,7 @@ class InsightViewModelTest {
     @Test
     fun `the state follows the insights and the totals of the month`() = runTest {
         val api = FakeCarbureApi()
-        val repository = CarbureRepository(api)
+        val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
         val viewModel = InsightViewModel(repository)
         observe(viewModel.uiState)
         val month = YearMonth.now().minusMonths(1)
@@ -369,7 +370,7 @@ class TrendViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api)
+    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
 
     @Test
     fun `the period is loaded once, and reloaded on demand`() = runTest {

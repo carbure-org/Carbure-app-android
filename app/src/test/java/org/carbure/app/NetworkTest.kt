@@ -11,6 +11,7 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.core.network.ApiAuthService
 import org.carbure.app.core.network.AppUpdateRequiredException
@@ -153,7 +154,7 @@ class ApiAuthServiceTest {
     private val api = FakeCarbureApi()
     private val session = SessionManager()
     private val tokens = FakePushTokens("fcm-token")
-    private val repository = CarbureRepository(api)
+    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
 
     private fun TestScope.service(): Pair<ApiAuthService, PushRegistrar> {
         val registrar = PushRegistrar(

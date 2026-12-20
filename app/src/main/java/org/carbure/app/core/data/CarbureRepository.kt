@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.carbure.app.core.network.CarbureApi
 import org.carbure.app.core.network.PushDeviceResult
+import org.carbure.app.core.network.ServerHealth
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.category.model.Category
 import org.carbure.app.features.insight.model.Insight
@@ -32,7 +33,7 @@ import javax.inject.Singleton
  */
 @Singleton
 @Suppress("TooManyFunctions") // The data of the account shared by the screens, as the repository of the iOS app
-class CarbureRepository @Inject constructor(private val api: CarbureApi) {
+class CarbureRepository @Inject constructor(private val api: CarbureApi, private val currency: ServerCurrency) {
     private val _categories = MutableStateFlow<List<Category>>(emptyList())
     val categories: StateFlow<List<Category>> = _categories.asStateFlow()
 
@@ -102,14 +103,27 @@ class CarbureRepository @Inject constructor(private val api: CarbureApi) {
 
     // Loading
 
-    /** Loads every category, which [category] then looks up. */
+    /**
+     * Loads every category, which [category] then looks up, and the currency of the server
+     * with them: they are the first data loaded, before any amount is shown.
+     */
     suspend fun loadCategories(): Boolean = load("categories") { store ->
-        val fetched = api.categories()
-        store {
-            categoryLookup = fetched.associateBy { it.id }
-            _categories.value = fetched
+        coroutineScope {
+            val health = async { fetchHealth() }
+            val fetched = api.categories()
+            val answered = health.await()
+            store {
+                answered?.let { currency.update(it.currency) }
+                categoryLookup = fetched.associateBy { it.id }
+                _categories.value = fetched
+            }
         }
     }
+
+    /** Null when the check failed: the saved currency is then kept. */
+    private suspend fun fetchHealth(): ServerHealth? = runSuspendCatching { api.health() }
+        .onFailure { Log.w(TAG, "Server currency not loaded", it) }
+        .getOrNull()
 
     /** Loads the budgets of the top-level categories for [month]. */
     suspend fun loadBudgets(month: YearMonth): Boolean = load("budgets") { store ->

@@ -57,6 +57,11 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
         get() = prefs.getString(Keys.SAVED_USERNAME, null).orEmpty()
         set(value) = prefs.edit { putString(Keys.SAVED_USERNAME, value) }
 
+    /** ISO 4217 code of the amounts of the server, null until it has answered; see [ServerCurrency]. */
+    var currency: String?
+        get() = prefs.getString(Keys.CURRENCY, null)
+        set(value) = prefs.edit { putString(Keys.CURRENCY, value) }
+
     /** The push token was stored here in clear by earlier versions; it now stays in memory. */
     fun forgetLegacyDevicePushToken() {
         if (prefs.contains(Keys.LEGACY_DEVICE_TOKEN)) prefs.edit { remove(Keys.LEGACY_DEVICE_TOKEN) }
@@ -68,6 +73,7 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
         const val BIOMETRIC_ENABLED = "biometricAuthEnabled"
         const val LEGACY_DEVICE_TOKEN = "devicePushToken"
         const val THEME = "appTheme"
+        const val CURRENCY = "serverCurrency"
     }
 
     private companion object {

@@ -40,10 +40,10 @@ class BudgetRowTest : ScreenTest() {
         var opened: Int? = null
         showBudgets { opened = it }
 
-        compose.onNodeWithContentDescription("Groceries, -250 euros spent of 400 euros, 63 percent used")
+        compose.onNodeWithContentDescription("Groceries, -€250 spent out of €400, 63 percent used")
             .assertIsDisplayed()
             .performClick()
-        compose.onNodeWithContentDescription("Shopping, +20 euros spent, no budget set").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Shopping, +€20 spent, no budget set").assertIsDisplayed()
 
         assertEquals(1, opened)
     }

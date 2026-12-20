@@ -111,8 +111,8 @@
     <string name="selects_category">Seleziona questa categoria</string>
     <string name="select_budget_line">Seleziona una voce di budget</string>
     <string name="consumed">Consumato</string>
-    <string name="budget_accessibility_with_budget">%1$s, %2$s euro spesi su %3$s euro, %4$s per cento utilizzato</string>
-    <string name="budget_accessibility_without_budget">%1$s, %2$s euro spesi, nessun budget impostato</string>
+    <string name="budget_accessibility_with_budget">%1$s, %2$s spesi su %3$s, %4$s per cento utilizzato</string>
+    <string name="budget_accessibility_without_budget">%1$s, %2$s spesi, nessun budget impostato</string>
     <string name="budget_editor_for">Modifica del budget per %1$s</string>
     <string name="edit_budget">Modifica il budget</string>
     <string name="edit_budget_title">Modifica budget</string>
