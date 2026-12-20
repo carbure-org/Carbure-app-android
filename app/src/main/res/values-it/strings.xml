@@ -261,7 +261,6 @@
     <string name="mfa_disable_title">Disattiva l\'autenticazione a due fattori</string>
     <string name="mfa_disable_warning">L\'app e i codici di recupero non funzioneranno più e i tuoi browser attendibili verranno revocati. Se l\'amministratore la richiede, ti verrà chiesta una nuova app al prossimo accesso.</string>
     <string name="mfa_disabled">Autenticazione a due fattori disattivata</string>
-    <string name="notifications_help">Scegli come ricevere ogni notifica: push sull\'app mobile (iOS, Android), email all\'indirizzo del tuo profilo.</string>
     <string name="notifications_push">Push app mobile</string>
     <string name="notifications_email">Email</string>
     <string name="notifications_kind_sync">Esito di una sincronizzazione bancaria</string>

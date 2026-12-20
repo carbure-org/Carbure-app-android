@@ -261,7 +261,6 @@
     <string name="mfa_disable_title">Desativar a autenticação de dois fatores</string>
     <string name="mfa_disable_warning">A app e os códigos de recuperação deixarão de funcionar e os seus navegadores de confiança serão revogados. Se o administrador a exigir, ser-lhe-á pedida uma nova app no próximo início de sessão.</string>
     <string name="mfa_disabled">Autenticação de dois fatores desativada</string>
-    <string name="notifications_help">Escolha como receber cada notificação: push na aplicação móvel (iOS, Android), email para o endereço do seu perfil.</string>
     <string name="notifications_push">Push app móvel</string>
     <string name="notifications_email">Email</string>
     <string name="notifications_kind_sync">Resultado de uma sincronização bancária</string>

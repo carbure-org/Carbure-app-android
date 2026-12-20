@@ -1966,15 +1966,6 @@ S = [
         "Autenticação de dois fatores desativada",
     ),
     (
-        "notifications_help",
-        "Choose how to receive each notification: push on the mobile app (iOS, Android), email to the address of your profile.",
-        "Choisissez comment recevoir chaque notification : push sur l'app mobile (iOS, Android), email à l'adresse de votre profil.",
-        "Wählen Sie, wie Sie jede Benachrichtigung erhalten: Push in der Mobile-App (iOS, Android), E-Mail an die Adresse Ihres Profils.",
-        "Elige cómo recibir cada notificación: push en la app móvil (iOS, Android) o correo electrónico a la dirección de tu perfil.",
-        "Scegli come ricevere ogni notifica: push sull'app mobile (iOS, Android), email all'indirizzo del tuo profilo.",
-        "Escolha como receber cada notificação: push na aplicação móvel (iOS, Android), email para o endereço do seu perfil.",
-    ),
-    (
         "notifications_push",
         "Mobile app push",
         "Push app mobile",

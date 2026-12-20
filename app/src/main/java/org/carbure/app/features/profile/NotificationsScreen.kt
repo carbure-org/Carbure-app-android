@@ -75,7 +75,6 @@ fun NotificationsScreen(
             }
 
             else -> ProfileColumn(padding) {
-                ChannelsNotice(settings)
                 ResultText(state.error, failed = true)
                 KindsSection(settings, onChannelChange = viewModel::setChannel)
                 if (EXPENSE in settings.kinds) {

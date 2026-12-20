@@ -46,9 +46,21 @@ private fun channelIcon(channel: String): ImageVector =
 @Composable
 internal fun KindsSection(settings: NotificationSettings, onChannelChange: (String, String, Boolean) -> Unit) {
     val channels = availableChannels(settings)
-    if (channels.isEmpty()) return
-    val footer = stringResource(R.string.notifications_insight_help).takeIf { INSIGHT in settings.kinds }
-    GroupedSection(footer = footer) {
+    // No legend: the icons and their descriptions name the channels, the unavailable ones are said below
+    val notes = listOfNotNull(
+        stringResource(R.string.notifications_push_unavailable).takeUnless { settings.pushAvailable },
+        emailUnavailable(settings),
+        stringResource(R.string.notifications_insight_help).takeIf {
+            INSIGHT in settings.kinds && channels.isNotEmpty()
+        },
+    )
+    if (channels.isEmpty()) {
+        notes.forEach { note ->
+            Text(note, Modifier.padding(horizontal = 16.dp), style = CarbureText.detail, color = secondaryText)
+        }
+        return
+    }
+    GroupedSection(footer = notes.joinToString("\n").ifEmpty { null }) {
         settings.kinds.forEachIndexed { index, kind ->
             if (index > 0) GroupedDivider()
             KindRow(settings, kind, channels, onChannelChange)
@@ -89,37 +101,6 @@ private fun KindRow(
             ) {
                 Icon(channelIcon(channel), contentDescription = null)
             }
-        }
-    }
-}
-
-/** How the notifications are sent: each channel with its icon, and why it cannot be used, once for all the kinds. */
-@Composable
-internal fun ChannelsNotice(settings: NotificationSettings) {
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.notifications_help), style = CarbureText.detail, color = secondaryText)
-        ChannelLegend(
-            PUSH,
-            stringResource(R.string.notifications_push_unavailable).takeUnless { settings.pushAvailable },
-        )
-        ChannelLegend(EMAIL, emailUnavailable(settings))
-    }
-}
-
-@Composable
-private fun ChannelLegend(channel: String, unavailable: String?) {
-    Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(
-            channelIcon(channel),
-            contentDescription = null,
-            tint = if (unavailable == null) CarbureColors.Pink else secondaryText,
-        )
-        Column {
-            Text(stringResource(channelName(channel)), style = CarbureText.detail)
-            unavailable?.let { Text(it, style = CarbureText.detail, color = secondaryText) }
         }
     }
 }

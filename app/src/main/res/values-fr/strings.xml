@@ -261,7 +261,6 @@
     <string name="mfa_disable_title">Désactiver la double authentification</string>
     <string name="mfa_disable_warning">L\'application et les codes de secours ne fonctionneront plus et vos navigateurs de confiance sont révoqués. Si l\'administrateur l\'impose, une nouvelle application vous sera demandée à la prochaine connexion.</string>
     <string name="mfa_disabled">Double authentification désactivée</string>
-    <string name="notifications_help">Choisissez comment recevoir chaque notification : push sur l\'app mobile (iOS, Android), email à l\'adresse de votre profil.</string>
     <string name="notifications_push">Push app mobile</string>
     <string name="notifications_email">Email</string>
     <string name="notifications_kind_sync">Résultat d\'une synchronisation bancaire</string>

@@ -261,7 +261,6 @@
     <string name="mfa_disable_title">Desactivar la autenticación en dos pasos</string>
     <string name="mfa_disable_warning">La app y los códigos de recuperación dejarán de funcionar y se revocarán tus navegadores de confianza. Si el administrador la exige, se te pedirá una app nueva en el próximo inicio de sesión.</string>
     <string name="mfa_disabled">Autenticación en dos pasos desactivada</string>
-    <string name="notifications_help">Elige cómo recibir cada notificación: push en la app móvil (iOS, Android) o correo electrónico a la dirección de tu perfil.</string>
     <string name="notifications_push">Push app móvil</string>
     <string name="notifications_email">Correo electrónico</string>
     <string name="notifications_kind_sync">Resultado de una sincronización bancaria</string>

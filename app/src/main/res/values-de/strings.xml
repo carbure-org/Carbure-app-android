@@ -261,7 +261,6 @@
     <string name="mfa_disable_title">Zwei-Faktor-Authentifizierung deaktivieren</string>
     <string name="mfa_disable_warning">Die App und die Wiederherstellungscodes funktionieren dann nicht mehr und Ihre vertrauenswürdigen Browser werden widerrufen. Wenn der Administrator sie verlangt, wird bei Ihrer nächsten Anmeldung eine neue App abgefragt.</string>
     <string name="mfa_disabled">Zwei-Faktor-Authentifizierung deaktiviert</string>
-    <string name="notifications_help">Wählen Sie, wie Sie jede Benachrichtigung erhalten: Push in der Mobile-App (iOS, Android), E-Mail an die Adresse Ihres Profils.</string>
     <string name="notifications_push">Push Mobile-App</string>
     <string name="notifications_email">E-Mail</string>
     <string name="notifications_kind_sync">Ergebnis einer Bank-Synchronisierung</string>

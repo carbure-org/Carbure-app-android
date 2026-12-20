@@ -262,7 +262,6 @@
     <string name="mfa_disable_title">Disable two-factor authentication</string>
     <string name="mfa_disable_warning">The app and the recovery codes will no longer work and your trusted browsers are revoked. If the administrator requires it, a new app will be asked at your next login.</string>
     <string name="mfa_disabled">Two-factor authentication disabled</string>
-    <string name="notifications_help">Choose how to receive each notification: push on the mobile app (iOS, Android), email to the address of your profile.</string>
     <string name="notifications_push">Mobile app push</string>
     <string name="notifications_email">Email</string>
     <string name="notifications_kind_sync">Result of a bank synchronization</string>
