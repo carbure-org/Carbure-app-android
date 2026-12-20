@@ -9,23 +9,23 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.carbure.app.core.data.CarbureRepository
-import java.net.InetAddress
-import java.net.ServerSocket
-import kotlin.concurrent.thread
 import org.carbure.app.core.network.CarbureApi
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.features.banksync.BankSyncViewModel
 import org.carbure.app.features.banksync.LogLine
 import org.carbure.app.features.banksync.SyncState
 import org.carbure.app.shared.UiText
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.seconds
 
 class BankSyncViewModelTest {
@@ -76,7 +76,9 @@ class BankSyncViewModelTest {
 
     @Test
     fun `the logs of the server are shown as they come, then the sync completes`() {
-        val viewModel = viewModel(server(body = "data: {\"message\": \"Import\", \"level\": \"info\"}\n: heartbeat\n\ndata: Done\n"))
+        val viewModel = viewModel(
+            server(body = "data: {\"message\": \"Import\", \"level\": \"info\"}\n: heartbeat\n\ndata: Done\n"),
+        )
 
         viewModel.startSync()
 
@@ -120,12 +122,18 @@ class BankSyncViewModelTest {
         val readOnly = viewModel(server(code = 403, body = """{"error_code": "read_only"}"""))
         readOnly.startSync()
         assertEquals(SyncState.Failed, readOnly.finished())
-        assertEquals(resource(R.string.sync_log_failed, resource(R.string.error_read_only)), readOnly.messages.last().first)
+        assertEquals(
+            resource(R.string.sync_log_failed, resource(R.string.error_read_only)),
+            readOnly.messages.last().first,
+        )
 
         val failing = viewModel(server(code = 500))
         failing.startSync()
         assertEquals(SyncState.Failed, failing.finished())
-        assertEquals(resource(R.string.sync_log_failed, resource(R.string.error_server_code, 500)), failing.messages.last().first)
+        assertEquals(
+            resource(R.string.sync_log_failed, resource(R.string.error_server_code, 500)),
+            failing.messages.last().first,
+        )
     }
 
     @Test
@@ -161,12 +169,26 @@ class BankSyncViewModelTest {
                 }
             }
             val viewModel = viewModel { chain ->
-                val url = chain.request().url.newBuilder().host(server.inetAddress.hostAddress!!).port(server.localPort).build()
+                val url = chain.request().url.newBuilder()
+                    .host(server.inetAddress.hostAddress!!)
+                    .port(server.localPort)
+                    .build()
                 chain.proceed(chain.request().newBuilder().url(url).build())
             }
 
             viewModel.startSync()
-            runBlocking { withTimeout(5.seconds) { viewModel.logLines.first { lines -> lines.any { it.message == UiText.Raw("Import") } } } }
+            runBlocking {
+                withTimeout(5.seconds) {
+                    viewModel.logLines.first { lines ->
+                        lines.any {
+                            it.message ==
+                                UiText.Raw(
+                                    "Import",
+                                )
+                        }
+                    }
+                }
+            }
             viewModel.cancelSync()
 
             assertEquals(SyncState.Failed, viewModel.state.value)
@@ -194,6 +216,10 @@ class BankSyncViewModelTest {
 
         assertEquals(SyncState.Failed, viewModel.state.value)
         assertEquals(resource(R.string.sync_log_cancelled) to LogLine.Type.Warning, viewModel.messages.last())
-        assertEquals("the second start was ignored", 1, viewModel.messages.count { it.first == resource(R.string.sync_log_starting) })
+        assertEquals(
+            "the second start was ignored",
+            1,
+            viewModel.messages.count { it.first == resource(R.string.sync_log_starting) },
+        )
     }
 }

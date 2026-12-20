@@ -1,13 +1,6 @@
 package org.carbure.app.core.data
 
 import android.util.Log
-import org.carbure.app.core.network.CarbureApi
-import org.carbure.app.core.network.PushDeviceResult
-import org.carbure.app.features.budget.model.Budget
-import org.carbure.app.features.category.model.Category
-import org.carbure.app.features.insight.model.Insight
-import org.carbure.app.features.transaction.model.Transaction
-import org.carbure.app.features.trend.model.MonthlyTrend
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -16,6 +9,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.carbure.app.core.network.CarbureApi
+import org.carbure.app.core.network.PushDeviceResult
+import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.category.model.Category
+import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.features.transaction.model.Transaction
+import org.carbure.app.features.trend.model.MonthlyTrend
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
@@ -31,9 +31,7 @@ import javax.inject.Singleton
  * Screens with their own error UI (trends, test push) keep their failures out of [error].
  */
 @Singleton
-class CarbureRepository @Inject constructor(
-    private val api: CarbureApi,
-) {
+class CarbureRepository @Inject constructor(private val api: CarbureApi) {
     private val _categories = MutableStateFlow<List<Category>>(emptyList())
     val categories: StateFlow<List<Category>> = _categories.asStateFlow()
 
@@ -75,6 +73,7 @@ class CarbureRepository @Inject constructor(
 
     private var categoryLookup: Map<Int, Category> = emptyMap()
     private var subBudgetParent: Int? = null
+
     /** Parent of the last sub-budgets asked, whose answer is the only one kept. */
     private var subBudgetRequest: Int? = null
 

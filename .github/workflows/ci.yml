@@ -51,6 +51,10 @@ jobs:
       - name: Lint
         run: ./gradlew --no-daemon lintPlayDebug lintFossDebug
 
+      # detekt + ktlint + Compose rules; findings older than detekt are in config/detekt/baseline.xml
+      - name: Static analysis (detekt)
+        run: ./gradlew --no-daemon detekt
+
       # foss flavor (F-Droid): no proprietary library of Google
       - name: foss without Google
         run: ./gradlew --no-daemon checkFossDependencies

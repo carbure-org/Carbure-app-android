@@ -40,9 +40,17 @@ class SettingsViewModelTest {
     private val repository = CarbureRepository(api)
 
     /** The settings screen, observing the state as it does. */
-    private fun TestScope.viewModel() =
-        SettingsViewModel(preferences, biometrics, credentials, ServerSwitcher(preferences, session, auth, credentials), repository, tokens)
-            .also { viewModel -> backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} } }
+    private fun TestScope.viewModel() = SettingsViewModel(
+        preferences,
+        biometrics,
+        credentials,
+        ServerSwitcher(preferences, session, auth, credentials),
+        repository,
+        tokens,
+    )
+        .also { viewModel ->
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        }
 
     private val SettingsViewModel.state get() = uiState.value
 

@@ -3,13 +3,13 @@ package org.carbure.app.features.trend
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import org.carbure.app.core.data.CarbureRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.shared.WhileUiSubscribed
 import javax.inject.Inject
 
@@ -24,9 +24,7 @@ data class TrendUiState(
 
 /** Income, spending and balance of the last [MONTH_COUNT] months. */
 @HiltViewModel
-class TrendViewModel @Inject constructor(
-    private val repository: CarbureRepository,
-) : ViewModel() {
+class TrendViewModel @Inject constructor(private val repository: CarbureRepository) : ViewModel() {
 
     private val loading = MutableStateFlow(false)
     private val failed = MutableStateFlow(false)

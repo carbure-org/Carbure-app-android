@@ -1,0 +1,96 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CompositionLocalAllowlist:Theme.kt:/** Whether the dark colour scheme is in use. */ val LocalDarkTheme = staticCompositionLocalOf { false }</ID>
+    <ID>CyclomaticComplexMethod:Color.kt:fun namedColor: Color</ID>
+    <ID>CyclomaticComplexMethod:LoginScreen.kt:@Composable fun LoginScreen</ID>
+    <ID>CyclomaticComplexMethod:TrendChart.kt:@Composable fun TrendChart</ID>
+    <ID>ForEachOnRange:InsightScreen.kt:(0 until chart.creditSquares).chunked(InsightLayout.SQUARES_PER_ROW)</ID>
+    <ID>LongMethod:BudgetGraph.kt:@Composable fun BudgetGraph</ID>
+    <ID>LongMethod:BudgetScreens.kt:@Composable fun BudgetDetailScreen</ID>
+    <ID>LongMethod:LoginScreen.kt:@Composable fun LoginScreen</ID>
+    <ID>LongMethod:LoginScreen.kt:@Composable private fun ServerSettingsForm</ID>
+    <ID>LongMethod:MainScreen.kt:@Composable fun MainScreen</ID>
+    <ID>LongMethod:SplashScreen.kt:@Composable fun SplashScreen</ID>
+    <ID>LongMethod:TransactionDetailScreen.kt:@Composable fun TransactionDetailScreen</ID>
+    <ID>LongMethod:TrendChart.kt:@Composable fun TrendChart</ID>
+    <ID>LongMethod:TrendScreen.kt:@Composable private fun SummarySection</ID>
+    <ID>MagicNumber:AmountFormatter.kt:AmountFormatter$100</ID>
+    <ID>MagicNumber:Color.kt:0.14f</ID>
+    <ID>MagicNumber:Color.kt:0.1611f</ID>
+    <ID>MagicNumber:Color.kt:0.2778f</ID>
+    <ID>MagicNumber:Color.kt:0.5194f</ID>
+    <ID>MagicNumber:Color.kt:0.5778f</ID>
+    <ID>MagicNumber:Color.kt:0.65f</ID>
+    <ID>MagicNumber:Color.kt:0.6f</ID>
+    <ID>MagicNumber:Color.kt:0.73f</ID>
+    <ID>MagicNumber:Color.kt:0.8111f</ID>
+    <ID>MagicNumber:Color.kt:0.83f</ID>
+    <ID>MagicNumber:Color.kt:0.85f</ID>
+    <ID>MagicNumber:Color.kt:0.93f</ID>
+    <ID>MagicNumber:Color.kt:0xFF0000FF</ID>
+    <ID>MagicNumber:Color.kt:0xFF00C7BE</ID>
+    <ID>MagicNumber:Color.kt:0xFF30B0C7</ID>
+    <ID>MagicNumber:Color.kt:0xFF5856D6</ID>
+    <ID>MagicNumber:Color.kt:0xFF808080</ID>
+    <ID>MagicNumber:Color.kt:0xFF8CC24A</ID>
+    <ID>MagicNumber:Color.kt:0xFF996633</ID>
+    <ID>MagicNumber:Color.kt:0xFFAAAAAA</ID>
+    <ID>MagicNumber:Color.kt:0xFFFF0000</ID>
+    <ID>MagicNumber:Color.kt:0xFFFF00FF</ID>
+    <ID>MagicNumber:Color.kt:0xFFFF8000</ID>
+    <ID>MagicNumber:Color.kt:0xFFFFC208</ID>
+    <ID>MagicNumber:Color.kt:360</ID>
+    <ID>MagicNumber:Glass.kt:0.25f</ID>
+    <ID>MagicNumber:Glass.kt:0.5f</ID>
+    <ID>MagicNumber:TrendStats.kt:1e-9</ID>
+    <ID>MatchingDeclarationName:AppearanceSection.kt:AppearanceViewModel : ViewModel</ID>
+    <ID>MatchingDeclarationName:Color.kt:CarbureColors</ID>
+    <ID>MatchingDeclarationName:MenuScreens.kt:MenuDestination</ID>
+    <ID>MatchingDeclarationName:ReadableWidth.kt:ContentWidth</ID>
+    <ID>MatchingDeclarationName:ServerLinkDialog.kt:ServerLinkViewModel : ViewModel</ID>
+    <ID>ModifierMissing:BankSyncScreen.kt:@Composable fun BankSyncScreen</ID>
+    <ID>ModifierMissing:BudgetEditor.kt:@Composable fun BudgetEditor</ID>
+    <ID>ModifierMissing:BudgetScreens.kt:@Composable fun BudgetDetailScreen</ID>
+    <ID>ModifierMissing:CategoryPickerScreen.kt:@Composable fun CategoryPickerScreen</ID>
+    <ID>ModifierMissing:GroupedSection.kt:@Composable fun GroupedDivider</ID>
+    <ID>ModifierMissing:GroupedSection.kt:@Composable fun IconTile</ID>
+    <ID>ModifierMissing:InsightScreen.kt:@Composable fun InsightScreen</ID>
+    <ID>ModifierMissing:LoginScreen.kt:@Composable fun LoginScreen</ID>
+    <ID>ModifierMissing:MainScreen.kt:@Composable fun MainScreen</ID>
+    <ID>ModifierMissing:MenuScreens.kt:@Composable fun AboutScreen</ID>
+    <ID>ModifierMissing:MenuScreens.kt:@Composable fun LogoutScreen</ID>
+    <ID>ModifierMissing:MenuScreens.kt:@Composable fun MenuScreen</ID>
+    <ID>ModifierMissing:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
+    <ID>ModifierMissing:SplashScreen.kt:@Composable fun SplashScreen</ID>
+    <ID>ModifierMissing:TransactionDetailScreen.kt:@Composable fun TransactionDetailScreen</ID>
+    <ID>ModifierMissing:TrendScreen.kt:@Composable fun TrendScreen</ID>
+    <ID>ModifierNotUsedAtRoot:LoginScreen.kt:modifier = modifier.fillMaxWidth()</ID>
+    <ID>MultipleEmitters:LoginScreen.kt:@Composable private fun LoginForm</ID>
+    <ID>MultipleEmitters:LoginScreen.kt:@Composable private fun ServerSettingsForm</ID>
+    <ID>MultipleEmitters:MfaDialogs.kt:@Composable private fun EnrollmentSection</ID>
+    <ID>ParameterNaming:CategoryPickerScreen.kt:onCompleted: () -&gt; Unit</ID>
+    <ID>ReturnCount:BankSyncViewModel.kt:BankSyncLogParser$fun parse: Pair&lt;String, LogLine.Type&gt;?</ID>
+    <ID>ReturnCount:CategoryIcons.kt:CategoryIcons$fun forSymbol: ImageVector</ID>
+    <ID>ReturnCount:CredentialStore.kt:KeystoreCredentialStore$override fun lockedCredentials: CredentialStore.LockedCredentials?</ID>
+    <ID>ReturnCount:LoginResult.kt:MfaChallenge.Companion$fun from: MfaChallenge?</ID>
+    <ID>ReturnCount:ServerConfiguration.kt:ServerConfiguration$fun isValidUrl: Boolean</ID>
+    <ID>ReturnCount:ServerLink.kt:ServerLink.Companion$fun parse: ServerLink?</ID>
+    <ID>StringShouldBeRawString:BankSyncViewModelTest.kt:BankSyncViewModelTest$"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\ndata: Import\n"</ID>
+    <ID>StringShouldBeRawString:BankSyncViewModelTest.kt:BankSyncViewModelTest$"\\d{2}:\\d{2}:\\d{2}"</ID>
+    <ID>StringShouldBeRawString:BankSyncViewModelTest.kt:BankSyncViewModelTest$"data: {\"message\": \"Import\", \"level\": \"info\"}\n: heartbeat\n\ndata: Done\n"</ID>
+    <ID>ThrowsCount:LoginViewModelTest.kt:LoginViewModelTest$@Test fun `a wrong code can be typed again, an expired or locked login starts over`</ID>
+    <ID>TooGenericExceptionCaught:AuthService.kt:ApiAuthService$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:BankSyncViewModel.kt:BankSyncViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:CarbureRepository.kt:CarbureRepository$failure: Exception</ID>
+    <ID>TooGenericExceptionCaught:DeviceService.kt:DeviceService$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:LoginViewModel.kt:LoginViewModel$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:PushRegistrar.kt:PushRegistrar$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:ThemeRepository.kt:ThemeRepository$failure: Exception</ID>
+    <ID>TooManyFunctions:CarbureApi.kt:CarbureApi</ID>
+    <ID>TooManyFunctions:CarbureRepository.kt:CarbureRepository</ID>
+    <ID>TooManyFunctions:LoginScreen.kt:org.carbure.app.features.login.LoginScreen.kt</ID>
+    <ID>TooManyFunctions:LoginViewModel.kt:LoginViewModel : ViewModel</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -42,12 +42,7 @@ import kotlin.math.roundToInt
 
 /** Inline editor replacing the donut while the budget amount is being changed. */
 @Composable
-fun BudgetEditor(
-    budget: Budget,
-    categoryName: String,
-    onCancel: () -> Unit,
-    onApply: (Int) -> Unit,
-) {
+fun BudgetEditor(budget: Budget, categoryName: String, onCancel: () -> Unit, onApply: (Int) -> Unit) {
     var text by rememberSaveable { mutableStateOf(budget.budget.roundToInt().toString()) }
     val value = parseBudgetAmount(text)
     val focusRequester = remember { FocusRequester() }
@@ -64,7 +59,11 @@ fun BudgetEditor(
             .semantics { contentDescription = editorLabel },
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(stringResource(R.string.edit_budget_title), style = CarbureText.headline, modifier = Modifier.semantics { heading() })
+            Text(
+                stringResource(R.string.edit_budget_title),
+                style = CarbureText.headline,
+                modifier = Modifier.semantics { heading() },
+            )
             Text(
                 stringResource(R.string.current_format, AmountFormatter.wholeCurrency(budget.budget)),
                 style = CarbureText.detail,
@@ -79,7 +78,9 @@ fun BudgetEditor(
                 isError = text.isNotEmpty() && value == null,
                 supportingText = if (text.isNotEmpty() && value == null) {
                     { Text(stringResource(R.string.invalid_whole_number), color = CarbureColors.Red) }
-                } else null,
+                } else {
+                    null
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { apply() }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),

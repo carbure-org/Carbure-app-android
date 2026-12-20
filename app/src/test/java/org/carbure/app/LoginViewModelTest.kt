@@ -57,7 +57,11 @@ class LoginViewModelTest {
 
     private fun viewModel() = LoginViewModel(auth, preferences, credentials, biometrics, serverLinks)
 
-    private fun LoginViewModel.fill(username: String = "alice", password: String = "secret", serverUrl: String = server) {
+    private fun LoginViewModel.fill(
+        username: String = "alice",
+        password: String = "secret",
+        serverUrl: String = server,
+    ) {
         onUsernameChange(username)
         onPasswordChange(password)
         onServerUrlChange(serverUrl)
@@ -105,11 +109,17 @@ class LoginViewModelTest {
 
     @Test
     fun `the password is kept for biometric login only when it is enabled, bound to its server`() {
-        viewModel().run { fill(); login() }
+        viewModel().run {
+            fill()
+            login()
+        }
         assertNull(credentials.stored)
 
         preferences.setBiometricEnabled(true)
-        viewModel().run { fill(); login() }
+        viewModel().run {
+            fill()
+            login()
+        }
         assertEquals(CredentialStore.Credentials("alice", "secret", serverKey), credentials.stored)
     }
 
@@ -431,5 +441,4 @@ class LoginViewModelTest {
             assertEquals(ServerCheck.Idle, serverCheck)
         }
     }
-
 }

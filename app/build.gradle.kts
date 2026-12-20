@@ -17,6 +17,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     jacoco
+    alias(libs.plugins.detekt)
 }
 
 // Firebase (play flavor only) is only wired in once the project's google-services.json has
@@ -138,6 +139,21 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+}
+
+// Static analysis: `./gradlew detekt` (in the CI). Default rules of detekt, Kotlin style of
+// ktlint (IntelliJ style, .editorconfig) and rules of Compose, with the settings of the project
+// in config/detekt/detekt.yml. Findings that predate detekt are listed in
+// config/detekt/baseline.xml (to fix over time, never to add to): a new one fails the build.
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    baseline = rootProject.file("config/detekt/baseline.xml")
+    parallel = true
+}
+
+tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
+    jvmTarget.set("17")
 }
 
 // Server compatibility tests (e2e/run.sh, see e2e/README.md): the URL of the test server is
@@ -282,5 +298,8 @@ dependencies {
     "playImplementation"(libs.kotlinx.coroutines.play.services)
 
     testImplementation(libs.junit)
+
+    detektPlugins(libs.detekt.ktlint)
+    detektPlugins(libs.compose.rules.detekt)
     testImplementation(libs.kotlinx.coroutines.test)
 }

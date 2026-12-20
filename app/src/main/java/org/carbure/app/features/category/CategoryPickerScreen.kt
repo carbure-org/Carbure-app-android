@@ -38,8 +38,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import org.carbure.app.R
-import org.carbure.app.shared.theme.forTheme
 import org.carbure.app.features.category.model.Category
 import org.carbure.app.features.transaction.TransactionViewModel
 import org.carbure.app.shared.CategoryIcons
@@ -47,7 +47,7 @@ import org.carbure.app.shared.components.EmptyState
 import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.playSuccessFeedback
 import org.carbure.app.shared.theme.CarbureText
-import kotlinx.coroutines.launch
+import org.carbure.app.shared.theme.forTheme
 
 /**
  * Category tree used to recategorise a transaction. Picking a parent shows its children
@@ -93,7 +93,13 @@ fun CategoryPickerScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
             }
             Text(
-                if (parentCategory == 0) stringResource(R.string.select_category) else tree.category(parentCategory).name,
+                if (parentCategory ==
+                    0
+                ) {
+                    stringResource(R.string.select_category)
+                } else {
+                    tree.category(parentCategory).name
+                },
                 style = CarbureText.headline,
             )
         }
@@ -121,13 +127,18 @@ fun CategoryPickerScreen(
 private fun CategoryRow(category: Category, tree: CategoryTree, onClick: () -> Unit) {
     val color = tree.color(category).forTheme()
     val hint = stringResource(
-        if (tree.hasChildren(category)) R.string.shows_subcategories else R.string.selects_category
+        if (tree.hasChildren(category)) R.string.shows_subcategories else R.string.selects_category,
     )
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .semantics { onClick(label = hint) { onClick(); true } }
+            .semantics {
+                onClick(label = hint) {
+                    onClick()
+                    true
+                }
+            }
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),

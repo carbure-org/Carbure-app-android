@@ -113,13 +113,29 @@ fun TrendChart(
 
         ticks.forEach { tick ->
             val y = py(tick)
-            drawLine(labelColor.copy(alpha = ChartLayout.GRID_OPACITY), Offset(0f, y), Offset(plotW, y), ChartLayout.gridLineWidth.toPx())
-            drawLabel(textMeasurer, AmountFormatter.compactCurrency(tick), Offset(plotW + 4.dp.toPx(), y), labelStyle, centerVertically = true)
+            drawLine(
+                labelColor.copy(alpha = ChartLayout.GRID_OPACITY),
+                Offset(0f, y),
+                Offset(plotW, y),
+                ChartLayout.gridLineWidth.toPx(),
+            )
+            drawLabel(
+                textMeasurer,
+                AmountFormatter.compactCurrency(tick),
+                Offset(plotW + 4.dp.toPx(), y),
+                labelStyle,
+                centerVertically = true,
+            )
         }
         trends.forEachIndexed { index, trend ->
             if (index % ChartLayout.AXIS_MONTH_STRIDE != 0) return@forEachIndexed
             val x = px(trend.month.axisPosition())
-            drawLine(labelColor.copy(alpha = ChartLayout.GRID_OPACITY), Offset(x, 0f), Offset(x, plotH), ChartLayout.gridLineWidth.toPx())
+            drawLine(
+                labelColor.copy(alpha = ChartLayout.GRID_OPACITY),
+                Offset(x, 0f),
+                Offset(x, plotH),
+                ChartLayout.gridLineWidth.toPx(),
+            )
             drawLabel(textMeasurer, trend.month.axisLabel(), Offset(x + 2.dp.toPx(), plotH + 2.dp.toPx()), labelStyle)
         }
 

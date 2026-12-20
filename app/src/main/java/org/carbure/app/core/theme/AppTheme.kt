@@ -7,7 +7,8 @@ enum class AppTheme(val apiValue: String) {
     /** Follows the light or dark appearance of the system. */
     System("system"),
     Light("light"),
-    Dark("dark");
+    Dark("dark"),
+    ;
 
     /** Whether the dark colour scheme applies, given the appearance of the system. */
     fun isDark(systemDark: Boolean): Boolean = when (this) {

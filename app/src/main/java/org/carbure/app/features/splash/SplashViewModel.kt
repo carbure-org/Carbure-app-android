@@ -4,13 +4,13 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import org.carbure.app.R
-import org.carbure.app.core.data.CarbureRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.carbure.app.R
+import org.carbure.app.core.data.CarbureRepository
 import java.time.YearMonth
 import javax.inject.Inject
 
@@ -27,9 +27,7 @@ data class SplashUiState(
  * what is happening. This is the only place the first month is fetched.
  */
 @HiltViewModel
-class SplashViewModel @Inject constructor(
-    private val repository: CarbureRepository,
-) : ViewModel() {
+class SplashViewModel @Inject constructor(private val repository: CarbureRepository) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SplashUiState())
     val uiState: StateFlow<SplashUiState> = _uiState.asStateFlow()

@@ -5,12 +5,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeParseException
 
 /** Aggregated figures for a single month, used by the trend screen and the insights chart. */
-data class MonthlyTrend(
-    val month: YearMonth,
-    val credit: Double,
-    val plannedBudget: Double,
-    val debit: Double,
-) {
+data class MonthlyTrend(val month: YearMonth, val credit: Double, val plannedBudget: Double, val debit: Double) {
     /** What was left at the end of the month. */
     val balance: Double get() = credit - debit
 

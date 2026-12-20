@@ -29,9 +29,8 @@ data class Budget(
         const val WARNING_PROGRESS = 80.0
 
         /** Budgets with an allocated amount first, largest first; unbudgeted ones last. */
-        fun sortForDisplay(budgets: List<Budget>): List<Budget> =
-            budgets.sortedWith(
-                compareBy<Budget> { it.budget == 0.0 }.thenByDescending { it.budget }
-            )
+        fun sortForDisplay(budgets: List<Budget>): List<Budget> = budgets.sortedWith(
+            compareBy<Budget> { it.budget == 0.0 }.thenByDescending { it.budget },
+        )
     }
 }

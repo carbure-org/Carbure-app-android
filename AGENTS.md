@@ -45,6 +45,7 @@ of this repository. The App Links file `docs/.well-known/assetlinks.json` lives 
 ./gradlew assemblePlayDebug              # debug APK
 ./gradlew jacocoUnitTestCoverageCheck    # unit tests + coverage (≥ 90 % of the logic), as the CI
 ./gradlew lintPlayDebug lintFossDebug    # Android lint, as the CI
+./gradlew detekt                         # detekt + ktlint + Compose rules, as the CI (--auto-correct formats)
 ./gradlew checkFossDependencies          # foss flavor without any Google library
 ./gradlew assembleDebug assembleRelease  # both flavors, release minified by R8, as the CI
 python3 scripts/gen_strings.py           # after changing a text
@@ -116,7 +117,7 @@ Shared by every carbure-org repository:
 
 ## Definition of done
 
-- Unit tests green with coverage ≥ 90 %, lint clean, `checkFossDependencies` green, debug
+- Unit tests green with coverage ≥ 90 %, lint and detekt clean (no new entry in the baseline), `checkFossDependencies` green, debug
   and release builds of both flavors (CI).
 - New logic tested (ViewModel, repository, models).
 - Change of an API call: `e2e/run.sh` green against the current server.

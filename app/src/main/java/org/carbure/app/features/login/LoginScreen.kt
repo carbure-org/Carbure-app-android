@@ -129,6 +129,7 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
     val promptTitle = stringResource(R.string.biometric_prompt_reason)
     val promptCancel = stringResource(R.string.cancel)
     var autoPromptShown by rememberSaveable { mutableStateOf(false) }
+
     /** The gear button replaces the credentials with the server URL, also shown while the URL needs fixing. */
     var showsServerSettings by rememberSaveable { mutableStateOf(false) }
     val serverSettingsVisible = showsServerSettings || !state.isServerUrlValid
@@ -153,16 +154,20 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(CarbureColors.Pink, CarbureColors.Pink.copy(alpha = 0.8f), MaterialTheme.colorScheme.background)
-                )
-            )
+                    listOf(
+                        CarbureColors.Pink,
+                        CarbureColors.Pink.copy(alpha = 0.8f),
+                        MaterialTheme.colorScheme.background,
+                    ),
+                ),
+            ),
     ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .imePadding()
+                .imePadding(),
         ) {
             Column(
                 modifier = Modifier
@@ -347,7 +352,11 @@ private fun ServerSettingsForm(
             value = state.serverUrl,
             placeholder = stringResource(R.string.server_url_placeholder),
             onValueChange = onServerUrlChange,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Done,
+                autoCorrectEnabled = false,
+            ),
             keyboardActions = KeyboardActions(onDone = { test() }),
             modifier = Modifier.focusRequester(focus),
         )
@@ -368,7 +377,11 @@ private fun ServerSettingsForm(
             modifier = Modifier.weight(1f).height(LoginLayout.buttonHeight),
         ) {
             if (checking) {
-                CircularProgressIndicator(color = CarbureColors.Pink, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                CircularProgressIndicator(
+                    color = CarbureColors.Pink,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(18.dp),
+                )
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.server_testing), fontWeight = FontWeight.SemiBold)
             } else {
@@ -400,14 +413,28 @@ private fun ServerSettingsForm(
 private fun ServerCheckStatus(check: ServerCheck) {
     val (text, icon, tint) = when (check) {
         ServerCheck.Idle, ServerCheck.Checking -> return
+
         is ServerCheck.Reachable -> Triple(
-            if (check.version.isEmpty()) stringResource(R.string.server_reachable)
-            else stringResource(R.string.server_reachable_version, check.version),
+            if (check.version.isEmpty()) {
+                stringResource(R.string.server_reachable)
+            } else {
+                stringResource(R.string.server_reachable_version, check.version)
+            },
             Icons.Filled.CheckCircle,
             CarbureColors.Green,
         )
-        ServerCheck.UpdateRequired -> Triple(stringResource(R.string.error_update_required), Icons.Filled.Warning, CarbureColors.Orange)
-        ServerCheck.Unreachable -> Triple(stringResource(R.string.server_unreachable), Icons.Filled.Error, CarbureColors.Red)
+
+        ServerCheck.UpdateRequired -> Triple(
+            stringResource(R.string.error_update_required),
+            Icons.Filled.Warning,
+            CarbureColors.Orange,
+        )
+
+        ServerCheck.Unreachable -> Triple(
+            stringResource(R.string.server_unreachable),
+            Icons.Filled.Error,
+            CarbureColors.Red,
+        )
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,

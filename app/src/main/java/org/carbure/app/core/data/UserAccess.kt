@@ -40,7 +40,10 @@ class UserAccess @Inject constructor() {
         const val ROLE_VIEWER = "viewer"
         const val READ_ONLY_ERROR = "read_only"
 
-        private val errorJson = Json { ignoreUnknownKeys = true; isLenient = true }
+        private val errorJson = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
 
         /** Whether [role] (`admin`, `member` or `viewer`) can only read. */
         fun isReadOnly(role: String?): Boolean = role == ROLE_VIEWER

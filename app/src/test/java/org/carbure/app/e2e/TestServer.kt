@@ -37,7 +37,8 @@ object TestServer {
         Admin("admin"),
 
         /** Member of the household. */
-        Marie("marie");
+        Marie("marie"),
+        ;
 
         val password: String get() = "$username-password"
     }
@@ -51,8 +52,10 @@ object TestServer {
     private const val BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 
     /** Base URL of the API (`…/api/`), null when no test server is configured. */
-    val baseUrl: String? = (System.getProperty(SYSTEM_PROPERTY)?.takeIf { it.isNotBlank() }
-        ?: System.getenv(ENVIRONMENT_KEY)?.takeIf { it.isNotBlank() })
+    val baseUrl: String? = (
+        System.getProperty(SYSTEM_PROPERTY)?.takeIf { it.isNotBlank() }
+            ?: System.getenv(ENVIRONMENT_KEY)?.takeIf { it.isNotBlank() }
+        )
         ?.let { if (it.endsWith("/")) it else "$it/" }
 
     val isConfigured: Boolean get() = baseUrl != null
@@ -78,17 +81,27 @@ object TestServer {
             ?.firstOrNull { it["username"]?.jsonPrimitive?.content == user.username }
             ?.get("id")
             ?: error("User ${user.username} not found")
-        send("PUT", "user", token, buildJsonObject {
-            put("id", id)
-            put("role", role)
-        })
+        send(
+            "PUT",
+            "user",
+            token,
+            buildJsonObject {
+                put("id", id)
+                put("role", role)
+            },
+        )
     }
 
     /** Requires the two-factor authentication of every user, as an administrator. */
     fun requireMfa() {
-        send("PUT", "system/config", token(User.Admin), buildJsonObject {
-            putJsonObject("values") { put("mfa_required", true) }
-        })
+        send(
+            "PUT",
+            "system/config",
+            token(User.Admin),
+            buildJsonObject {
+                putJsonObject("values") { put("mfa_required", true) }
+            },
+        )
     }
 
     // Two-factor codes
@@ -128,10 +141,14 @@ object TestServer {
 
     /** Session token of [user], from a login without the second factor. */
     private fun token(user: User): String {
-        val session = send("POST", "user/login", body = buildJsonObject {
-            put("username", user.username)
-            put("password", user.password)
-        })
+        val session = send(
+            "POST",
+            "user/login",
+            body = buildJsonObject {
+                put("username", user.username)
+                put("password", user.password)
+            },
+        )
         return session?.jsonObject?.get("token")?.jsonPrimitive?.content ?: error("No session for ${user.username}")
     }
 

@@ -85,7 +85,17 @@ fun GroupedRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = GroupedLayout.rowMinHeight)
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClickLabel = onClickLabel, onClick = onClick) else Modifier)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        enabled = enabled,
+                        onClickLabel = onClickLabel,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .padding(horizontal = GroupedLayout.horizontalPadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -96,7 +106,10 @@ fun GroupedRow(
 /** Divider between the rows of a [GroupedSection]. */
 @Composable
 fun GroupedDivider() {
-    HorizontalDivider(Modifier.padding(start = GroupedLayout.horizontalPadding), color = MaterialTheme.colorScheme.outlineVariant)
+    HorizontalDivider(
+        Modifier.padding(start = GroupedLayout.horizontalPadding),
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
 }
 
 /** White symbol on a rounded tile of [color], as in a settings list. */

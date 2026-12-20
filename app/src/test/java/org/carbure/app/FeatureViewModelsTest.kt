@@ -275,7 +275,9 @@ class BudgetViewModelTest {
 
     @Test
     fun `budgets are found in the month or the sub-budgets, and totalled`() {
-        val tree = CategoryTree(listOf(Category(1), Category(11, parentCategory = 1), Category(12, parentCategory = 1), Category(2)))
+        val tree = CategoryTree(
+            listOf(Category(1), Category(11, parentCategory = 1), Category(12, parentCategory = 1), Category(2)),
+        )
         val state = BudgetUiState(
             budgets = listOf(
                 Budget(1, budget = 100.0, consummed = 120.0, progress = 120.0),

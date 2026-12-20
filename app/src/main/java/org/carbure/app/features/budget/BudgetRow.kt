@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.carbure.app.R
-import org.carbure.app.shared.theme.forTheme
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.category.CategoryTree
 import org.carbure.app.shared.AmountFormatter
@@ -33,6 +32,7 @@ import org.carbure.app.shared.components.CategoryIconBadge
 import org.carbure.app.shared.components.glassCard
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.forTheme
 import org.carbure.app.shared.theme.secondaryText
 import kotlin.math.roundToInt
 
@@ -48,19 +48,17 @@ private object BudgetRowLayout {
 
 /** Row of a budget: its category, what was spent and its progress bar. */
 @Composable
-fun BudgetRow(
-    budget: Budget,
-    categories: CategoryTree,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun BudgetRow(budget: Budget, categories: CategoryTree, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val category = categories.category(budget.id)
     val color = categories.color(category).forTheme()
     val consumed = budget.consummed.roundToInt().toString()
     val description = if (budget.hasBudget) {
         stringResource(
             R.string.budget_accessibility_with_budget,
-            category.name, consumed, budget.budget.roundToInt().toString(), budget.progress.roundToInt().toString(),
+            category.name,
+            consumed,
+            budget.budget.roundToInt().toString(),
+            budget.progress.roundToInt().toString(),
         )
     } else {
         stringResource(R.string.budget_accessibility_without_budget, category.name, consumed)
@@ -86,7 +84,11 @@ fun BudgetRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(category.name, style = CarbureText.budgetRowName, modifier = Modifier.weight(1f))
-                Text(AmountFormatter.wholeCurrency(budget.consummed), style = CarbureText.budgetRowAmount, color = color)
+                Text(
+                    AmountFormatter.wholeCurrency(budget.consummed),
+                    style = CarbureText.budgetRowAmount,
+                    color = color,
+                )
             }
             if (budget.hasBudget) {
                 ProgressBar(budget = budget, progressColor = budget.rowProgressColor(color))
@@ -104,15 +106,19 @@ private fun ProgressBar(budget: Budget, progressColor: Color) {
                 .fillMaxWidth()
                 .height(BudgetRowLayout.progressHeight)
                 .clip(shape)
-                .background(CarbureColors.Gray.copy(alpha = 0.2f))
+                .background(CarbureColors.Gray.copy(alpha = 0.2f)),
         ) {
             Box(
                 Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(budget.progressRatio())
                     .clip(shape)
-                    .background(Brush.horizontalGradient(listOf(progressColor.copy(alpha = 0.9f), progressColor.copy(alpha = 0.7f))))
-                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.4f), Color.Transparent)))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(progressColor.copy(alpha = 0.9f), progressColor.copy(alpha = 0.7f)),
+                        ),
+                    )
+                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.4f), Color.Transparent))),
             )
         }
         Row {

@@ -20,12 +20,11 @@ object AmountFormatter {
 
     private val locale: Locale get() = localeOverride ?: Locale.getDefault()
 
-    private fun currencyFormat(fractionDigits: Int): NumberFormat =
-        NumberFormat.getCurrencyInstance(locale).apply {
-            currency = euro
-            minimumFractionDigits = fractionDigits
-            maximumFractionDigits = fractionDigits
-        }
+    private fun currencyFormat(fractionDigits: Int): NumberFormat = NumberFormat.getCurrencyInstance(locale).apply {
+        currency = euro
+        minimumFractionDigits = fractionDigits
+        maximumFractionDigits = fractionDigits
+    }
 
     /** Amount with two decimals, e.g. "12,34 €" (fr) or "€12.34" (en). */
     fun currency(value: Double): String = currencyFormat(2).format(value)

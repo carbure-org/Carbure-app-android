@@ -88,6 +88,7 @@ class ThemeRepository @Inject constructor(
 
     private companion object {
         const val TAG = "ThemeRepository"
+
         /** The server knows the theme but its database migration is not applied yet. */
         const val HTTP_CONFLICT = 409
     }

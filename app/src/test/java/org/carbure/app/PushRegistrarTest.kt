@@ -6,9 +6,9 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.carbure.app.core.network.DeviceInfo
+import org.carbure.app.core.network.SessionManager
 import org.carbure.app.core.services.PushRegistrar
 import org.carbure.app.core.services.PushTokenSource
-import org.carbure.app.core.network.SessionManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -24,7 +24,10 @@ class PushRegistrarTest {
     private var failure: Exception? = null
 
     private fun TestScope.registrar(tokens: PushTokenSource) = PushRegistrar(
-        send = { device -> failure?.let { throw it }; sent += device },
+        send = { device ->
+            failure?.let { throw it }
+            sent += device
+        },
         isSignedIn = { signedIn },
         tokens = tokens,
         scope = backgroundScope,

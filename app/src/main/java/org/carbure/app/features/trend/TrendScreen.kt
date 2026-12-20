@@ -105,18 +105,24 @@ fun TrendScreen(onBack: () -> Unit, viewModel: TrendViewModel = hiltViewModel())
         ) {
             when {
                 state.isLoading && !stats.hasData -> LoadingView(state.progress)
+
                 state.failed && !stats.hasData -> FailureState(
                     icon = Icons.Filled.Warning,
                     message = stringResource(R.string.history_load_failed),
                     retryLabel = stringResource(R.string.retry),
                     onRetry = viewModel::refresh,
                 )
+
                 stats.hasData -> {
                     ChartSection(state, focused, onScrub = { scrubX = it }, onToggle = viewModel::toggle)
                     DriftView(stats.spendingDrift)
                     SummarySection(stats)
                 }
-                else -> EmptyState(icon = Icons.AutoMirrored.Filled.ShowChart, message = stringResource(R.string.no_data))
+
+                else -> EmptyState(
+                    icon = Icons.AutoMirrored.Filled.ShowChart,
+                    message = stringResource(R.string.no_data),
+                )
             }
         }
     }
@@ -225,8 +231,22 @@ private fun DriftView(drift: Double?) {
 @Composable
 private fun SummarySection(stats: TrendStats) {
     val cards = buildList<@Composable (Modifier) -> Unit> {
-        add { m -> SummaryCard(stringResource(R.string.average_spending), AmountFormatter.wholeCurrency(stats.averageSpending), TrendSeries.Debit.color, m) }
-        add { m -> SummaryCard(stringResource(R.string.average_income), AmountFormatter.wholeCurrency(stats.averageIncome), TrendSeries.Credit.color, m) }
+        add { m ->
+            SummaryCard(
+                stringResource(R.string.average_spending),
+                AmountFormatter.wholeCurrency(stats.averageSpending),
+                TrendSeries.Debit.color,
+                m,
+            )
+        }
+        add { m ->
+            SummaryCard(
+                stringResource(R.string.average_income),
+                AmountFormatter.wholeCurrency(stats.averageIncome),
+                TrendSeries.Credit.color,
+                m,
+            )
+        }
         add { m ->
             SummaryCard(
                 stringResource(R.string.cumulated_balance),
@@ -244,10 +264,26 @@ private fun SummarySection(stats: TrendStats) {
             )
         }
         stats.highestSpendingMonth?.let { highest ->
-            add { m -> SummaryCard(stringResource(R.string.highest_month), highest.month.monthName(), TrendSeries.Debit.color, m, AmountFormatter.wholeCurrency(highest.debit)) }
+            add { m ->
+                SummaryCard(
+                    stringResource(R.string.highest_month),
+                    highest.month.monthName(),
+                    TrendSeries.Debit.color,
+                    m,
+                    AmountFormatter.wholeCurrency(highest.debit),
+                )
+            }
         }
         stats.lowestSpendingMonth?.let { lowest ->
-            add { m -> SummaryCard(stringResource(R.string.lowest_month), lowest.month.monthName(), TrendSeries.Credit.color, m, AmountFormatter.wholeCurrency(lowest.debit)) }
+            add { m ->
+                SummaryCard(
+                    stringResource(R.string.lowest_month),
+                    lowest.month.monthName(),
+                    TrendSeries.Credit.color,
+                    m,
+                    AmountFormatter.wholeCurrency(lowest.debit),
+                )
+            }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(TrendLayout.summarySpacing)) {
@@ -261,7 +297,13 @@ private fun SummarySection(stats: TrendStats) {
 }
 
 @Composable
-private fun SummaryCard(title: String, value: String, tint: Color, modifier: Modifier = Modifier, detail: String? = null) {
+private fun SummaryCard(
+    title: String,
+    value: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+) {
     Column(
         modifier = modifier
             .glassPanel(tint, TrendLayout.cardRadius, TrendLayout.CARD_BASE_OPACITY, TrendLayout.CARD_TRAILING_OPACITY)
@@ -269,7 +311,13 @@ private fun SummaryCard(title: String, value: String, tint: Color, modifier: Mod
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(TrendLayout.cardSpacing),
     ) {
-        Text(title, style = CarbureText.insightName, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            title,
+            style = CarbureText.insightName,
+            color = secondaryText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Text(value, style = CarbureText.insightAmount, maxLines = 1, overflow = TextOverflow.Ellipsis)
         detail?.let { Text(it, style = CarbureText.detail, color = tint) }
     }

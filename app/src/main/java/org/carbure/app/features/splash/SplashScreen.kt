@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -56,10 +57,7 @@ private object SplashLayout {
 
 /** Loading of the current month, with a retry on failure; [onReady] opens the app. */
 @Composable
-fun SplashScreen(
-    onReady: () -> Unit,
-    viewModel: SplashViewModel = hiltViewModel(),
-) {
+fun SplashScreen(onReady: () -> Unit, viewModel: SplashViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scale = remember { Animatable(SplashLayout.INITIAL_SCALE) }
     val opacity = remember { Animatable(SplashLayout.INITIAL_OPACITY) }
@@ -71,8 +69,9 @@ fun SplashScreen(
     LaunchedEffect(Unit) {
         opacity.animateTo(1f, tween(SplashLayout.ENTRANCE_DURATION_MS))
     }
+    val currentOnReady by rememberUpdatedState(onReady)
     LaunchedEffect(state.isReady) {
-        if (state.isReady) onReady()
+        if (state.isReady) currentOnReady()
     }
 
     Column(

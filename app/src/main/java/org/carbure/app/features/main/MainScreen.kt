@@ -84,6 +84,7 @@ private object MainLayout {
     val tabBarRadius = 25.dp
     val tabBarPadding = 16.dp
     val tabBarBottomPadding = 8.dp
+
     /** Keeps the end of every list reachable above the floating tab bar. */
     val contentBottomPadding = tabBarHeight + tabBarBottomPadding * 2
     val tabIconSize = 24.dp
@@ -96,10 +97,7 @@ private enum class MainTab { Transactions, Budget, Insights }
 
 /** Main screen: the month header and the transactions, budgets and insights tabs. */
 @Composable
-fun MainScreen(
-    onOpenMenu: () -> Unit,
-    viewModel: MainViewModel = hiltViewModel(),
-) {
+fun MainScreen(onOpenMenu: () -> Unit, viewModel: MainViewModel = hiltViewModel()) {
     val month by viewModel.selectedMonth.collectAsStateWithLifecycle()
     val hidePointed by viewModel.hidePointed.collectAsStateWithLifecycle()
     val transactionCount by viewModel.transactionCount.collectAsStateWithLifecycle()
@@ -197,7 +195,11 @@ private fun Header(
         }
         Spacer(Modifier.weight(1f))
         IconButton(onClick = onPrevious, modifier = Modifier.alpha(MainLayout.ARROW_OPACITY)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowLeft, contentDescription = stringResource(R.string.previous_month), tint = Color.White)
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowLeft,
+                contentDescription = stringResource(R.string.previous_month),
+                tint = Color.White,
+            )
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -209,7 +211,11 @@ private fun Header(
             if (isDemo) DemoBadge()
         }
         IconButton(onClick = onNext, modifier = Modifier.alpha(MainLayout.ARROW_OPACITY)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowRight, contentDescription = stringResource(R.string.next_month), tint = Color.White)
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowRight,
+                contentDescription = stringResource(R.string.next_month),
+                tint = Color.White,
+            )
         }
         Spacer(Modifier.weight(1f))
         Switch(
@@ -306,7 +312,12 @@ private fun TabItem(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(30.dp)) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(MainLayout.tabIconSize).scale(scale))
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(MainLayout.tabIconSize).scale(scale),
+            )
         }
         Text(
             title,

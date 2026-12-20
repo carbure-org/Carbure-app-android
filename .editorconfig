@@ -1,0 +1,15 @@
+# Style of the code for the editors. The Kotlin style (official style of Kotlin, IntelliJ
+# style of ktlint, 120 columns) is checked by detekt: see config/detekt/detekt.yml.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.{kt,kts}]
+indent_style = space
+indent_size = 4
+max_line_length = 120
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true

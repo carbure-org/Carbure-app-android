@@ -1,13 +1,9 @@
 package org.carbure.app.features.banksync
 
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import org.carbure.app.R
-import org.carbure.app.core.network.CarbureApi
-import org.carbure.app.core.network.SessionManager
-import org.carbure.app.shared.UiText
-import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,8 +23,12 @@ import kotlinx.serialization.json.jsonObject
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.carbure.app.R
 import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.UserAccess
+import org.carbure.app.core.network.CarbureApi
+import org.carbure.app.core.network.SessionManager
+import org.carbure.app.shared.UiText
 import org.carbure.app.shared.errorMessage
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -39,11 +39,7 @@ import javax.inject.Inject
 enum class SyncState { Idle, Syncing, Completed, Failed }
 
 /** One line of the synchronisation console, timestamped when it was received. */
-data class LogLine(
-    val timestamp: String,
-    val message: UiText,
-    val type: Type,
-) {
+data class LogLine(val timestamp: String, val message: UiText, val type: Type) {
     /** Level of a line, which gives its colour and icon. */
     enum class Type { Info, Success, Warning, Error }
 
@@ -51,8 +47,7 @@ data class LogLine(
         private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss")
 
         /** A line received now. */
-        fun now(message: UiText, type: Type = Type.Info) =
-            LogLine(LocalTime.now().format(TIME_FORMAT), message, type)
+        fun now(message: UiText, type: Type = Type.Info) = LogLine(LocalTime.now().format(TIME_FORMAT), message, type)
     }
 }
 
@@ -69,7 +64,10 @@ object BankSyncLogParser {
 
     /** Steps that need the user's attention without failing the synchronization. */
     private val warningPrefixes = listOf(
-        "coming failed", "bank message", "waiting for a validation", "synchronization already in progress",
+        "coming failed",
+        "bank message",
+        "waiting for a validation",
+        "synchronization already in progress",
     )
 
     /** Returns the message and its level, or null for a blank line or a comment. */
@@ -94,8 +92,7 @@ object BankSyncLogParser {
         return message to type
     }
 
-    private fun JsonObject.string(key: String): String? =
-        (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+    private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     /** Level of a plain-text message, guessed from its keywords. */
     fun detectType(message: String): LogLine.Type {
@@ -213,8 +210,11 @@ class BankSyncViewModel @Inject constructor(
                 val readOnly = response.code == HTTP_FORBIDDEN &&
                     UserAccess.isReadOnlyError(response.peekBody(MAX_ERROR_BYTES).string())
                 throw SyncError(
-                    if (readOnly) UiText.Resource(R.string.error_read_only)
-                    else UiText.Resource(R.string.error_server_code, listOf(response.code))
+                    if (readOnly) {
+                        UiText.Resource(R.string.error_read_only)
+                    } else {
+                        UiText.Resource(R.string.error_server_code, listOf(response.code))
+                    },
                 )
             }
             addLog(UiText.Resource(R.string.sync_log_connected), LogLine.Type.Success)

@@ -1,9 +1,9 @@
 package org.carbure.app.core.data
 
-import org.carbure.app.core.network.SessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.carbure.app.core.network.SessionManager
 import javax.inject.Inject
 import javax.inject.Singleton
 

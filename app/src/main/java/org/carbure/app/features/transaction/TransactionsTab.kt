@@ -8,8 +8,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import org.carbure.app.features.category.CategoryPickerScreen
 import kotlinx.serialization.Serializable
+import org.carbure.app.features.category.CategoryPickerScreen
 
 /** Route of the transaction list. */
 @Serializable

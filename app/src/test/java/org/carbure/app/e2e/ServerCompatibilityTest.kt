@@ -150,32 +150,34 @@ class ServerCompatibilityTest {
     }
 
     @Test
-    fun `when the server requires it, a member registers an authenticator, then signs in with a code`() = runBlocking<Unit> {
-        TestServer.requireMfa()
-        val user = TestServer.User.Marie
+    fun `when the server requires it, a member registers an authenticator, then signs in with a code`() =
+        runBlocking<Unit> {
+            TestServer.requireMfa()
+            val user = TestServer.User.Marie
 
-        val enrollment = auth.login(user.username, user.password)
-        val challenge = (enrollment as? LoginResult.Challenge)?.challenge
-            ?: return@runBlocking fail("Expected a two-factor enrollment, got $enrollment")
-        assertEquals(MfaChallenge.Kind.Enroll, challenge.kind)
-        val secret = checkNotNull(challenge.secret) { "No secret to register" }
-        val verified = auth.verifyMfa(challenge, TestServer.totp(secret))
-        assertTrue("No recovery codes", verified.recoveryCodes.isNotEmpty())
-        auth.open(verified)
-        assertTrue(session.isAuthenticated)
+            val enrollment = auth.login(user.username, user.password)
+            val challenge = (enrollment as? LoginResult.Challenge)?.challenge
+                ?: return@runBlocking fail("Expected a two-factor enrollment, got $enrollment")
+            assertEquals(MfaChallenge.Kind.Enroll, challenge.kind)
+            val secret = checkNotNull(challenge.secret) { "No secret to register" }
+            val verified = auth.verifyMfa(challenge, TestServer.totp(secret))
+            assertTrue("No recovery codes", verified.recoveryCodes.isNotEmpty())
+            auth.open(verified)
+            assertTrue(session.isAuthenticated)
 
-        auth.logout()
-        when (val nextLogin = auth.login(user.username, user.password)) {
-            // The server skips the code for a device it knows: the push token sent at login
-            LoginResult.Session -> assertEquals(Values.DEVICE_TOKEN, verified.deviceToken)
-            is LoginResult.Challenge -> {
-                assertEquals(MfaChallenge.Kind.Verify, nextLogin.challenge.kind)
-                // A recovery code: the authenticator code of this 30 s window was just used
-                auth.open(auth.verifyMfa(nextLogin.challenge, verified.recoveryCodes.first()))
-                assertTrue(session.isAuthenticated)
+            auth.logout()
+            when (val nextLogin = auth.login(user.username, user.password)) {
+                // The server skips the code for a device it knows: the push token sent at login
+                LoginResult.Session -> assertEquals(Values.DEVICE_TOKEN, verified.deviceToken)
+
+                is LoginResult.Challenge -> {
+                    assertEquals(MfaChallenge.Kind.Verify, nextLogin.challenge.kind)
+                    // A recovery code: the authenticator code of this 30 s window was just used
+                    auth.open(auth.verifyMfa(nextLogin.challenge, verified.recoveryCodes.first()))
+                    assertTrue(session.isAuthenticated)
+                }
             }
         }
-    }
 
     // Reading
 

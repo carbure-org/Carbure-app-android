@@ -55,9 +55,7 @@ interface CredentialStore {
  * without the user's finger or face.
  */
 @Singleton
-class KeystoreCredentialStore @Inject constructor(
-    @ApplicationContext context: Context,
-) : CredentialStore {
+class KeystoreCredentialStore @Inject constructor(@ApplicationContext context: Context) : CredentialStore {
     private val prefs = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
 
     init {
@@ -98,7 +96,8 @@ class KeystoreCredentialStore @Inject constructor(
         val server = prefs.getString(Keys.SERVER, null)
         if (username == null || server == null || !prefs.contains(Keys.PASSWORD)) return null
         return try {
-            val privateKey = keyStore().getKey(KEY_ALIAS, null) as? PrivateKey ?: return null.also { deleteCredentials() }
+            val privateKey =
+                keyStore().getKey(KEY_ALIAS, null) as? PrivateKey ?: return null.also { deleteCredentials() }
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, privateKey, OAEP_SPEC)
             CredentialStore.LockedCredentials(username, server, cipher)
@@ -172,6 +171,7 @@ class KeystoreCredentialStore @Inject constructor(
         const val LEGACY_KEY_ALIAS = "org.carbure.app.credentials"
         const val TRANSFORMATION = "RSA/ECB/OAEPWithSHA-256AndMGF1Padding"
         const val KEY_SIZE_BITS = 2048
+
         /** The Keystore only supports SHA-1 for MGF1 of the private key. */
         val OAEP_SPEC = OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT)
     }

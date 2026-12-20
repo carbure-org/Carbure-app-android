@@ -28,13 +28,13 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -60,6 +60,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import org.carbure.app.R
 import org.carbure.app.core.data.ServerConfiguration
 import org.carbure.app.shared.components.GroupedDivider
@@ -71,7 +72,6 @@ import org.carbure.app.shared.playSuccessFeedback
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
 import org.carbure.app.shared.theme.secondaryText
-import kotlinx.coroutines.delay
 
 private const val TOAST_DURATION_MS = 2_000L
 
@@ -135,7 +135,10 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
 
 @Composable
 private fun ServerSection(state: SettingsUiState, onUrlChange: (String) -> Unit, onSave: () -> Unit) {
-    GroupedSection(header = stringResource(R.string.server_configuration), footer = stringResource(R.string.server_description)) {
+    GroupedSection(
+        header = stringResource(R.string.server_configuration),
+        footer = stringResource(R.string.server_description),
+    ) {
         GroupedRow {
             Icon(Icons.Filled.Dns, contentDescription = null, tint = CarbureColors.Blue)
             TextField(
@@ -143,7 +146,11 @@ private fun ServerSection(state: SettingsUiState, onUrlChange: (String) -> Unit,
                 onValueChange = onUrlChange,
                 placeholder = { Text(stringResource(R.string.server_url_placeholder)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Done,
+                    autoCorrectEnabled = false,
+                ),
                 keyboardActions = KeyboardActions(onDone = { onSave() }),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
@@ -160,7 +167,12 @@ private fun ServerSection(state: SettingsUiState, onUrlChange: (String) -> Unit,
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(Icons.Filled.Warning, contentDescription = null, tint = CarbureColors.Red, modifier = Modifier.size(14.dp))
+                Icon(
+                    Icons.Filled.Warning,
+                    contentDescription = null,
+                    tint = CarbureColors.Red,
+                    modifier = Modifier.size(14.dp),
+                )
                 Text(stringResource(R.string.invalid_url), style = CarbureText.detail, color = CarbureColors.Red)
             }
         }
@@ -169,7 +181,11 @@ private fun ServerSection(state: SettingsUiState, onUrlChange: (String) -> Unit,
             GroupedRow(onClick = onSave) {
                 Spacer(Modifier.weight(1f))
                 Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = CarbureColors.Blue)
-                Text(stringResource(R.string.save_changes), color = CarbureColors.Blue, fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(R.string.save_changes),
+                    color = CarbureColors.Blue,
+                    fontWeight = FontWeight.SemiBold,
+                )
                 Spacer(Modifier.weight(1f))
             }
         }
@@ -226,7 +242,7 @@ private fun NotificationsSection(state: SettingsUiState, onTestPush: () -> Unit)
                 state.hasDeviceToken -> R.string.test_push_description
                 state.pushConfigured -> R.string.push_not_available_description
                 else -> R.string.push_not_configured_description
-            }
+            },
         ),
     ) {
         if (state.hasDeviceToken) {
@@ -235,11 +251,25 @@ private fun NotificationsSection(state: SettingsUiState, onTestPush: () -> Unit)
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.test_push))
                     when {
-                        state.isSendingPush -> Text(stringResource(R.string.sending), style = CarbureText.detail, color = secondaryText)
+                        state.isSendingPush -> Text(
+                            stringResource(R.string.sending),
+                            style = CarbureText.detail,
+                            color = secondaryText,
+                        )
+
                         state.pushTestResult == PushTestResult.Success ->
-                            Text(stringResource(R.string.push_sent), style = CarbureText.detail, color = CarbureColors.Green)
+                            Text(
+                                stringResource(R.string.push_sent),
+                                style = CarbureText.detail,
+                                color = CarbureColors.Green,
+                            )
+
                         state.pushTestResult is PushTestResult.Failure ->
-                            Text(state.pushTestResult.message.asString(), style = CarbureText.detail, color = CarbureColors.Red)
+                            Text(
+                                state.pushTestResult.message.asString(),
+                                style = CarbureText.detail,
+                                color = CarbureColors.Red,
+                            )
                     }
                 }
                 if (state.isSendingPush) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)

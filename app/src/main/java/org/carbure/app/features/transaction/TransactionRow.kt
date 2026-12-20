@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.carbure.app.R
-import org.carbure.app.shared.theme.forTheme
 import org.carbure.app.features.category.CategoryTree
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.shared.AmountFormatter
@@ -36,6 +35,7 @@ import org.carbure.app.shared.components.glassCard
 import org.carbure.app.shared.formatApiDate
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.forTheme
 
 private object RowLayout {
     val iconSize = 22.dp
@@ -63,7 +63,9 @@ fun TransactionRow(
     val amount = AmountFormatter.signedCurrency(transaction.amount)
     val date = formatApiDate(transaction.rdate)
     val description = stringResource(R.string.transaction_accessibility_format, transaction.label, amount, date)
-    val hint = stringResource(if (transaction.isPointed) R.string.transaction_already_pointed else R.string.tap_to_view_details)
+    val hint = stringResource(
+        if (transaction.isPointed) R.string.transaction_already_pointed else R.string.tap_to_view_details,
+    )
 
     Row(
         modifier = modifier
@@ -73,7 +75,10 @@ fun TransactionRow(
             .padding(RowLayout.rowPadding)
             .semantics(mergeDescendants = true) {
                 contentDescription = description
-                onClick(label = hint) { onClick(); true }
+                onClick(label = hint) {
+                    onClick()
+                    true
+                }
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {

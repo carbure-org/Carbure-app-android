@@ -3,8 +3,6 @@ package org.carbure.app.features.main
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import org.carbure.app.core.data.CarbureRepository
-import org.carbure.app.core.network.SessionManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +11,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.network.SessionManager
 import org.carbure.app.shared.UiText
 import org.carbure.app.shared.WhileUiSubscribed
 import org.carbure.app.shared.errorMessage
@@ -20,10 +20,8 @@ import javax.inject.Inject
 
 /** Month navigation, pointed filter and load errors shared by the three tabs. */
 @HiltViewModel
-class MainViewModel @Inject constructor(
-    private val repository: CarbureRepository,
-    session: SessionManager,
-) : ViewModel() {
+class MainViewModel @Inject constructor(private val repository: CarbureRepository, session: SessionManager) :
+    ViewModel() {
 
     val selectedMonth = repository.selectedMonth
 
@@ -43,6 +41,7 @@ class MainViewModel @Inject constructor(
         .stateIn(viewModelScope, WhileUiSubscribed, null)
 
     private val _isLoading = MutableStateFlow(false)
+
     /** True while the month is being reloaded. */
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 

@@ -74,7 +74,10 @@ class CarbureRepositoryTest {
     @Test
     fun `a month loads its transactions, budgets and insights, and reports a failure`() = runTest {
         assertTrue(repository.loadMonth(month))
-        assertEquals(setOf("transactions", "budgets", "insights", "trends"), api.calls.map { it.substringBefore(' ') }.toSet())
+        assertEquals(
+            setOf("transactions", "budgets", "insights", "trends"),
+            api.calls.map { it.substringBefore(' ') }.toSet(),
+        )
 
         val failure = IOException("offline")
         api.failures["budgets"] = failure
@@ -111,12 +114,19 @@ class CarbureRepositoryTest {
 
     @Test
     fun `trends cover the months asked, ending with the given one, unreadable months skipped`() = runTest {
-        api.trends = listOf(TrendRow("2026-01", debit = 10.0), TrendRow("not a month"), TrendRow("2026-02", credit = 5.0))
+        api.trends = listOf(
+            TrendRow("2026-01", debit = 10.0),
+            TrendRow("not a month"),
+            TrendRow("2026-02", credit = 5.0),
+        )
 
         assertTrue(repository.loadMonthlyTrends(12, endingAt = now.minusMonths(3)))
 
         assertEquals(listOf("trends 12 3"), api.calls)
-        assertEquals(listOf(YearMonth.of(2026, 1), YearMonth.of(2026, 2)), repository.monthlyTrends.value.map { it.month })
+        assertEquals(
+            listOf(YearMonth.of(2026, 1), YearMonth.of(2026, 2)),
+            repository.monthlyTrends.value.map { it.month },
+        )
         assertEquals(1f, repository.trendProgress.value)
     }
 
@@ -165,7 +175,11 @@ class CarbureRepositoryTest {
 
         api.calls.clear()
         assertTrue(repository.createBudget(5, 80.0, month))
-        assertEquals("a top-level budget leaves the sub-budgets", listOf("createBudget 3 2026 80.0 5", "budgets 3 2026 null"), api.calls)
+        assertEquals(
+            "a top-level budget leaves the sub-budgets",
+            listOf("createBudget 3 2026 80.0 5", "budgets 3 2026 null"),
+            api.calls,
+        )
 
         api.calls.clear()
         api.failures["createBudget"] = IOException()

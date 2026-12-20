@@ -17,8 +17,11 @@ fun errorMessage(error: Throwable): UiText = when (error) {
         error.code() == HTTP_FORBIDDEN && isReadOnlyRefusal(error) -> UiText.Resource(R.string.error_read_only)
         else -> UiText.Resource(R.string.error_server_code, listOf(error.code()))
     }
+
     is IOException -> UiText.Resource(R.string.error_unable_to_connect)
+
     is SerializationException -> UiText.Resource(R.string.error_invalid_response)
+
     else -> UiText.Resource(R.string.error_server)
 }
 
