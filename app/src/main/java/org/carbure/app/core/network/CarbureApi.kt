@@ -182,6 +182,9 @@ private const val BUDGET_NOTES_VERSION = "1.13.0"
 /** First server listing the transactions put on a parent category itself. */
 private const val OWN_TRANSACTIONS_VERSION = "1.13.0"
 
+/** Lowest version of the server the app works with, as on iOS: the two-factor login arrived with it. */
+const val MINIMUM_SERVER_VERSION = "1.5.0"
+
 /** Body of `GET health`. */
 @Serializable
 data class ServerHealth(
@@ -198,6 +201,17 @@ data class ServerHealth(
 
     /** Whether the server can list, with the sub-budgets, the transactions put on the parent itself. */
     val hasOwnTransactions: Boolean get() = isAtLeast(OWN_TRANSACTIONS_VERSION)
+
+    /**
+     * Whether the server is older than the app supports. One run from its sources says `dev`: it is
+     * then recognized by `min_mobile_version`, answered since 1.5.0.
+     */
+    val isTooOld: Boolean
+        get() {
+            val release = version.orEmpty().removePrefix("v")
+            val hasNumber = release.firstOrNull()?.isDigit() == true
+            return if (hasNumber) compareVersions(release, MINIMUM_SERVER_VERSION) < 0 else minMobileVersion == null
+        }
 
     /** A server run from its sources (`dev`, no number) is the latest; one without a version is the oldest. */
     private fun isAtLeast(minimum: String): Boolean {

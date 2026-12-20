@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.carbure.app.BuildConfig
 import org.carbure.app.R
 import org.carbure.app.core.data.AppPreferences
 import org.carbure.app.core.data.ServerConfiguration
@@ -21,7 +20,6 @@ import org.carbure.app.core.network.AuthService
 import org.carbure.app.core.network.LoginResult
 import org.carbure.app.core.network.MfaChallenge
 import org.carbure.app.core.network.VerifiedLogin
-import org.carbure.app.core.network.requiresUpdate
 import org.carbure.app.core.services.BiometricAuthService
 import org.carbure.app.core.services.BiometricException
 import org.carbure.app.core.services.CredentialStore
@@ -59,17 +57,6 @@ data class LoginUiState(
         /** The 6 digits of an authenticator app; a recovery code is longer. */
         const val MIN_MFA_CODE_LENGTH = 6
     }
-}
-
-/** Result of the test of a server URL from the login screen. */
-sealed interface ServerCheck {
-    data object Idle : ServerCheck
-    data object Checking : ServerCheck
-    data class Reachable(val version: String) : ServerCheck
-
-    /** The server answers but needs a newer version of the app. */
-    data object UpdateRequired : ServerCheck
-    data object Unreachable : ServerCheck
 }
 
 /** Credentials of a login waiting for its second factor, saved once it succeeds. */
@@ -140,14 +127,7 @@ class LoginViewModel @Inject constructor(
         serverCheckJob?.cancel()
         _uiState.update { it.copy(serverCheck = ServerCheck.Checking) }
         serverCheckJob = viewModelScope.launch {
-            val result = runSuspendCatching {
-                val health = authService.health(serverUrl.trim())
-                if (health.requiresUpdate(BuildConfig.VERSION_NAME)) {
-                    ServerCheck.UpdateRequired
-                } else {
-                    ServerCheck.Reachable(health.version.orEmpty())
-                }
-            }.getOrDefault(ServerCheck.Unreachable)
+            val result = authService.checkServer(serverUrl)
             // The URL may have been edited while the server was answering
             _uiState.update { if (it.serverUrl == serverUrl) it.copy(serverCheck = result) else it }
         }
