@@ -57,7 +57,7 @@ private object SplashLayout {
 
 /** Loading of the current month, with a retry on failure; [onReady] opens the app. */
 @Composable
-fun SplashScreen(onReady: () -> Unit, viewModel: SplashViewModel = hiltViewModel()) {
+fun SplashScreen(onReady: () -> Unit, modifier: Modifier = Modifier, viewModel: SplashViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scale = remember { Animatable(SplashLayout.INITIAL_SCALE) }
     val opacity = remember { Animatable(SplashLayout.INITIAL_OPACITY) }
@@ -75,7 +75,7 @@ fun SplashScreen(onReady: () -> Unit, viewModel: SplashViewModel = hiltViewModel
     }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(CarbureColors.Pink)
             .statusBarsPadding()
@@ -85,23 +85,7 @@ fun SplashScreen(onReady: () -> Unit, viewModel: SplashViewModel = hiltViewModel
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.weight(1f))
-        Image(
-            painter = painterResource(R.drawable.app_logo),
-            contentDescription = null,
-            modifier = Modifier.size(SplashLayout.iconSize),
-        )
-        Text(
-            stringResource(R.string.app_name),
-            style = CarbureText.splashTitle,
-            color = Color.White,
-            modifier = Modifier.padding(SplashLayout.titlePadding).semantics { heading() },
-        )
-        Text(
-            stringResource(R.string.version_format, BuildConfig.VERSION_NAME),
-            style = CarbureText.splashVersion,
-            color = Color.White,
-            modifier = Modifier.padding(SplashLayout.versionPadding),
-        )
+        SplashTitle()
 
         if (state.loadFailed) {
             FailureView(onRetry = viewModel::load)
@@ -177,5 +161,29 @@ private fun FailureView(onRetry: () -> Unit) {
         ) {
             Text(stringResource(R.string.retry), style = CarbureText.splashVersion)
         }
+    }
+}
+
+/** The logo, the name and the version of the app. */
+@Composable
+private fun SplashTitle(modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Image(
+            painter = painterResource(R.drawable.app_logo),
+            contentDescription = null,
+            modifier = Modifier.size(SplashLayout.iconSize),
+        )
+        Text(
+            stringResource(R.string.app_name),
+            style = CarbureText.splashTitle,
+            color = Color.White,
+            modifier = Modifier.padding(SplashLayout.titlePadding).semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.version_format, BuildConfig.VERSION_NAME),
+            style = CarbureText.splashVersion,
+            color = Color.White,
+            modifier = Modifier.padding(SplashLayout.versionPadding),
+        )
     }
 }

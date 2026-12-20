@@ -29,13 +29,17 @@ data class MfaChallenge(
     companion object {
         /** The challenge of a login response, or null when it carries none. */
         fun from(response: LoginResponse): MfaChallenge? {
-            val token = response.mfaToken ?: return null
+            val token = response.mfaToken
             val kind = when (response.mfa) {
                 "verify" -> Kind.Verify
                 "enroll" -> Kind.Enroll
-                else -> return null
+                else -> null
             }
-            return MfaChallenge(kind, token, response.secret, response.otpauth?.takeIf(::isAuthenticatorUri))
+            return if (token == null || kind == null) {
+                null
+            } else {
+                MfaChallenge(kind, token, response.secret, response.otpauth?.takeIf(::isAuthenticatorUri))
+            }
         }
 
         /** The server chooses the URI: only one opening an authenticator app is followed. */

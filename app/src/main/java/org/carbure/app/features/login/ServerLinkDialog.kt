@@ -15,22 +15,6 @@ import org.carbure.app.core.data.ServerLinks
 import org.carbure.app.core.network.SessionManager
 import javax.inject.Inject
 
-/** Confirmation of the server link the app was opened with. */
-@HiltViewModel
-class ServerLinkViewModel @Inject constructor(
-    private val serverLinks: ServerLinks,
-    private val session: SessionManager,
-) : ViewModel() {
-    val pending = serverLinks.pending
-    val isAuthenticated: Boolean get() = session.isAuthenticated
-
-    /** Uses the server of the link. */
-    fun apply() = serverLinks.apply()
-
-    /** Ignores the link. */
-    fun dismiss() = serverLinks.dismiss()
-}
-
 /** Asks the user to confirm the server of a link the app was opened with. */
 @Composable
 fun ServerLinkDialog(viewModel: ServerLinkViewModel = hiltViewModel()) {

@@ -79,7 +79,7 @@ private object TrendLayout {
 
 /** Evolution over the last months: the chart, the month under the finger and the summary figures. */
 @Composable
-fun TrendScreen(onBack: () -> Unit, viewModel: TrendViewModel = hiltViewModel()) {
+fun TrendScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: TrendViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var scrubX by remember { mutableStateOf<Double?>(null) }
     val stats = state.stats
@@ -88,6 +88,7 @@ fun TrendScreen(onBack: () -> Unit, viewModel: TrendViewModel = hiltViewModel())
     ScreenScaffold(
         title = stringResource(R.string.trend),
         onBack = onBack,
+        modifier = modifier,
         actions = {
             IconButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
                 Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh))
@@ -229,70 +230,63 @@ private fun DriftView(drift: Double?) {
 }
 
 @Composable
-private fun SummarySection(stats: TrendStats) {
-    val cards = buildList<@Composable (Modifier) -> Unit> {
-        add { m ->
-            SummaryCard(
-                stringResource(R.string.average_spending),
-                AmountFormatter.wholeCurrency(stats.averageSpending),
-                TrendSeries.Debit.color,
-                m,
-            )
-        }
-        add { m ->
-            SummaryCard(
-                stringResource(R.string.average_income),
-                AmountFormatter.wholeCurrency(stats.averageIncome),
-                TrendSeries.Credit.color,
-                m,
-            )
-        }
-        add { m ->
-            SummaryCard(
-                stringResource(R.string.cumulated_balance),
-                AmountFormatter.wholeCurrency(stats.totalBalance),
-                if (stats.totalBalance >= 0) TrendSeries.Credit.color else TrendSeries.Debit.color,
-                m,
-            )
-        }
-        add { m ->
-            SummaryCard(
-                stringResource(R.string.months_over_budget),
-                stringResource(R.string.count_of_total, stats.overBudgetCount, stats.populated.size),
-                CarbureColors.Blue,
-                m,
-            )
-        }
-        stats.highestSpendingMonth?.let { highest ->
-            add { m ->
-                SummaryCard(
-                    stringResource(R.string.highest_month),
-                    highest.month.monthName(),
-                    TrendSeries.Debit.color,
-                    m,
-                    AmountFormatter.wholeCurrency(highest.debit),
-                )
-            }
-        }
-        stats.lowestSpendingMonth?.let { lowest ->
-            add { m ->
-                SummaryCard(
-                    stringResource(R.string.lowest_month),
-                    lowest.month.monthName(),
-                    TrendSeries.Credit.color,
-                    m,
-                    AmountFormatter.wholeCurrency(lowest.debit),
-                )
-            }
-        }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(TrendLayout.summarySpacing)) {
-        cards.chunked(2).forEach { row ->
+private fun SummarySection(stats: TrendStats, modifier: Modifier = Modifier) {
+    val items = summaryItems(stats)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(TrendLayout.summarySpacing)) {
+        items.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(TrendLayout.summarySpacing)) {
-                row.forEach { card -> card(Modifier.weight(1f)) }
+                row.forEach { item ->
+                    SummaryCard(item.title, item.value, item.color, Modifier.weight(1f), item.detail)
+                }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+    }
+}
+
+/** A card of the summary: what it measures, its value, and an optional detail under it. */
+private class SummaryItem(val title: String, val value: String, val color: Color, val detail: String? = null)
+
+/** The averages, the cumulated balance, the months over budget, then the highest and lowest months. */
+@Composable
+private fun summaryItems(stats: TrendStats): List<SummaryItem> = buildList {
+    val spending = TrendSeries.Debit.color
+    val income = TrendSeries.Credit.color
+    add(
+        SummaryItem(
+            stringResource(R.string.average_spending),
+            AmountFormatter.wholeCurrency(stats.averageSpending),
+            spending,
+        ),
+    )
+    add(
+        SummaryItem(
+            stringResource(R.string.average_income),
+            AmountFormatter.wholeCurrency(stats.averageIncome),
+            income,
+        ),
+    )
+    add(
+        SummaryItem(
+            stringResource(R.string.cumulated_balance),
+            AmountFormatter.wholeCurrency(stats.totalBalance),
+            if (stats.totalBalance >= 0) income else spending,
+        ),
+    )
+    add(
+        SummaryItem(
+            stringResource(R.string.months_over_budget),
+            stringResource(R.string.count_of_total, stats.overBudgetCount, stats.populated.size),
+            CarbureColors.Blue,
+        ),
+    )
+    stats.highestSpendingMonth?.let { highest ->
+        val debit = AmountFormatter.wholeCurrency(highest.debit)
+        add(SummaryItem(stringResource(R.string.highest_month), highest.month.monthName(), spending, debit))
+    }
+    stats.lowestSpendingMonth?.let { lowest ->
+        val debit = AmountFormatter.wholeCurrency(lowest.debit)
+        add(SummaryItem(stringResource(R.string.lowest_month), lowest.month.monthName(), income, debit))
     }
 }
 

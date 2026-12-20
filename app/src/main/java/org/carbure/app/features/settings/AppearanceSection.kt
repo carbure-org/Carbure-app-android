@@ -31,19 +31,6 @@ import org.carbure.app.shared.components.GroupedSection
 import org.carbure.app.shared.theme.CarbureColors
 import javax.inject.Inject
 
-/** Display theme chosen in the settings, applied and saved by [ThemeRepository]. */
-@HiltViewModel
-class AppearanceViewModel @Inject constructor(private val themeRepository: ThemeRepository) : ViewModel() {
-    val theme = themeRepository.theme
-    val saveError = themeRepository.saveError
-    val isSaving = themeRepository.isSaving
-
-    /** Applies [theme] now and saves it in the profile of the user. */
-    fun select(theme: AppTheme) {
-        viewModelScope.launch { themeRepository.select(theme) }
-    }
-}
-
 /** Settings section choosing the display theme: system, light or dark. */
 @Composable
 fun AppearanceSection(viewModel: AppearanceViewModel = hiltViewModel()) {

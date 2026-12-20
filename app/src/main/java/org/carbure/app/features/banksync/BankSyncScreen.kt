@@ -63,12 +63,12 @@ private object SyncLayout {
 
 /** Bank synchronisation: starts it and shows its logs as the server streams them. */
 @Composable
-fun BankSyncScreen(onBack: () -> Unit, viewModel: BankSyncViewModel = hiltViewModel()) {
+fun BankSyncScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: BankSyncViewModel = hiltViewModel()) {
     val lines by viewModel.logLines.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isSyncing = state == SyncState.Syncing
 
-    ScreenScaffold(title = stringResource(R.string.bank_sync), onBack = onBack) { padding ->
+    ScreenScaffold(title = stringResource(R.string.bank_sync), onBack = onBack, modifier = modifier) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)

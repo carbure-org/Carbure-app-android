@@ -57,6 +57,11 @@ class LoginViewModelTest {
 
     private fun viewModel() = LoginViewModel(auth, preferences, credentials, biometrics, serverLinks)
 
+    /** The server refuses the code of the second factor with [code]. */
+    private fun failMfaWith(code: Int) {
+        auth.onVerifyMfa = { throw httpError(code) }
+    }
+
     private fun LoginViewModel.fill(
         username: String = "alice",
         password: String = "secret",
@@ -220,7 +225,7 @@ class LoginViewModelTest {
         viewModel.fill()
 
         viewModel.login()
-        auth.onVerifyMfa = { throw httpError(401) }
+        failMfaWith(401)
         viewModel.onMfaCodeChange("123456")
         viewModel.submitMfaCode()
         with(viewModel.uiState.value) {
@@ -229,14 +234,14 @@ class LoginViewModelTest {
             assertEquals(UiText.Resource(R.string.error_mfa_invalid_code), errorMessage)
         }
 
-        auth.onVerifyMfa = { throw httpError(403) }
+        failMfaWith(403)
         viewModel.onMfaCodeChange("123456")
         viewModel.submitMfaCode()
         assertNull(viewModel.uiState.value.mfaChallenge)
         assertEquals(UiText.Resource(R.string.error_mfa_expired), viewModel.error)
 
         viewModel.login()
-        auth.onVerifyMfa = { throw httpError(423) }
+        failMfaWith(423)
         viewModel.onMfaCodeChange("123456")
         viewModel.submitMfaCode()
         assertNull(viewModel.uiState.value.mfaChallenge)

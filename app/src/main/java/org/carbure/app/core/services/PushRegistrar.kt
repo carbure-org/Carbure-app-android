@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.withLock
 import org.carbure.app.core.network.CarbureApi
 import org.carbure.app.core.network.DeviceInfo
 import org.carbure.app.core.network.SessionManager
+import org.carbure.app.shared.runSuspendCatching
 import retrofit2.HttpException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -77,20 +78,17 @@ class PushRegistrar internal constructor(
     internal suspend fun register(token: String): Boolean = mutex.withLock {
         if (!isSignedIn()) return false
         if (token == registeredToken) return true
-        return try {
+        return runSuspendCatching {
             send(tokens.deviceInfo(token))
             registeredToken = token
-            true
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (error: HttpException) {
-            // 404: a server older than 1.11.0, the token is sent at the next login
-            Log.w(TAG, "The server did not register the push token (HTTP ${error.code()})")
-            false
-        } catch (error: Exception) {
-            Log.w(TAG, "Unable to register the push token", error)
-            false
-        }
+        }.onFailure { error ->
+            if (error is HttpException) {
+                // 404: a server older than 1.11.0, the token is sent at the next login
+                Log.w(TAG, "The server did not register the push token (HTTP ${error.code()})")
+            } else {
+                Log.w(TAG, "Unable to register the push token", error)
+            }
+        }.isSuccess
     }
 
     internal companion object {

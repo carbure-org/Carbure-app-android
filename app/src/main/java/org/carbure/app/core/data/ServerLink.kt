@@ -22,14 +22,12 @@ data class ServerLink(
         private const val USER_PARAMETER = "user"
 
         /** The link read from [url], or null when it is not a valid server link. */
-        fun parse(url: String?): ServerLink? {
-            val link = url?.toHttpUrlOrNull() ?: return null
-            if (!link.isHttps || link.host.lowercase() !in HOSTS) return null
-            if (link.encodedPath.trimEnd('/') != PATH) return null
-            val server = link.queryParameter(SERVER_PARAMETER)?.trim()
-                ?.takeIf(ServerConfiguration::isValidUrl) ?: return null
-            val username = link.queryParameter(USER_PARAMETER)?.trim()?.takeIf { it.isNotEmpty() }
-            return ServerLink(ServerConfiguration.normalize(server), username)
-        }
+        fun parse(url: String?): ServerLink? = url?.toHttpUrlOrNull()
+            ?.takeIf { it.isHttps && it.host.lowercase() in HOSTS && it.encodedPath.trimEnd('/') == PATH }
+            ?.let { link ->
+                val server = link.queryParameter(SERVER_PARAMETER)?.trim()?.takeIf(ServerConfiguration::isValidUrl)
+                val username = link.queryParameter(USER_PARAMETER)?.trim()?.takeIf { it.isNotEmpty() }
+                server?.let { ServerLink(ServerConfiguration.normalize(it), username) }
+            }
     }
 }

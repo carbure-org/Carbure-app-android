@@ -53,7 +53,7 @@ fun NavGraphBuilder.transactionDestinations(navController: NavHostController, co
         CategoryPickerScreen(
             transactionId = entry.toRoute<CategoryPickerRoute>().transactionId,
             onBack = { navController.popBackStack() },
-            onCompleted = { navController.popBackStack<TransactionDetailRoute>(inclusive = true) },
+            onComplete = { navController.popBackStack<TransactionDetailRoute>(inclusive = true) },
             contentBottomPadding = contentBottomPadding,
         )
     }

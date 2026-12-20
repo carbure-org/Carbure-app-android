@@ -1,7 +1,6 @@
 package org.carbure.app.core.data
 
 import android.util.Log
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -16,6 +15,7 @@ import org.carbure.app.features.category.model.Category
 import org.carbure.app.features.insight.model.Insight
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.features.trend.model.MonthlyTrend
+import org.carbure.app.shared.runSuspendCatching
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
@@ -31,6 +31,7 @@ import javax.inject.Singleton
  * Screens with their own error UI (trends, test push) keep their failures out of [error].
  */
 @Singleton
+@Suppress("TooManyFunctions") // The data of the account shared by the screens, as the repository of the iOS app
 class CarbureRepository @Inject constructor(private val api: CarbureApi) {
     private val _categories = MutableStateFlow<List<Category>>(emptyList())
     val categories: StateFlow<List<Category>> = _categories.asStateFlow()
@@ -261,16 +262,12 @@ class CarbureRepository @Inject constructor(private val api: CarbureApi) {
         block: suspend (store: (write: () -> Unit) -> Unit) -> Unit,
     ): Boolean {
         val session = generation
-        return try {
-            block { write -> if (session == generation) write() }
-            true
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (failure: Exception) {
-            Log.e(TAG, "Failed to $what", failure)
-            if (report && session == generation) _error.value = failure
-            false
-        }
+        return runSuspendCatching { block { write -> if (session == generation) write() } }
+            .onFailure { failure ->
+                Log.e(TAG, "Failed to $what", failure)
+                if (report && session == generation) _error.value = failure
+            }
+            .isSuccess
     }
 
     companion object {

@@ -136,6 +136,9 @@ data class TrendStats(val trends: List<MonthlyTrend>) {
     }
 }
 
+/** Rounding error, as a fraction of the step, below which a tick is taken as on the bound or zero. */
+private const val TICK_TOLERANCE = 1e-9
+
 /** Round axis values covering [low, high], about [target] of them, always including zero. */
 internal fun niceTicks(low: Double, high: Double, target: Int): List<Double> {
     val span = high - low
@@ -144,6 +147,6 @@ internal fun niceTicks(low: Double, high: Double, target: Int): List<Double> {
     val magnitude = 10.0.pow(floor(log10(rough)))
     val step = listOf(1.0, 2.0, 5.0, 10.0).map { it * magnitude }.first { it >= rough }
     val first = ceil(low / step) * step
-    val ticks = generateSequence(first) { it + step }.takeWhile { it <= high + step * 1e-9 }.toList()
-    return ticks.map { if (abs(it) < step * 1e-9) 0.0 else it }
+    val ticks = generateSequence(first) { it + step }.takeWhile { it <= high + step * TICK_TOLERANCE }.toList()
+    return ticks.map { if (abs(it) < step * TICK_TOLERANCE) 0.0 else it }
 }

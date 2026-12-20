@@ -53,6 +53,7 @@ import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
 import org.carbure.app.R
 import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.category.CategoryTree
 import org.carbure.app.features.transaction.TransactionDetailRoute
 import org.carbure.app.features.transaction.TransactionList
 import org.carbure.app.features.transaction.transactionDestinations
@@ -161,6 +162,7 @@ fun BudgetDetailScreen(
     onSubBudgetClick: (Int) -> Unit,
     onTransactionClick: (Int) -> Unit,
     contentBottomPadding: Dp,
+    modifier: Modifier = Modifier,
     viewModel: BudgetViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -187,7 +189,7 @@ fun BudgetDetailScreen(
     val categoryColor = state.categories.color(category).forTheme()
 
     Column(
-        Modifier
+        modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
@@ -196,22 +198,13 @@ fun BudgetDetailScreen(
             )
             .readableWidth(),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(BudgetLayout.listPadding),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            GlassIconButton(Icons.Filled.ChevronLeft, stringResource(R.string.back), onBack)
-            Spacer(Modifier.weight(1f))
-            if (!graphExpanded && !isEditing) {
-                GraphToggle(expanded = false, onToggle = { graphExpanded = true })
-            }
-            Spacer(Modifier.weight(1f))
-            if (readOnly) {
-                Spacer(Modifier.size(BudgetLayout.buttonContainer))
-            } else {
-                GlassIconButton(Icons.Filled.Settings, stringResource(R.string.edit_budget)) { isEditing = !isEditing }
-            }
-        }
+        BudgetDetailBar(
+            showsGraphToggle = !graphExpanded && !isEditing,
+            readOnly = readOnly,
+            onBack = onBack,
+            onShowGraph = { graphExpanded = true },
+            onEdit = { isEditing = !isEditing },
+        )
 
         Column(Modifier.animateContentSize()) {
             when {
@@ -225,27 +218,56 @@ fun BudgetDetailScreen(
                     },
                 )
 
-                graphExpanded -> Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    BudgetGraph(budget = budget, categories = state.categories)
-                    GraphToggle(expanded = true, onToggle = { graphExpanded = false })
-                }
+                graphExpanded -> ExpandedGraph(budget, state.categories, onCollapse = { graphExpanded = false })
             }
         }
 
-        Box(Modifier.weight(1f)) {
-            if (hasSubcategories) {
-                BudgetColumn(state.sortedSubBudgets(budgetId), state, onSubBudgetClick, contentBottomPadding)
-            } else {
-                TransactionList(
-                    categoryId = budget.id,
-                    onTransactionClick = onTransactionClick,
-                    contentBottomPadding = contentBottomPadding,
-                )
-            }
+        if (hasSubcategories) {
+            val subBudgets = state.sortedSubBudgets(budgetId)
+            BudgetColumn(subBudgets, state, onSubBudgetClick, contentBottomPadding, Modifier.weight(1f))
+        } else {
+            TransactionList(budget.id, onTransactionClick, contentBottomPadding, Modifier.weight(1f))
         }
+    }
+}
+
+/** Back, the toggle bringing the graph back when it is folded, and the edition of the budget unless read-only. */
+@Composable
+private fun BudgetDetailBar(
+    showsGraphToggle: Boolean,
+    readOnly: Boolean,
+    onBack: () -> Unit,
+    onShowGraph: () -> Unit,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(BudgetLayout.listPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlassIconButton(Icons.Filled.ChevronLeft, stringResource(R.string.back), onBack)
+        Spacer(Modifier.weight(1f))
+        if (showsGraphToggle) GraphToggle(expanded = false, onToggle = onShowGraph)
+        Spacer(Modifier.weight(1f))
+        if (readOnly) {
+            Spacer(Modifier.size(BudgetLayout.buttonContainer))
+        } else {
+            GlassIconButton(Icons.Filled.Settings, stringResource(R.string.edit_budget), onEdit)
+        }
+    }
+}
+
+/** The graph of the budget, and the toggle folding it. */
+@Composable
+private fun ExpandedGraph(
+    budget: Budget,
+    categories: CategoryTree,
+    onCollapse: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxWidth()) {
+        BudgetGraph(budget = budget, categories = categories)
+        GraphToggle(expanded = true, onToggle = onCollapse)
     }
 }
 

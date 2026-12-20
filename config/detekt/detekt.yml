@@ -15,3 +15,8 @@ style:
     ignoreAnnotated: ['Composable', 'Preview']
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
+
+Compose:
+  CompositionLocalAllowlist:
+    # LocalDarkTheme: the theme in use (CarbureTheme), read by the colours of the categories
+    allowedCompositionLocals: ['LocalDarkTheme']

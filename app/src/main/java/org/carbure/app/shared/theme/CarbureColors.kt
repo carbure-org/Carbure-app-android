@@ -24,27 +24,34 @@ object CarbureColors {
  * Colour of a category or insight from its server-side name. Mirrors the iOS
  * `UIColor.getCustomColor`, including its hand-tuned hues.
  */
-fun namedColor(name: String): Color = when (name) {
-    "red" -> Color(0xFFFF0000)
-    "blue" -> Color(0xFF0000FF)
-    "green" -> Color.hsv(0.2778f * 360, 1f, 0.73f)
-    "purple" -> Color.hsv(0.8111f * 360, 1f, 0.65f)
-    "yellow" -> Color.hsv(0.1611f * 360, 1f, 0.93f)
-    "brown" -> Color(0xFF996633)
-    "cyan" -> Color.hsv(0.5194f * 360, 1f, 0.6f)
-    "darkGray" -> Color.hsv(0.5778f * 360, 1f, 0.14f)
-    "gray" -> Color(0xFF808080)
-    "magenta" -> Color(0xFFFF00FF)
-    "pink" -> Color.hsv(0.85f * 360, 1f, 0.83f)
-    "orange" -> Color(0xFFFF8000)
-    "mint" -> Color(0xFF00C7BE)
-    "teal" -> Color(0xFF30B0C7)
-    "indigo" -> Color(0xFF5856D6)
-    "amber" -> Color(0xFFFFC208)
-    "lime" -> Color(0xFF8CC24A)
-    "lightGray" -> Color(0xFFAAAAAA)
-    else -> Color(0xFF808080)
-}
+fun namedColor(name: String): Color = NamedColors[name] ?: DefaultNamedColor
+
+/** Colour of a hue written, as on iOS, on a 0...1 scale, at full saturation. */
+private fun iosHsv(hue: Float, value: Float): Color = Color.hsv(hue * FULL_TURN_DEGREES, 1f, value)
+
+private const val FULL_TURN_DEGREES = 360f
+private val DefaultNamedColor = Color(0xFF808080)
+
+private val NamedColors: Map<String, Color> = mapOf(
+    "red" to Color(0xFFFF0000),
+    "blue" to Color(0xFF0000FF),
+    "green" to iosHsv(0.2778f, 0.73f),
+    "purple" to iosHsv(0.8111f, 0.65f),
+    "yellow" to iosHsv(0.1611f, 0.93f),
+    "brown" to Color(0xFF996633),
+    "cyan" to iosHsv(0.5194f, 0.6f),
+    "darkGray" to iosHsv(0.5778f, 0.14f),
+    "gray" to DefaultNamedColor,
+    "magenta" to Color(0xFFFF00FF),
+    "pink" to iosHsv(0.85f, 0.83f),
+    "orange" to Color(0xFFFF8000),
+    "mint" to Color(0xFF00C7BE),
+    "teal" to Color(0xFF30B0C7),
+    "indigo" to Color(0xFF5856D6),
+    "amber" to Color(0xFFFFC208),
+    "lime" to Color(0xFF8CC24A),
+    "lightGray" to Color(0xFFAAAAAA),
+)
 
 /** Colours darker than this luminance are lightened on a dark background, the darkest the most. */
 private const val DARK_MODE_TARGET_LUMINANCE = 0.5f

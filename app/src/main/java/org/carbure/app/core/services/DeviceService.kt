@@ -9,6 +9,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.carbure.app.BuildConfig
 import org.carbure.app.core.data.AppPreferences
 import org.carbure.app.core.network.DeviceInfo
+import org.carbure.app.shared.runSuspendCatching
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -50,12 +51,9 @@ class DeviceService @Inject constructor(preferences: AppPreferences, private val
 
     override suspend fun refreshDeviceToken(): String? {
         if (!isPushConfigured) return _deviceToken.value
-        val token = try {
-            withTimeoutOrNull(TOKEN_TIMEOUT_MS) { pushProvider.token() }
-        } catch (error: Exception) {
-            Log.w(TAG, "Unable to fetch the push token", error)
-            null
-        }
+        val token = runSuspendCatching { withTimeoutOrNull(TOKEN_TIMEOUT_MS) { pushProvider.token() } }
+            .onFailure { error -> Log.w(TAG, "Unable to fetch the push token", error) }
+            .getOrNull()
         token?.let(::updateDeviceToken)
         return _deviceToken.value
     }

@@ -14,6 +14,7 @@ object AmountFormatter {
     private val euro: Currency = Currency.getInstance("EUR")
     private const val THOUSAND = 1_000.0
     private const val MILLION = 1_000_000.0
+    private const val PERCENT = 100.0
 
     /** Pins the locale, e.g. in tests; the system locale is used when null. */
     var localeOverride: Locale? = null
@@ -56,5 +57,5 @@ object AmountFormatter {
 
     /** Percentage from a value already on a 0...100 scale, e.g. "86 %". */
     fun percent(value: Double): String =
-        NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 0 }.format(value / 100)
+        NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 0 }.format(value / PERCENT)
 }

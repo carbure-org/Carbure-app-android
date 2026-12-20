@@ -53,37 +53,23 @@ import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
 import org.carbure.app.shared.theme.secondaryText
 
-/** Entries of the menu; [writes] ones are hidden from a read-only member. */
-enum class MenuDestination(
-    @StringRes val title: Int,
-    val icon: ImageVector,
-    val color: Color,
-    val writes: Boolean = false,
-) {
-    Trend(R.string.trend, Icons.AutoMirrored.Filled.ShowChart, CarbureColors.Orange),
-    BankSync(R.string.sync, Icons.Filled.Sync, CarbureColors.Green, writes = true),
-    Settings(R.string.settings, Icons.Filled.Settings, CarbureColors.Blue),
-    About(R.string.about, Icons.Filled.Info, CarbureColors.Purple),
-    Logout(R.string.logout, Icons.AutoMirrored.Filled.Logout, CarbureColors.Red),
-    ;
-
-    companion object {
-        /** The entries shown to the user, without the ones that write for a read-only member. */
-        fun visible(readOnly: Boolean): List<MenuDestination> = entries.filter { !readOnly || !it.writes }
-    }
-}
-
 private val versionLabel = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
 
 /** Menu of the secondary screens; the actions that write are hidden when [readOnly]. */
 @Composable
-fun MenuScreen(onClose: () -> Unit, onNavigate: (MenuDestination) -> Unit, readOnly: Boolean = false) {
+fun MenuScreen(
+    onClose: () -> Unit,
+    onNavigate: (MenuDestination) -> Unit,
+    modifier: Modifier = Modifier,
+    readOnly: Boolean = false,
+) {
     val context = LocalContext.current
     ScreenScaffold(
         title = stringResource(R.string.menu),
         onBack = onClose,
         navigationIcon = Icons.Filled.Close,
         navigationLabel = stringResource(R.string.close),
+        modifier = modifier,
     ) { padding ->
         ScrollingColumn(Modifier.padding(padding)) {
             GroupedSection {
@@ -142,8 +128,8 @@ private fun shareApp(context: Context) {
 
 /** About the app: its version and where to find out more. */
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
-    ScreenScaffold(title = stringResource(R.string.about), onBack = onBack) { padding ->
+fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    ScreenScaffold(title = stringResource(R.string.about), onBack = onBack, modifier = modifier) { padding ->
         ScrollingColumn(Modifier.padding(padding)) {
             GroupedSection {
                 Column(
@@ -177,8 +163,8 @@ fun AboutScreen(onBack: () -> Unit) {
 
 /** Asks the user to confirm the logout. */
 @Composable
-fun LogoutScreen(onLogout: () -> Unit, onCancel: () -> Unit) {
-    ScreenScaffold(title = stringResource(R.string.logout), onBack = onCancel) { padding ->
+fun LogoutScreen(onLogout: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+    ScreenScaffold(title = stringResource(R.string.logout), onBack = onCancel, modifier = modifier) { padding ->
         ScrollingColumn(Modifier.padding(padding)) {
             GroupedSection {
                 Column(

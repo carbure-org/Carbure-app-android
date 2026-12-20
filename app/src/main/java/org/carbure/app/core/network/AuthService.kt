@@ -1,11 +1,11 @@
 package org.carbure.app.core.network
 
-import kotlinx.coroutines.CancellationException
 import org.carbure.app.BuildConfig
 import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.ServerConfiguration
 import org.carbure.app.core.services.PushRegistrar
 import org.carbure.app.core.services.PushTokenSource
+import org.carbure.app.shared.runSuspendCatching
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -95,19 +95,15 @@ class ApiAuthService @Inject constructor(
 
     /** A server that does not answer the health check is left to the login request. */
     private suspend fun checkServerVersion() {
-        val health = try {
-            api.health()
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-            return
-        }
-        if (health.requiresUpdate(BuildConfig.VERSION_NAME)) throw AppUpdateRequiredException()
+        val health = runSuspendCatching { api.health() }.getOrNull()
+        if (health?.requiresUpdate(BuildConfig.VERSION_NAME) == true) throw AppUpdateRequiredException()
     }
 
     override suspend fun startDemo() {
         repository.clear()
         session.useDemoServer(true)
+        // Signed out again when the demo does not open, whatever stopped it (cancellation included)
+        var opened = false
         try {
             check(
                 authenticate(ServerConfiguration.DEMO_USERNAME, ServerConfiguration.DEMO_PASSWORD) ==
@@ -115,9 +111,9 @@ class ApiAuthService @Inject constructor(
             ) {
                 "Unexpected demo login response"
             }
-        } catch (error: Exception) {
-            logout()
-            throw error
+            opened = true
+        } finally {
+            if (!opened) logout()
         }
     }
 
