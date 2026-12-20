@@ -18,6 +18,8 @@ jobs:
   build:
     name: Build and unit tests
     runs-on: ubuntu-latest
+    outputs:
+      coverage: ${{ steps.coverage.outputs.lines }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -31,6 +33,21 @@ jobs:
       - name: Unit tests and coverage (90 % of the logic)
         run: ./gradlew --no-daemon jacocoUnitTestCoverageCheck
 
+      # Line coverage of the report (the figure of the coverage badge of the README)
+      - name: Coverage
+        id: coverage
+        run: |
+          lines="$(python3 - <<'EOF'
+          import xml.etree.ElementTree as ET
+          report = ET.parse('app/build/reports/jacoco/jacocoUnitTestReport/jacocoUnitTestReport.xml').getroot()
+          lines = next(c for c in report.findall('counter') if c.get('type') == 'LINE')
+          missed, covered = int(lines.get('missed')), int(lines.get('covered'))
+          print(f'{100 * covered / (missed + covered):.1f}')
+          EOF
+          )"
+          echo "Line coverage: $lines %" >> "$GITHUB_STEP_SUMMARY"
+          echo "lines=$lines" >> "$GITHUB_OUTPUT"
+
       - name: Lint
         run: ./gradlew --no-daemon lintPlayDebug lintFossDebug
 
@@ -43,3 +60,29 @@ jobs:
       # flavors: play (Google Play) and foss (F-Droid)
       - name: Debug and release builds
         run: ./gradlew --no-daemon assembleDebug assembleRelease
+
+  # Coverage badge of the README: coverage.json (shields.io endpoint) on the branch badges,
+  # updated by each push on main. Not on the pull requests, whose token is read-only
+  coverage-badge:
+    name: Coverage badge
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish coverage.json
+        env:
+          COVERAGE: ${{ needs.build.outputs.coverage }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          color=$(awk -v c="$COVERAGE" 'BEGIN { print (c >= 90 ? "brightgreen" : c >= 80 ? "green" : c >= 70 ? "yellow" : "red") }')
+          git init -q badges && cd badges
+          git remote add origin "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          if git fetch -q --depth 1 origin badges; then git checkout -q -B badges FETCH_HEAD; else git checkout -q --orphan badges; fi
+          printf '{"schemaVersion":1,"label":"coverage","message":"%s%%","color":"%s"}\n' "$COVERAGE" "$color" > coverage.json
+          git add coverage.json
+          if git diff --cached --quiet; then echo "Coverage unchanged: $COVERAGE %"; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "coverage: $COVERAGE % ($GITHUB_SHA)"
+          git push -q origin badges
