@@ -1,0 +1,17 @@
+<p><b>Reprenez le contrôle de votre budget.</b> Carbure est l'application mobile de <a href="https://carbure.org/">Carbure</a>, le gestionnaire de budget du foyer auto-hébergé.</p>
+
+<p>L'application se connecte à <b>votre</b> serveur Carbure : vos données restent chez vous, aucune ne passe par un service tiers. Vous pouvez l'essayer sans compte avec le mode démo.</p>
+
+<ul>
+<li><b>Transactions</b> du mois : catégorisation, pointage, filtre des opérations déjà pointées.</li>
+<li><b>Budgets</b> : progression par catégorie et sous-catégorie, montant du mois modifiable.</li>
+<li><b>Aperçus</b> : dépensé, prévu et reste du mois en un coup d'œil.</li>
+<li><b>Tendances</b> sur 24 mois : revenus, dépenses, solde et synthèse.</li>
+<li><b>Synchronisation bancaire</b> avec son journal en direct.</li>
+<li><b>Connexion</b> par empreinte ou visage, double authentification, lien ou QR code de connexion.</li>
+<li>Mode sombre, et six langues : français, anglais, allemand, espagnol, italien et portugais.</li>
+</ul>
+
+<p>Cette version ne contient aucune bibliothèque de Google : elle ne reçoit donc pas de notifications push (elles passent par Firebase, uniquement dans la version de Google Play).</p>
+
+<p>Il faut un serveur Carbure pour l'utiliser, à installer sur votre machine : <a href="https://carbure.org/">carbure.org</a>.</p>

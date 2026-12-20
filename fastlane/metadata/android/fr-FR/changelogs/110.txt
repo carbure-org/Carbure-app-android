@@ -1,0 +1,1 @@
+Première version sur F-Droid, sans aucune bibliothèque de Google (donc sans notifications push).

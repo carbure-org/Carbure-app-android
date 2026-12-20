@@ -21,7 +21,7 @@ SERVER_REF=""
 KEEP=0
 BUILD=0
 PORT="${E2E_PORT:-8092}"
-REPORT="$APP_DIR/app/build/reports/tests/testDebugUnitTest/index.html"
+REPORT="$APP_DIR/app/build/reports/tests/testPlayDebugUnitTest/index.html"
 
 usage() {
     sed -n '3,14p' "$0" | sed 's/^# \{0,1\}//'
@@ -119,19 +119,15 @@ if [[ $ANSWERS -eq 0 ]]; then
 fi
 echo "Server health: $(curl --silent "${SERVER_URL}health" | tr -d '\n ')"
 
-# The version the server checks against its minimum: the last release of the app, as the
-# release workflow builds it, instead of the default of a local build
-APP_VERSION="$(git -C "$APP_DIR" describe --tags --abbrev=0 --match 'v*' 2>/dev/null | sed 's/^v//')"
-VERSION_ARGS=()
-[[ -n "$APP_VERSION" ]] && VERSION_ARGS=(-PversionName="$APP_VERSION")
-echo "App: ${APP_VERSION:-version of build.gradle.kts}"
+# The version the server checks against its minimum: the one of build.gradle.kts, as the
+# release workflow builds it
+echo "App: $(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' "$APP_DIR/app/build.gradle.kts")"
 
 STATUS=0
 # --rerun: the server changes, not the inputs of the task, so no result from the cache
-"$APP_DIR/gradlew" -p "$APP_DIR" :app:testDebugUnitTest \
+"$APP_DIR/gradlew" -p "$APP_DIR" :app:testPlayDebugUnitTest \
     --tests 'org.carbure.app.e2e.*' \
     -Pcarbure.e2e.server="$SERVER_URL" \
-    ${VERSION_ARGS[@]+"${VERSION_ARGS[@]}"} \
     --rerun --quiet || STATUS=$?
 
 [[ $STATUS -eq 0 ]] && echo "The app is compatible with the server $DESCRIPTION" \

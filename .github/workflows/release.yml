@@ -1,6 +1,6 @@
-# Android App Bundle of Google Play, signed with the upload key (Play App Signing signs
-# the published app): on a tag vX.Y.Z (attached to its GitHub release) or by hand
-# (artifact of the run). Secrets: ANDROID_KEYSTORE_BASE64 (the .jks in base64),
+# Android App Bundle of Google Play (play flavor), signed with the upload key (Play App
+# Signing signs the published app): on a tag vX.Y.Z (attached to its GitHub release) or by
+# hand (artifact of the run). F-Droid builds the foss flavor itself, from the tag. Secrets: ANDROID_KEYSTORE_BASE64 (the .jks in base64),
 # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, and
 # GOOGLE_SERVICES_JSON_BASE64 (app/google-services.json of the Firebase project, in base64:
 # without it the app gets no push notification).
@@ -34,7 +34,7 @@ jobs:
 
       # A tag can be pushed on any commit: nothing is published unless its checks pass
       - name: Unit tests, coverage and lint
-        run: ./gradlew --no-daemon jacocoUnitTestCoverageCheck lintRelease
+        run: ./gradlew --no-daemon jacocoUnitTestCoverageCheck lintPlayRelease lintFossRelease checkFossDependencies
 
       - name: Upload key
         env:
@@ -60,15 +60,21 @@ jobs:
             || { echo "::error::google-services.json has no Android app org.carbure.app"; exit 1; }
 
       - name: Version
-        # versionName: 1.2.0 for the tag v1.2.0. versionCode: the one of app/build.gradle.kts,
-        # + 1 for each release, greater than the one of the previous tag
+        # versionName and versionCode of app/build.gradle.kts, where F-Droid reads them too: the
+        # tag is v<versionName>, and versionCode (+ 1 for each release) is greater than the one
+        # of the previous tag
         run: |
           code_of() { sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p'; }
           code="$(code_of < app/build.gradle.kts)"
+          name="$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)"
           [ -n "$code" ] || { echo "::error::No versionCode = N in app/build.gradle.kts"; exit 1; }
+          [ -n "$name" ] || { echo "::error::No versionName = \"X.Y.Z\" in app/build.gradle.kts"; exit 1; }
           case "$GITHUB_REF" in
             refs/tags/v*)
-              name="${GITHUB_REF_NAME#v}"
+              if [ "$GITHUB_REF_NAME" != "v$name" ]; then
+                echo "::error::The tag $GITHUB_REF_NAME is not v$name, the versionName of app/build.gradle.kts"
+                exit 1
+              fi
               if previous="$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_SHA^" 2>/dev/null)"; then
                 previous_code="$(git show "$previous:app/build.gradle.kts" | code_of)"
                 if [ -n "$previous_code" ] && [ "$code" -le "$previous_code" ]; then
@@ -76,7 +82,7 @@ jobs:
                   exit 1
                 fi
               fi ;;
-            *) name="$(sed -n 's/.*?: "\([0-9.]*\)".*/\1/p' app/build.gradle.kts | head -1)-${GITHUB_SHA::7}" ;;
+            *) name="$name-${GITHUB_SHA::7}" ;; # names the files of the run only
           esac
           echo "VERSION_NAME=$name" >> "$GITHUB_ENV"
 
@@ -85,11 +91,11 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon bundleRelease -PversionName="$VERSION_NAME"
+        run: ./gradlew --no-daemon bundlePlayRelease
 
       - name: Check the signature
         run: |
-          aab=app/build/outputs/bundle/release/app-release.aab
+          aab=app/build/outputs/bundle/playRelease/app-play-release.aab
           jarsigner -verify "$aab" | tee /dev/stderr | grep -q "jar verified"
           mv "$aab" "carbure-$VERSION_NAME.aab"
           sha256sum "carbure-$VERSION_NAME.aab" > "carbure-$VERSION_NAME.aab.sha256"

@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import dagger.hilt.android.AndroidEntryPoint
 import org.carbure.app.core.data.ServerLinks
+import org.carbure.app.core.services.PushProvider
 import org.carbure.app.core.theme.ThemeRepository
 import org.carbure.app.shared.theme.CarbureTheme
 import javax.inject.Inject
@@ -28,6 +29,7 @@ class MainActivity : FragmentActivity() {
 
     @Inject lateinit var serverLinks: ServerLinks
     @Inject lateinit var themeRepository: ThemeRepository
+    @Inject lateinit var pushProvider: PushProvider
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -57,8 +59,9 @@ class MainActivity : FragmentActivity() {
         serverLinks.receive(intent.dataString)
     }
 
+    /** Only when the build can receive push: never in the `foss` flavor. */
     private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !pushProvider.isConfigured) return
         val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         if (!granted) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)

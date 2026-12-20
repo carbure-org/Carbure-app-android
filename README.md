@@ -45,8 +45,8 @@ sera prochainement disponible sur **Google Play**.
 - **Synchronisation bancaire** avec journal en direct (SSE).
 - **Réglages** : serveur, thème système / clair / sombre (enregistré dans le profil),
   biométrie, notification push de test.
-- **Notifications push** (FCM, canal « Notifications ») : synchronisation, dépense
-  importante, règle surveillée, budget atteint.
+- **Notifications push** (FCM, canal « Notifications » ; version Google Play seulement) :
+  synchronisation, dépense importante, règle surveillée, budget atteint.
 - **Langues** : français, anglais, allemand, espagnol, italien et portugais, comme le
   portail web et l'app iOS (celle du téléphone, ou celle choisie pour l'app dans les
   réglages d'Android 13 et suivants).
@@ -65,15 +65,21 @@ sera prochainement disponible sur **Google Play**.
 
 ## Compiler et tester
 
+Deux variantes (*flavors*) : **`play`** pour Google Play, avec les notifications push de
+Firebase, et **`foss`** pour F-Droid, sans aucune bibliothèque de Google, donc sans push
+(voir [Publier sur F-Droid](#publier-sur-f-droid)).
+
 ```bash
-./gradlew assembleDebug          # APK de debug : app/build/outputs/apk/debug/
-./gradlew installDebug           # installer sur l'appareil ou l'émulateur connecté
-./gradlew testDebugUnitTest      # tests unitaires (modèles, logique des écrans)
+./gradlew assemblePlayDebug      # APK de debug : app/build/outputs/apk/play/debug/
+./gradlew installPlayDebug       # installer sur l'appareil ou l'émulateur connecté
+./gradlew installFossDebug       # la variante F-Droid, sans push (même identifiant d'app)
+./gradlew testPlayDebugUnitTest  # tests unitaires (modèles, logique des écrans)
 ./gradlew jacocoUnitTestCoverageCheck  # tests + couverture, échoue sous 90 % de la logique
                                  # rapport : app/build/reports/jacoco/jacocoUnitTestReport/
-./gradlew lintDebug              # lint Android, comme la CI
-./gradlew assembleRelease        # build release minifié (R8), non signé sans clé
-./gradlew bundleRelease          # App Bundle de Google Play (R8), signé : voir ci-dessous
+./gradlew lintPlayDebug lintFossDebug  # lint Android, comme la CI
+./gradlew checkFossDependencies  # échoue si la variante foss dépend d'une bibliothèque de Google
+./gradlew assembleRelease        # builds release minifiés (R8) des deux variantes, non signés sans clé
+./gradlew bundlePlayRelease      # App Bundle de Google Play (R8), signé : voir ci-dessous
 ```
 
 Avant une release, vérifier la compatibilité avec le serveur (vrai serveur Carbure dans
@@ -100,18 +106,19 @@ keyPassword=…
 ```
 
 ```bash
-./gradlew bundleRelease -PversionName=1.2.0
-# app/build/outputs/bundle/release/app-release.aab
+./gradlew bundlePlayRelease
+# app/build/outputs/bundle/playRelease/app-play-release.aab
 ```
 
-Chaque envoi sur Google Play exige un `versionCode` plus grand que le précédent : celui de
-`app/build.gradle.kts` augmente de 1 à chaque release.
+**Version** : `versionName` et `versionCode` sont écrits dans `app/build.gradle.kts`, où
+F-Droid les lit aussi. À chaque release, les deux changent dans un commit (`versionCode` + 1 :
+chaque envoi sur Google Play en exige un plus grand), puis le tag `v<versionName>` est poussé.
 Sans `keystore.properties` ni les variables ci-dessous, l'App Bundle n'est pas signé.
 
 **Par la CI** : le workflow `Release` construit l'App Bundle signé à chaque tag `vX.Y.Z`
 (joint à la release GitHub, avec son SHA-256) ou à la demande (*Run workflow*, artefact
-du run). Son `versionName` est celui du tag, son `versionCode` celui de `app/build.gradle.kts` :
-le workflow échoue s'il n'est pas plus grand que celui du tag précédent.
+du run). Le workflow échoue si le tag n'est pas `v<versionName>` ou si le `versionCode`
+n'est pas plus grand que celui du tag précédent.
 Secrets du dépôt :
 
 | Secret | Contenu |
@@ -128,10 +135,34 @@ Firebase de Carbure, le plugin Google Services est appliqué automatiquement ; l
 l'écrit depuis le secret `GOOGLE_SERVICES_JSON_BASE64`. La CI des pull requests
 (`.github/workflows/ci.yml`) compile et teste l'app sans Firebase.
 
+## Publier sur F-Droid
+
+La variante **`foss`** est celle de F-Droid (et des téléphones sans services Google, comme
+un Fairphone sous /e/OS) : aucune bibliothèque propriétaire de Google, vérifié par
+`./gradlew checkFossDependencies` dans la CI. Le serveur ne sachant envoyer de push que
+par Firebase, elle n'a **pas de notifications** : ni service Firebase, ni permission
+`POST_NOTIFICATIONS`, et les réglages indiquent que cette version ne peut pas en recevoir.
+
+- **Construction** : F-Droid compile lui-même la variante `foss` depuis le tag
+  `v<versionName>` et la signe avec sa propre clé. Une app installée depuis Google Play ne
+  peut donc pas être mise à jour par celle de F-Droid (même identifiant, autre signature) :
+  il faut désinstaller l'une pour installer l'autre.
+- **Recette** : `fdroid/org.carbure.app.yml`, à proposer par une merge request au dépôt
+  [fdroiddata](https://gitlab.com/fdroid/fdroiddata). Ensuite F-Droid suit les nouveaux tags
+  tout seul (`UpdateCheckMode: Tags`), avec le `versionName` et le `versionCode` de
+  `app/build.gradle.kts`.
+- **Fiche** : titre, descriptions, icône, captures et notes de version dans
+  `fastlane/metadata/android/<langue>/`, lus par F-Droid à chaque version. Les notes d'une
+  release vont dans `changelogs/<versionCode>.txt` (500 caractères au plus).
+- **App Links** : pour que les liens `https://carbure.org/app/…` ouvrent aussi l'app de
+  F-Droid, `assetlinks.json` doit lister l'empreinte de la clé de F-Droid pour Carbure,
+  connue une fois l'app publiée.
+
 ## Organisation du code
 
 Kotlin, **Jetpack Compose** (Material 3), Hilt, Retrofit + OkHttp, kotlinx.serialization,
-Navigation Compose, androidx.biometric, Firebase Messaging. Même découpage que l'app iOS
+Navigation Compose, androidx.biometric, Firebase Messaging (variante `play` seulement).
+Même découpage que l'app iOS
 (MVVM) : écran Compose → ViewModel → `CarbureRepository` (données du mois, en mémoire) →
 `CarbureApi` (Retrofit).
 
@@ -141,9 +172,11 @@ Navigation Compose, androidx.biometric, Firebase Messaging. Même découpage que
 | `features/<écran>/` | Écrans et ViewModels : login, splash, main, transaction, category, budget, insight, trend, banksync, settings, menu |
 | `core/` | `data/` (dépôt, configuration du serveur, liens de connexion), `network/` (API, session, intercepteurs), `services/` (identifiants chiffrés, appareil, notifications FCM), `theme/` |
 | `shared/` | Composants, thème, formats des montants et des dates, icônes des catégories |
+| `app/src/play/`, `app/src/foss/` | Push des variantes : `FirebasePushProvider` et `CarbureMessagingService` (FCM) dans `play`, `NoPushProvider` dans `foss` |
 | `app/src/test/` | Tests unitaires JUnit |
 | `scripts/gen_strings.py` | Génère `values/strings.xml` (anglais) et `values-fr`, `-de`, `-es`, `-it`, `-pt` depuis une seule table (une colonne par langue) |
 | `store/` | Visuels de Google Play |
+| `fastlane/`, `fdroid/` | Fiche F-Droid et recette de construction |
 
 Les textes de l'app se modifient dans `scripts/gen_strings.py`, puis :
 
@@ -159,7 +192,7 @@ python3 scripts/gen_strings.py
 2. lancer `python3 scripts/gen_strings.py`, qui écrit `values-nl/strings.xml` ;
 3. ajouter `<locale android:name="nl"/>` à `app/src/main/res/xml/locales_config.xml`, pour
    que la langue soit proposée dans les réglages de l'app (Android 13 et suivants) ;
-4. compléter la liste des langues en haut de ce README, puis `./gradlew lintDebug`
+4. compléter la liste des langues en haut de ce README, puis `./gradlew lintPlayDebug`
    (signale une traduction manquante).
 
 ## Configuration
@@ -198,4 +231,4 @@ Tâches restantes (projet Firebase, signature de release et App Links…) :
 
 ## Licence
 
-Dépôt privé, tous droits réservés. © 2023-2026 Ludovic Toinel.
+[MIT](LICENSE), comme le serveur Carbure. © 2023-2026 Ludovic Toinel.
