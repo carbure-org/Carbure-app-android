@@ -72,6 +72,11 @@ l'app [iPhone](https://github.com/carbure-org/Carbure-app-ios) offre les mêmes 
 - 📈 **Tendances** sur 24 mois : revenus, dépenses, solde, sélection d'un mois au doigt,
   synthèse (moyennes, solde cumulé, mois en dépassement).
 - 🔄 **Synchronisation bancaire** avec journal en direct (SSE).
+- ♻️ **Données à jour**, sans interrogation périodique : chaque réponse du serveur donne les
+  versions des données (`X-Carbure-Changes`, Carbure ≥ 1.11), et seules les données
+  modifiées par un autre membre sont rechargées ; au retour au premier plan,
+  `GET /changes` (tout le mois sur un serveur plus ancien) ; tirer pour actualiser recharge
+  tout.
 - ⚙️ **Réglages** : serveur, thème système / clair / sombre (enregistré dans le profil),
   biométrie, notification push de test.
 - 🔔 **Notifications push** (FCM, canal « Notifications » ; version Google Play seulement) :

@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ExpandCircleDown
@@ -112,16 +114,22 @@ fun BudgetTab(contentBottomPadding: Dp) {
 fun BudgetListScreen(
     onBudgetClick: (Int) -> Unit,
     contentBottomPadding: Dp,
+    modifier: Modifier = Modifier,
     viewModel: BudgetViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val budgets = state.sortedBudgets
 
     if (budgets.isEmpty()) {
-        EmptyState(icon = Icons.Filled.PieChart, message = stringResource(R.string.select_budget_line))
+        EmptyState(
+            icon = Icons.Filled.PieChart,
+            message = stringResource(R.string.select_budget_line),
+            // Scrollable, to be pulled down to refresh
+            modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        )
         return
     }
-    BudgetColumn(budgets, state, onBudgetClick, contentBottomPadding)
+    BudgetColumn(budgets, state, onBudgetClick, contentBottomPadding, modifier)
 }
 
 @Composable

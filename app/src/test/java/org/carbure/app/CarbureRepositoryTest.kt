@@ -6,7 +6,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
-import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.network.PushDeviceResult
 import org.carbure.app.core.network.ServerHealth
@@ -32,7 +31,7 @@ class CarbureRepositoryTest {
 
     private val api = FakeCarbureApi()
     private val preferences = testPreferences()
-    private val repository = CarbureRepository(api, ServerCurrency(preferences))
+    private val repository = testRepository(api, preferences)
     private val now = YearMonth.now()
     private val month = YearMonth.of(2026, 3)
 

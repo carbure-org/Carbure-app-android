@@ -31,15 +31,17 @@ object NetworkModule {
         explicitNulls = false
     }
 
-    /** The client of every request: server URL, bearer token and read-only detection, with the requests logged in debug builds. */
+    /** The client of every request: change markers, server URL, bearer token and read-only detection, with the requests logged in debug builds. */
     @Provides
     @Singleton
     fun provideOkHttpClient(
+        changeInterceptor: ChangeInterceptor,
         baseUrlInterceptor: BaseUrlInterceptor,
         authInterceptor: AuthInterceptor,
         readOnlyInterceptor: ReadOnlyInterceptor,
     ): OkHttpClient {
         val builder = OkHttpClient.Builder()
+            .addInterceptor(changeInterceptor)
             .addInterceptor(baseUrlInterceptor)
             .addInterceptor(authInterceptor)
             .addInterceptor(readOnlyInterceptor)

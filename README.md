@@ -71,6 +71,10 @@ Firebase Cloud Messaging. It is available on [**Google Play**](https://play.goog
 - 📈 **Trends** over 24 months: income, spending, balance, selection of a month with the
   finger, summary (averages, cumulative balance, months over budget).
 - 🔄 **Bank synchronization** with a live log (SSE).
+- ♻️ **Up-to-date data**, without polling: each answer of the server gives the versions of
+  the data (`X-Carbure-Changes`, Carbure ≥ 1.11), and only the data changed by another
+  member is reloaded; back in the foreground, `GET /changes` (the whole month on an older
+  server); pull to refresh reloads everything.
 - ⚙️ **Settings**: server, system / light / dark theme (saved in the profile), biometrics,
   test push notification.
 - 🔔 **Push notifications** (FCM, "Notifications" channel; Google Play version only):

@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.core.network.AuthService
 import org.carbure.app.core.network.SessionManager
@@ -64,7 +66,11 @@ class RootViewModel @Inject constructor(
     private val authService: AuthService,
     themeRepository: ThemeRepository,
     userAccess: UserAccess,
+    private val repository: CarbureRepository,
 ) : ViewModel() {
+
+    /** Set when the app goes to the background: the start of the app checks nothing. */
+    private var wasInBackground = false
 
     /** A read-only member (role viewer) does not see the actions that write. */
     val readOnly: StateFlow<Boolean> = userAccess.readOnly
@@ -85,6 +91,19 @@ class RootViewModel @Inject constructor(
                 }
             }
         }
+        viewModelScope.launch { repository.followChanges() }
+    }
+
+    /** The app is no longer visible. */
+    fun onBackground() {
+        wasInBackground = true
+    }
+
+    /** Back from the background, reloads the data changed meanwhile on the server. */
+    fun onForeground() {
+        if (!wasInBackground) return
+        wasInBackground = false
+        viewModelScope.launch { repository.checkChanges() }
     }
 
     /** Ends the session: the login screen replaces the app. */
@@ -96,6 +115,10 @@ class RootViewModel @Inject constructor(
 fun CarbureApp(viewModel: RootViewModel = hiltViewModel()) {
     val isAuthenticated by viewModel.isAuthenticated.collectAsStateWithLifecycle()
     val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
+
+    // The lifecycle of the activity: the one of a screen also stops when another covers it
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onBackground() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onForeground() }
 
     AnimatedContent(
         targetState = isAuthenticated,
