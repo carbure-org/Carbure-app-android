@@ -105,7 +105,11 @@ and the conventions of each platform differ.
 - **Secrets**: never commit `app/google-services.json`, `keystore.properties` or a
   keystore (`.gitignore`); never log a password, a token or a push token.
 - **Release**: `versionName` and `versionCode` (+ 1) change together in
-  `app/build.gradle.kts`, then the tag `v<versionName>` is pushed.
+  `app/build.gradle.kts`, with the release notes
+  `fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt` (every locale, 500
+  characters at most), then the tag `v<versionName>` is pushed: `release.yml` publishes the
+  GitHub release (AAB + F-Droid APK) and sends the AAB to the internal testing track of
+  Google Play; promotion to production is done by hand in the Play Console.
 - **Tests**: the CI of every carbure-org repository runs only the lint and the unit tests
   (and builds). End-to-end tests run only in
   [Carbure-release](https://github.com/carbure-org/Carbure-release), on the complete

@@ -173,6 +173,15 @@ Docker, voir [e2e/README.md](e2e/README.md)) :
 e2e/run.sh
 ```
 
+**Release** : augmenter `versionName` et `versionCode` (+ 1) dans `app/build.gradle.kts`,
+écrire les notes de version `fastlane/metadata/android/fr-FR/changelogs/<versionCode>.txt`
+et `en-US/…` (500 caractères au plus, lues par Google Play et F-Droid), puis pousser le tag
+`v<versionName>`. Le workflow [Release](.github/workflows/release.yml) joint l'App Bundle
+signé et l'APK F-Droid à la release GitHub, puis envoie le bundle sur la piste **tests
+internes** de Google Play. Une fois testé, le promouvoir en production depuis la Play
+Console (Tester et publier > Tests internes > Promouvoir la release) ; pour revenir en
+arrière, y interrompre le déploiement et publier un nouveau `versionCode`.
+
 ### Organisation du code
 
 Kotlin, **Jetpack Compose** (Material 3), Hilt, Retrofit + OkHttp, kotlinx.serialization,
