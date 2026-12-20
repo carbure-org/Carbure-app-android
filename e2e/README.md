@@ -19,10 +19,10 @@ Le script :
    `tests/e2e/server/router.php`, `APP_ENV=e2e`) et une base MariaDB, avec les images du
    serveur (voir [Images Docker](#images-docker)), sur le port 8092
    (`E2E_PORT`) : il peut tourner en même temps que celui de l'app iOS (8091) ;
-2. lance `ServerCompatibilityTest` sur la JVM (`./gradlew :app:testDebugUnitTest`), avec
+2. lance `ServerCompatibilityTest` sur la JVM (`./gradlew :app:testPlayDebugUnitTest`), avec
    l'URL du serveur (`-Pcarbure.e2e.server`) ;
 3. arrête le serveur. Le rapport est dans
-   `app/build/reports/tests/testDebugUnitTest/index.html`.
+   `app/build/reports/tests/testPlayDebugUnitTest/index.html`.
 
 Avant chaque test, la base est recréée avec le jeu de données du serveur
 (`tests/e2e/server/seed.php` : utilisateurs `admin` et `marie`, mot de passe

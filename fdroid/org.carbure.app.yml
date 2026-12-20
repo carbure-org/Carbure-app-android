@@ -1,0 +1,38 @@
+# Build recipe of Carbure for F-Droid, to propose by a merge request to
+# https://gitlab.com/fdroid/fdroiddata as metadata/org.carbure.app.yml. Fill in X.Y.Z and the
+# versionCode of the first release with the foss flavor; F-Droid then follows the next tags.
+Categories:
+  - Money
+License: MIT
+AuthorName: Ludovic Toinel
+WebSite: https://carbure.org/
+SourceCode: https://github.com/carbure-org/Carbure-app-android
+IssueTracker: https://github.com/carbure-org/Carbure-app-android/issues
+Changelog: https://github.com/carbure-org/Carbure-app-android/releases
+
+AutoName: Carbure
+
+RepoType: git
+Repo: https://github.com/carbure-org/Carbure-app-android.git
+
+Builds:
+  - versionName: X.Y.Z
+    versionCode: 110
+    commit: vX.Y.Z
+    subdir: app
+    gradle:
+      - foss
+    # Gradle runs on the JDK of the build server, not on one it downloads
+    rm:
+      - gradle/gradle-daemon-jvm.properties
+    # The play flavor only (Firebase and its Gradle plugin), never built here: removed so
+    # that the scanner finds no Google library in the build files
+    prebuild:
+      - sed -i -e '/google.services/d' ../build.gradle.kts
+      - sed -i -e '/playImplementation/d' -e '/libs.plugins.google.services/d' build.gradle.kts
+      - sed -i -E -e '/firebase|googleServices|google-services|play-services/d' ../gradle/libs.versions.toml
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: X.Y.Z
+CurrentVersionCode: 110

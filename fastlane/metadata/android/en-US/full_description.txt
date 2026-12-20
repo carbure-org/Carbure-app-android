@@ -1,0 +1,17 @@
+<p><b>Take back control of your budget.</b> Carbure is the mobile app of <a href="https://carbure.org/en/">Carbure</a>, the self-hosted household budget manager.</p>
+
+<p>The app connects to <b>your</b> Carbure server: your data stays with you and never goes through a third-party service. Try it without an account in demo mode.</p>
+
+<ul>
+<li><b>Transactions</b> of the month: categorization, checking, filter of the checked ones.</li>
+<li><b>Budgets</b>: progress by category and subcategory, editable amount for the month.</li>
+<li><b>Insights</b>: spent, planned and left for the month at a glance.</li>
+<li><b>Trends</b> over 24 months: income, expenses, balance and summary.</li>
+<li><b>Bank sync</b> with its live log.</li>
+<li><b>Sign-in</b> with fingerprint or face, two-factor authentication, sign-in link or QR code.</li>
+<li>Dark mode, and six languages: English, French, German, Spanish, Italian and Portuguese.</li>
+</ul>
+
+<p>This version contains no Google library, so it gets no push notifications (they go through Firebase, only in the Google Play version).</p>
+
+<p>It needs a Carbure server, to install on your own machine: <a href="https://carbure.org/en/">carbure.org</a>.</p>
