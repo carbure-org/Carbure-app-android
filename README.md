@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Reprenez le contrôle de votre budget.</strong><br>
-  L'application Android de <a href="https://github.com/ltoinel/Carbure">Carbure</a>, le
+  L'application Android de <a href="https://github.com/carbure-org/Carbure">Carbure</a>, le
   gestionnaire de budget du foyer auto-hébergé.
 </p>
 
@@ -19,8 +19,8 @@
 
 L'app se connecte à **votre** serveur Carbure, par son API REST : aucune donnée ne passe
 par un service tiers, sauf les notifications push (relais
-[Carbure Push](https://github.com/ltoinel/Carbure-push), puis Firebase Cloud Messaging).
-Elle reprend les écrans de l'app [iPhone](https://github.com/ltoinel/Carbure-app-ios) et
+Carbure Push, puis Firebase Cloud Messaging).
+Elle reprend les écrans de l'app [iPhone](https://github.com/carbure-org/Carbure-app-ios) et
 sera prochainement disponible sur **Google Play**.
 
 👉 **Fonctionnalités détaillées, écran par écran : [carbure.org/applications-mobiles](https://carbure.org/applications-mobiles/)**
@@ -59,7 +59,7 @@ sera prochainement disponible sur **Google Play**.
   pour Java 17.
 - Android **12** (API 31) minimum, cible API 36.
 - Un serveur Carbure (ou le serveur de démo) ; pour développer en local, le serveur se
-  lance avec `./start.sh` dans le dépôt [Carbure](https://github.com/ltoinel/Carbure)
+  lance avec `./start.sh` dans le dépôt [Carbure](https://github.com/carbure-org/Carbure)
   (`http://10.0.2.2:8000/api/` depuis l'émulateur). Le HTTP en clair est autorisé pour
   les serveurs du réseau local.
 

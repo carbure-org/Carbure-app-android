@@ -1,16 +1,103 @@
 # AGENTS.md
 
-Rules for coding agents and contributors on Carbure for Android.
+Rules for coding agents and contributors on Carbure for Android (same conventions as
+[Carbure](https://github.com/carbure-org/Carbure/blob/main/AGENTS.md)). Pending work:
+[TODO.md](TODO.md).
 
 ## Project
 
-Android app of Carbure (Kotlin), client of the REST API of a Carbure server.
+Android app of Carbure, client of the REST API of a Carbure server; same screens as the
+iOS app (`carbure-org/Carbure-app-ios`). Kotlin, Jetpack Compose (Material 3), Hilt,
+Retrofit + OkHttp, kotlinx.serialization, Navigation Compose, androidx.biometric. Two
+flavors: **`play`** (Google Play, push notifications by Firebase Cloud Messaging through
+the Carbure Push relay) and **`foss`** (F-Droid, no Google library, no push). Android 12
+(API 31) minimum, target API 36.
 
-## Specifications
+## Specifications and documentation
 
 The specifications of Carbure (features, API of the server, data model, security, mobile
 apps) and the user documentation live in the documentation repository
 [carbure-org/Carbure-docs](https://github.com/carbure-org/Carbure-docs), published on
-[carbure.org](https://carbure.org/). Read them before changing a behavior shared with the
-server or the other projects; a change of behavior updates them in a pull request there
-(French `page.md` and English `page.en.md`).
+[carbure.org](https://carbure.org/); the screens of the app are specified on the page
+**Applications mobiles** (`docs/applications-mobiles.md` and `.en.md`). Read them before
+changing a behavior shared with the server or the iOS app; a change of behavior updates
+them in a pull request there (French `page.md` and English `page.en.md`), linked to the one
+of this repository. The App Links file `docs/.well-known/assetlinks.json` lives there too.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `app/src/main/java/org/carbure/app/` | `CarbureApplication`, `MainActivity` (single activity, login links), `CarbureApp` (navigation) |
+| `…/features/<screen>/` | Compose screens and their ViewModels: login, splash, main, transaction, category, budget, insight, trend, banksync, settings, menu |
+| `…/core/` | `data/` (`CarbureRepository`, server configuration, login links), `network/` (`CarbureApi` Retrofit, session, interceptors), `services/` (encrypted credentials, device, push), `theme/` |
+| `…/shared/` | Components, theme, amount and date formats, category icons, error messages |
+| `app/src/play/`, `app/src/foss/` | Push of each flavor: `FirebasePushProvider` + `CarbureMessagingService` (play), `NoPushProvider` (foss) |
+| `app/src/test/` | JUnit unit tests (models, ViewModels, repository, network) |
+| `scripts/gen_strings.py` | Single table of the texts: generates `values/strings.xml` and `values-fr`, `-de`, `-es`, `-it`, `-pt` |
+| `e2e/` | Compatibility tests against a real Carbure server in Docker (`e2e/run.sh`) |
+| `fastlane/`, `fdroid/` | F-Droid listing and build recipe |
+| `store/` | Google Play visuals |
+
+## Commands
+
+```bash
+./gradlew assemblePlayDebug              # debug APK
+./gradlew jacocoUnitTestCoverageCheck    # unit tests + coverage (≥ 90 % of the logic), as the CI
+./gradlew lintPlayDebug lintFossDebug    # Android lint, as the CI
+./gradlew checkFossDependencies          # foss flavor without any Google library
+./gradlew assembleDebug assembleRelease  # both flavors, release minified by R8, as the CI
+python3 scripts/gen_strings.py           # after changing a text
+e2e/run.sh                               # before a release: against a real server (../Carbure)
+```
+
+## Local environment
+
+- LF line endings.
+- Machine-specific notes (JDK, Android SDK, emulator) go in an untracked
+  `CLAUDE.local.md`, not here.
+
+## Rules
+
+- **MVVM**, same split as the iOS app: Compose screen (no logic) → ViewModel (state) →
+  `CarbureRepository` → `CarbureApi`. A feature added to one app is added to the other.
+- **Texts**: every user-facing string is a resource, written in `scripts/gen_strings.py`
+  in the 6 languages of the portal (en, fr, de, es, it, pt; same `%1$s` placeholders),
+  never by hand in `values*/strings.xml`.
+- **Compatibility with the server**: the server is not updated with the app; it only adds
+  routes and optional fields, and publishes the oldest app it supports in `GET /health`
+  (`min_mobile_version`). Decode new fields as optional so that the app keeps working with
+  an older server; never rely on an unreleased route.
+- **foss**: no proprietary Google library (checked by `checkFossDependencies`); the push
+  code stays behind the flavor's provider.
+- **Accessibility**: content descriptions on icons and interactive elements, contrast of
+  the Material 3 theme kept (WCAG 2.2 AA).
+- **Secrets**: never commit `app/google-services.json`, `keystore.properties` or a
+  keystore (`.gitignore`); never log a password, a token or a push token.
+- **Release**: `versionName` and `versionCode` (+ 1) change together in
+  `app/build.gradle.kts`, then the tag `v<versionName>` is pushed.
+- README in French; code, comments, commits in English.
+
+## Issues, branches, PRs and commits
+
+- Every change starts from an issue; the PR says `Closes #<n>`.
+- Never push to `main`: branch from `origin/main` as `<type>/<issue>-<short-topic>`.
+- PRs are squash-merged and the **PR title becomes the commit of `main`**: it follows
+  [Conventional Commits](https://www.conventionalcommits.org/), `type(scope): description`
+  — English, imperative, lowercase start, no final period (types `feat`, `fix`,
+  `security`, `perf`, `refactor`, `docs`, `test`, `ci`, `chore`, `build`, `revert`;
+  breaking change `type(scope)!: …`).
+- Commit messages inside a branch: same format; body = bullet list of changes.
+- A PR that takes up someone else's work credits them: the squash commit ends with
+  `Co-authored-by: Name <id+login@users.noreply.github.com>`, and the PR body says where
+  the work comes from.
+- Label the PR with its kind (`enhancement`, `bug`, `documentation`…).
+
+## Definition of done
+
+- Unit tests green with coverage ≥ 90 %, lint clean, `checkFossDependencies` green, debug
+  and release builds of both flavors (CI).
+- New logic tested (ViewModel, repository, models).
+- Change of an API call: `e2e/run.sh` green against the current server.
+- `TODO.md` updated, `README.md` updated if behavior changes, and the page
+  **Applications mobiles** of Carbure-docs (French **and** English).
