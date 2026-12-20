@@ -1,21 +1,24 @@
 package org.carbure.app.ui
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
 import org.carbure.app.FakeCarbureApi
-import org.carbure.app.core.data.CarbureRepository
-import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.features.category.model.Category
 import org.carbure.app.features.transaction.TransactionList
 import org.carbure.app.features.transaction.TransactionUiState.Companion.ALL_CATEGORIES
 import org.carbure.app.features.transaction.TransactionViewModel
 import org.carbure.app.features.transaction.model.Transaction
-import org.carbure.app.testPreferences
+import org.carbure.app.testRepository
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.YearMonth
@@ -32,7 +35,7 @@ class TransactionListTest : ScreenTest() {
             Transaction(2, rdate = "2026-03-01", label = "Salary March", category = 2, amount = 2150.0, pointed = 1),
         )
     }
-    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+    private val repository = testRepository(api)
 
     private fun viewModel(): TransactionViewModel {
         runBlocking {
@@ -71,6 +74,29 @@ class TransactionListTest : ScreenTest() {
 
         compose.onNodeWithContentDescription("Supermarket", substring = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("Salary March", substring = true).assertDoesNotExist()
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    fun anEmptyMonthCanBePulledDownToRefresh() {
+        api.transactions = emptyList()
+        val viewModel = viewModel()
+        var refreshes = 0
+        setScreen {
+            PullToRefreshBox(isRefreshing = false, onRefresh = { refreshes++ }) {
+                TransactionList(
+                    categoryId = ALL_CATEGORIES,
+                    onTransactionClick = {},
+                    contentBottomPadding = 0.dp,
+                    viewModel = viewModel,
+                )
+            }
+        }
+
+        compose.onRoot().performTouchInput { swipeDown() }
+        compose.waitForIdle()
+
+        assertEquals(1, refreshes)
     }
 
     @Test

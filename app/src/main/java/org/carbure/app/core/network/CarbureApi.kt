@@ -45,6 +45,10 @@ interface CarbureApi {
     @GET
     suspend fun healthAt(@Url url: String): ServerHealth
 
+    /** Version of every kind of data, by name (server 1.11.0 and later, 404 before). */
+    @GET("changes")
+    suspend fun changes(): Map<String, ChangeMarker>
+
     /** Totals of [months] months, the last one [offset] months before the current one. */
     @GET("budget/trends")
     suspend fun trends(@Query("months") months: Int, @Query("offset") offset: Int = 0): List<TrendRow>
@@ -146,6 +150,10 @@ data class LoginResponse(
     val otpauth: String? = null,
     @SerialName("recovery_codes") val recoveryCodes: List<String> = emptyList(),
 )
+
+/** A kind of data in `GET changes`. */
+@Serializable
+data class ChangeMarker(val version: Int = 0)
 
 /** Body of `GET health`. */
 @Serializable

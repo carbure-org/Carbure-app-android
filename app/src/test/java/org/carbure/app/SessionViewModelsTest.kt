@@ -93,11 +93,26 @@ class RootViewModelTest {
     private val auth = FakeAuthService()
     private val access = UserAccess()
     private val themes = ThemeRepository(api, session, testPreferences())
+    private val repository = testRepository(api)
+
+    @Test
+    fun `only a return from the background checks what changed on the server`() = runTest {
+        val viewModel = RootViewModel(session, auth, themes, access, repository)
+        repository.loadCategories()
+        api.calls.clear()
+
+        viewModel.onForeground()
+        assertTrue("the start of the app", api.calls.isEmpty())
+
+        viewModel.onBackground()
+        viewModel.onForeground()
+        assertEquals(listOf("changes"), api.calls)
+    }
 
     @Test
     fun `the profile gives the theme and the role once signed in, forgotten when signed out`() {
         api.profile = UserProfile(id = 7, theme = "dark", role = UserAccess.ROLE_VIEWER)
-        val viewModel = RootViewModel(session, auth, themes, access)
+        val viewModel = RootViewModel(session, auth, themes, access, repository)
         assertFalse(viewModel.isAuthenticated.value)
 
         session.start("jwt")
@@ -114,7 +129,7 @@ class RootViewModelTest {
 
     @Test
     fun `logging out goes through the auth service`() {
-        RootViewModel(session, auth, themes, access).logout()
+        RootViewModel(session, auth, themes, access, repository).logout()
         assertEquals(1, auth.logouts)
     }
 }

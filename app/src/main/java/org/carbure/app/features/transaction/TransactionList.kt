@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.runtime.Composable
@@ -42,7 +44,12 @@ fun TransactionList(
     val listLabel = stringResource(R.string.transaction_list)
 
     if (transactions.isEmpty()) {
-        EmptyState(icon = Icons.Filled.Inbox, message = stringResource(R.string.no_transactions), modifier = modifier)
+        EmptyState(
+            icon = Icons.Filled.Inbox,
+            message = stringResource(R.string.no_transactions),
+            // Scrollable, to be pulled down to refresh
+            modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        )
         return
     }
 

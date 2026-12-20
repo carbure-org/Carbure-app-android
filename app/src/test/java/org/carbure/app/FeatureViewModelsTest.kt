@@ -9,8 +9,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.carbure.app.core.data.CarbureRepository
-import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.features.budget.BudgetUiState
@@ -57,7 +55,7 @@ class MainViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+    private val repository = testRepository(api)
     private val session = SessionManager()
 
     @Test
@@ -106,6 +104,22 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `pulling to refresh loads everything again, once at a time`() = runTest {
+        val viewModel = MainViewModel(repository, session)
+        val answer = CompletableDeferred<Unit>()
+        api.answer = answer
+
+        viewModel.refresh()
+        viewModel.refresh()
+        assertTrue(viewModel.isRefreshing.value)
+        assertEquals(1, api.calls.count { it.startsWith("transactions") })
+        answer.complete(Unit)
+
+        assertFalse(viewModel.isRefreshing.value)
+        assertTrue("categories" in api.calls)
+    }
+
+    @Test
     fun `a failed load is explained, and retried on demand`() = runTest {
         val viewModel = MainViewModel(repository, session)
         observe(viewModel.error)
@@ -141,7 +155,7 @@ class SplashViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+    private val repository = testRepository(api)
 
     @Test
     fun `the current month is loaded step by step, then the app opens`() {
@@ -185,7 +199,7 @@ class TransactionViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+    private val repository = testRepository(api)
     private val access = UserAccess()
 
     @Test
@@ -242,7 +256,7 @@ class BudgetViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+    private val repository = testRepository(api)
     private val month = YearMonth.of(2026, 3)
 
     @Test
@@ -334,7 +348,7 @@ class InsightViewModelTest {
     @Test
     fun `the state follows the insights and the totals of the month`() = runTest {
         val api = FakeCarbureApi()
-        val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+        val repository = testRepository(api)
         val viewModel = InsightViewModel(repository)
         observe(viewModel.uiState)
         val month = YearMonth.now().minusMonths(1)
@@ -370,7 +384,7 @@ class TrendViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+    private val repository = testRepository(api)
 
     @Test
     fun `the period is loaded once, and reloaded on demand`() = runTest {

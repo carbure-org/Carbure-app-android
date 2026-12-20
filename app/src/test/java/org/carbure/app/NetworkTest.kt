@@ -3,21 +3,24 @@ package org.carbure.app
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import okhttp3.Headers
+import okhttp3.Headers.Companion.headersOf
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
-import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.ChangeTracker
+import org.carbure.app.core.data.DataKind
 import org.carbure.app.core.data.ServerConfiguration
-import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.core.network.ApiAuthService
 import org.carbure.app.core.network.AppUpdateRequiredException
 import org.carbure.app.core.network.AuthInterceptor
 import org.carbure.app.core.network.BaseUrlInterceptor
 import org.carbure.app.core.network.CarbureApi
+import org.carbure.app.core.network.ChangeInterceptor
 import org.carbure.app.core.network.InvalidServerUrlException
 import org.carbure.app.core.network.LoginResponse
 import org.carbure.app.core.network.LoginResult
@@ -77,22 +80,44 @@ class InterceptorTest {
     private var lastRequest: Request? = null
 
     /** A client whose requests stop after [interceptors], answered with [code] and [body]. */
-    private fun client(vararg interceptors: Interceptor, code: Int = 200, body: String = "") =
-        OkHttpClient.Builder().apply {
-            interceptors.forEach(::addInterceptor)
-            addInterceptor { chain ->
-                lastRequest = chain.request()
-                Response.Builder()
-                    .request(chain.request())
-                    .protocol(Protocol.HTTP_1_1)
-                    .code(code)
-                    .message("HTTP $code")
-                    .body(body.toResponseBody())
-                    .build()
-            }
-        }.build()
+    private fun client(
+        vararg interceptors: Interceptor,
+        code: Int = 200,
+        body: String = "",
+        headers: Headers = headersOf(),
+    ) = OkHttpClient.Builder().apply {
+        interceptors.forEach(::addInterceptor)
+        addInterceptor { chain ->
+            lastRequest = chain.request()
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(code)
+                .message("HTTP $code")
+                .headers(headers)
+                .body(body.toResponseBody())
+                .build()
+        }
+    }.build()
 
     private fun OkHttpClient.get(url: String) = newCall(Request.Builder().url(url).build()).execute().close()
+
+    @Test
+    fun `the change markers of the responses are followed, not those of another server`() {
+        val tracker = ChangeTracker()
+        fun client(version: Int) = client(
+            ChangeInterceptor(tracker),
+            BaseUrlInterceptor(preferences, session),
+            headers = headersOf("X-Carbure-Changes", "budgets=$version"),
+        )
+        client(1).get(CarbureApi.PLACEHOLDER_BASE_URL + "budget")
+
+        client(2).get("https://other.example/health")
+        assertTrue(tracker.moved.value.isEmpty())
+
+        client(2).get(CarbureApi.PLACEHOLDER_BASE_URL + "budget")
+        assertEquals(setOf(DataKind.Budgets), tracker.moved.value)
+    }
 
     @Test
     fun `relative paths go to the configured server, or the demo one during a demo`() {
@@ -154,7 +179,7 @@ class ApiAuthServiceTest {
     private val api = FakeCarbureApi()
     private val session = SessionManager()
     private val tokens = FakePushTokens("fcm-token")
-    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+    private val repository = testRepository(api)
 
     private fun TestScope.service(): Pair<ApiAuthService, PushRegistrar> {
         val registrar = PushRegistrar(

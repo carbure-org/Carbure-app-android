@@ -5,12 +5,14 @@ import org.carbure.app.BuildConfig
 import org.carbure.app.FakePushTokens
 import org.carbure.app.R
 import org.carbure.app.core.data.CarbureRepository
-import org.carbure.app.core.data.ServerCurrency
+import org.carbure.app.core.data.ChangeTracker
+import org.carbure.app.core.data.DataKind
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.core.network.ApiAuthService
 import org.carbure.app.core.network.AuthInterceptor
 import org.carbure.app.core.network.BaseUrlInterceptor
 import org.carbure.app.core.network.CarbureApi
+import org.carbure.app.core.network.ChangeInterceptor
 import org.carbure.app.core.network.LoginResult
 import org.carbure.app.core.network.MfaChallenge
 import org.carbure.app.core.network.NetworkModule
@@ -25,6 +27,7 @@ import org.carbure.app.features.login.loginErrorMessage
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.shared.UiText
 import org.carbure.app.testPreferences
+import org.carbure.app.testRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -74,11 +77,15 @@ class ServerCompatibilityTest {
 
         /** First server with `POST device`, to give a push token once signed in. */
         const val DEVICE_REGISTRATION_VERSION = "1.11.0"
+
+        /** First server with the change markers and `GET changes`. */
+        const val CHANGES_VERSION = "1.11.0"
     }
 
     private val session = SessionManager()
     private val access = UserAccess()
     private val preferences = testPreferences()
+    private val changes = ChangeTracker()
     private val pushTokens = FakePushTokens(Values.DEVICE_TOKEN)
     private lateinit var api: CarbureApi
     private lateinit var repository: CarbureRepository
@@ -91,12 +98,13 @@ class ServerCompatibilityTest {
         TestServer.reset()
         preferences.setServerUrl(checkNotNull(TestServer.baseUrl))
         val client = NetworkModule.provideOkHttpClient(
+            ChangeInterceptor(changes),
             BaseUrlInterceptor(preferences, session),
             AuthInterceptor(session),
             ReadOnlyInterceptor(access),
         )
         api = NetworkModule.provideCarbureApi(client, NetworkModule.provideJson())
-        repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+        repository = testRepository(api, changes = changes)
         auth = ApiAuthService(api, session, pushTokens, repository, PushRegistrar(api, session, pushTokens))
     }
 
@@ -253,6 +261,21 @@ class ServerCompatibilityTest {
         val updated = transaction(DataSet.UNCATEGORIZED_LABEL)
         assertEquals(DataSet.SUPERMARKET, updated.category)
         assertTrue(updated.isPointed)
+    }
+
+    /** A write of the app bumps the budgets by one, which reloads nothing. */
+    @Test
+    fun `the server tells what changed, and what a write changed`() = runBlocking<Unit> {
+        if (!serverIsAtLeast(Values.CHANGES_VERSION)) return@runBlocking
+        signIn()
+        val before = api.changes()
+        assertTrue(before.keys.containsAll(listOf("transactions", "budgets", "categories", "insights")))
+        assertTrue(repository.loadBudgets(month))
+
+        assertTrue(repository.createBudget(DataSet.RESTAURANT, Values.NEW_BUDGET, month))
+
+        assertEquals(before.getValue("budgets").version + 1, api.changes().getValue("budgets").version)
+        assertEquals("an own write is no change of someone else", emptySet<DataKind>(), changes.moved.value)
     }
 
     @Test
