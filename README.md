@@ -132,10 +132,11 @@ F-Droid les lit aussi. À chaque release, les deux changent dans un commit (`ver
 chaque envoi sur Google Play en exige un plus grand), puis le tag `v<versionName>` est poussé.
 Sans `keystore.properties` ni les variables ci-dessous, l'App Bundle n'est pas signé.
 
-**Par la CI** : le workflow `Release` construit l'App Bundle signé à chaque tag `vX.Y.Z`
-(joint à la release GitHub, avec son SHA-256) ou à la demande (*Run workflow*, artefact
-du run). Le workflow échoue si le tag n'est pas `v<versionName>` ou si le `versionCode`
-n'est pas plus grand que celui du tag précédent.
+**Par la CI** : le workflow `Release` construit l'App Bundle signé et l'APK F-Droid signé
+(voir [Publier sur F-Droid](#publier-sur-f-droid)) à chaque tag `vX.Y.Z` (joints à la
+release GitHub, avec leur SHA-256) ou à la demande (*Run workflow*, artefacts du run). Le
+workflow échoue si le tag n'est pas `v<versionName>` ou si le `versionCode` n'est pas plus
+grand que celui du tag précédent.
 Secrets du dépôt :
 
 | Secret | Contenu |
@@ -145,12 +146,15 @@ Secrets du dépôt :
 | `ANDROID_KEY_ALIAS` | alias de la clé (`upload`) |
 | `ANDROID_KEY_PASSWORD` | mot de passe de la clé |
 | `GOOGLE_SERVICES_JSON_BASE64` | `app/google-services.json` du projet Firebase, en base64 (`base64 -w0 google-services.json`) : sans lui, la release échoue |
+| `ANDROID_FOSS_KEYSTORE_BASE64` | le keystore de la clé foss (`carbure-foss-release.p12`) en base64 |
+| `ANDROID_FOSS_KEYSTORE_PASSWORD`, `ANDROID_FOSS_KEY_ALIAS`, `ANDROID_FOSS_KEY_PASSWORD` | ses mots de passe et son alias (`carbure-foss`) |
 
 **Notifications push** : sans `app/google-services.json` (jamais versionné, voir
 `.gitignore`), l'app se compile et fonctionne, sans push. Avec ce fichier du projet
-Firebase de Carbure, le plugin Google Services est appliqué automatiquement ; la release
-l'écrit depuis le secret `GOOGLE_SERVICES_JSON_BASE64`. La CI des pull requests
-(`.github/workflows/ci.yml`) compile et teste l'app sans Firebase.
+Firebase de Carbure, le plugin Google Services est téléchargé et appliqué automatiquement
+(sans lui, il n'est même pas téléchargé) ; la release l'écrit depuis le secret
+`GOOGLE_SERVICES_JSON_BASE64`. La CI des pull requests (`.github/workflows/ci.yml`)
+compile et teste l'app sans Firebase.
 
 ## Publier sur F-Droid
 
@@ -160,10 +164,21 @@ un Fairphone sous /e/OS) : aucune bibliothèque propriétaire de Google, vérifi
 par Firebase, elle n'a **pas de notifications** : ni service Firebase, ni permission
 `POST_NOTIFICATIONS`, et les réglages indiquent que cette version ne peut pas en recevoir.
 
-- **Construction** : F-Droid compile lui-même la variante `foss` depuis le tag
-  `v<versionName>` et la signe avec sa propre clé. Une app installée depuis Google Play ne
-  peut donc pas être mise à jour par celle de F-Droid (même identifiant, autre signature) :
-  il faut désinstaller l'une pour installer l'autre.
+- **Build reproductible** : F-Droid compile lui-même la variante `foss` depuis le tag
+  `v<versionName>` (JDK 21, sans le fichier `gradle/gradle-daemon-jvm.properties`, sans
+  aucune modification des fichiers de build), vérifie que son APK non signé est
+  `carbure-foss-<version>.apk` de la release GitHub sans sa signature, puis distribue ce
+  dernier, signé avec **notre clé foss** (empreinte SHA-256 du certificat
+  `d825675b1ed49fbc689b3226ee2178b4401f45c5f83a74248ecdaed925617947`, `AllowedAPKSigningKeys`
+  de la recette). Le workflow `Release` construit cet APK comme F-Droid, vérifie sa
+  signature et le reconstruit une seconde fois, non signé, pour le comparer
+  (`apksigcopier compare`). Le build est déterministe : ni hash git
+  (`vcsInfo.include = false`), ni liste chiffrée des dépendances, ni date ou chemin.
+- **Clé foss** : distincte de la clé d'upload et de la clé de Google Play. Elle ne doit
+  jamais être perdue (sans elle, plus de mise à jour pour les utilisateurs F-Droid) : en
+  local, `foss.storeFile`, `foss.storePassword`, `foss.keyAlias`, `foss.keyPassword` dans
+  `keystore.properties`. L'app de Google Play et celle de F-Droid ont le même identifiant
+  mais pas la même signature : il faut désinstaller l'une pour installer l'autre.
 - **Recette** : `fdroid/org.carbure.app.yml`, à proposer par une merge request au dépôt
   [fdroiddata](https://gitlab.com/fdroid/fdroiddata). Ensuite F-Droid suit les nouveaux tags
   tout seul (`UpdateCheckMode: Tags`), avec le `versionName` et le `versionCode` de
@@ -172,8 +187,7 @@ par Firebase, elle n'a **pas de notifications** : ni service Firebase, ni permis
   `fastlane/metadata/android/<langue>/`, lus par F-Droid à chaque version. Les notes d'une
   release vont dans `changelogs/<versionCode>.txt` (500 caractères au plus).
 - **App Links** : pour que les liens `https://carbure.org/app/…` ouvrent aussi l'app de
-  F-Droid, `assetlinks.json` doit lister l'empreinte de la clé de F-Droid pour Carbure,
-  connue une fois l'app publiée.
+  F-Droid, `assetlinks.json` doit lister aussi l'empreinte de la clé foss ci-dessus.
 
 ## Organisation du code
 

@@ -1,6 +1,14 @@
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+buildscript {
+    dependencies {
+        if (file("google-services.json").exists()) {
+            classpath(libs.google.services.gradle)
+        }
+    }
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -13,15 +21,20 @@ plugins {
 
 // Firebase (play flavor only) is only wired in once the project's google-services.json has
 // been dropped into app/: without it the plugin fails the build, and the app runs without push.
+// Without the file (CI of the pull requests, F-Droid), the plugin of Google is not even
+// downloaded: nothing to remove from the build files to build foss.
 if (file("google-services.json").exists()) {
-    pluginManager.apply(libs.plugins.google.services.get().pluginId)
+    pluginManager.apply("com.google.gms.google-services")
 }
 
-// Release signing with the upload key (Play App Signing signs the published app): the
-// keystore.properties file at the root of the project (storeFile, storePassword, keyAlias,
-// keyPassword; never committed), else the environment of the CI (ANDROID_KEYSTORE_FILE,
-// ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Without any of them,
-// the release build is not signed.
+// Release signing, never committed: the keystore.properties file at the root of the project,
+// else the environment of the CI. Without them, the release build is not signed (how F-Droid
+// builds foss, before comparing its APK with the one of the GitHub release).
+// - play: the upload key (Play App Signing signs the published app): storeFile, storePassword,
+//   keyAlias, keyPassword, or ANDROID_KEYSTORE_FILE, ANDROID_KEYSTORE_PASSWORD,
+//   ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+// - foss: its own key, the one F-Droid distributes (reproducible builds): the same names with
+//   the prefix foss. (foss.storeFile...) or ANDROID_FOSS_ (ANDROID_FOSS_KEYSTORE_FILE...).
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) {
@@ -33,6 +46,7 @@ fun signingValue(property: String, variable: String): String? =
     keystoreProperties.getProperty(property) ?: System.getenv(variable)
 
 val releaseKeystore = signingValue("storeFile", "ANDROID_KEYSTORE_FILE")
+val fossReleaseKeystore = signingValue("foss.storeFile", "ANDROID_FOSS_KEYSTORE_FILE")
 
 android {
     namespace = "org.carbure.app"
@@ -51,21 +65,6 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // play: Google Play, push by Firebase Cloud Messaging. foss: F-Droid, without any Google
-    // library, so without push (Firebase only in src/play and the play dependencies)
-    flavorDimensions += "distribution"
-    productFlavors {
-        create("play") { dimension = "distribution" }
-        create("foss") { dimension = "distribution" }
-    }
-
-    // F-Droid refuses APKs carrying the dependency list encrypted for Google Play; the App
-    // Bundle keeps it, for the SDK warnings of the Play Console
-    dependenciesInfo {
-        includeInApk = false
-        includeInBundle = true
-    }
-
     signingConfigs {
         if (releaseKeystore != null) {
             create("release") {
@@ -75,6 +74,36 @@ android {
                 keyPassword = signingValue("keyPassword", "ANDROID_KEY_PASSWORD")
             }
         }
+        if (fossReleaseKeystore != null) {
+            create("fossRelease") {
+                storeFile = file(fossReleaseKeystore)
+                storePassword = signingValue("foss.storePassword", "ANDROID_FOSS_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("foss.keyAlias", "ANDROID_FOSS_KEY_ALIAS")
+                keyPassword = signingValue("foss.keyPassword", "ANDROID_FOSS_KEY_PASSWORD")
+            }
+        }
+    }
+
+    // play: Google Play, push by Firebase Cloud Messaging. foss: F-Droid, without any Google
+    // library, so without push (Firebase only in src/play and the play dependencies). Each
+    // signs its release with its own key; debug keeps the debug key of its build type.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            signingConfig = signingConfigs.findByName("release")
+        }
+        create("foss") {
+            dimension = "distribution"
+            signingConfig = signingConfigs.findByName("fossRelease")
+        }
+    }
+
+    // Neither carries the dependency list encrypted for Google, which F-Droid refuses and whose
+    // content cannot be checked
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     buildTypes {
@@ -83,7 +112,10 @@ android {
             enableUnitTestCoverage = true
         }
         release {
-            signingConfig = signingConfigs.findByName("release")
+            // Signed by the key of the flavor (productFlavors). Reproducible build: no
+            // META-INF/version-control-info.textproto (git commit, absent from a source
+            // tarball), so the APK only depends on the sources and the tools
+            vcsInfo.include = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
