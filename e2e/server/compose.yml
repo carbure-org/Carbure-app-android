@@ -46,5 +46,9 @@ services:
       PHP_CLI_SERVER_WORKERS: "4"
     volumes:
       - ${CARBURE_SERVER_DIR:?Set CARBURE_SERVER_DIR to a checkout of the Carbure server}:/carbure
+    # The image declares a volume (/data): in memory here, otherwise Docker creates an
+    # anonymous volume at each run, and may leave it behind
+    tmpfs:
+      - /data
     ports:
       - "127.0.0.1:${E2E_PORT:-8092}:8091"
