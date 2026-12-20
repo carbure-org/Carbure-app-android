@@ -25,12 +25,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import org.carbure.app.core.data.AppPreferences
 import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.core.network.AuthService
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.core.theme.ThemeRepository
 import org.carbure.app.features.banksync.BankSyncScreen
+import org.carbure.app.features.login.FirstLaunchScreen
 import org.carbure.app.features.login.LoginScreen
 import org.carbure.app.features.login.ServerLinkDialog
 import org.carbure.app.features.main.MainScreen
@@ -67,7 +69,11 @@ class RootViewModel @Inject constructor(
     themeRepository: ThemeRepository,
     userAccess: UserAccess,
     private val repository: CarbureRepository,
+    preferences: AppPreferences,
 ) : ViewModel() {
+
+    /** Whether a server was saved; the first launch asks for it until then. */
+    val serverConfigured: StateFlow<Boolean> = preferences.serverConfigured
 
     /** Set when the app goes to the background: the start of the app checks nothing. */
     private var wasInBackground = false
@@ -110,27 +116,39 @@ class RootViewModel @Inject constructor(
     fun logout() = authService.logout()
 }
 
-/** Login until a session exists, then the splash loader and the app itself. */
+/** What the app shows: the first launch until a server is saved, the login until a session exists, then the app itself. */
+private enum class RootScreen { FirstLaunch, Login, App }
+
+/** The first launch or the login until a session exists, then the splash loader and the app itself. */
 @Composable
 fun CarbureApp(viewModel: RootViewModel = hiltViewModel()) {
     val isAuthenticated by viewModel.isAuthenticated.collectAsStateWithLifecycle()
+    val serverConfigured by viewModel.serverConfigured.collectAsStateWithLifecycle()
     val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
+    val rootScreen = when {
+        // Also the demo, without any server saved
+        isAuthenticated -> RootScreen.App
+
+        serverConfigured -> RootScreen.Login
+
+        else -> RootScreen.FirstLaunch
+    }
 
     // The lifecycle of the activity: the one of a screen also stops when another covers it
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onBackground() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onForeground() }
 
     AnimatedContent(
-        targetState = isAuthenticated,
+        targetState = rootScreen,
         transitionSpec = {
             (fadeIn() + slideInVertically { it / 8 }) togetherWith (fadeOut() + slideOutVertically { -it / 8 })
         },
         label = "session",
-    ) { authenticated ->
-        if (authenticated) {
-            AuthenticatedNavHost(readOnly = readOnly, onLogout = viewModel::logout)
-        } else {
-            LoginScreen()
+    ) { screen ->
+        when (screen) {
+            RootScreen.FirstLaunch -> FirstLaunchScreen()
+            RootScreen.Login -> LoginScreen()
+            RootScreen.App -> AuthenticatedNavHost(readOnly = readOnly, onLogout = viewModel::logout)
         }
     }
     ServerLinkDialog()

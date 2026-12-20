@@ -165,26 +165,48 @@ internal fun ServerSettingsForm(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(LoginLayout.fieldSpacing)) {
+        ServerUrlField(
+            state.serverUrl,
+            onServerUrlChange,
+            onDone = test,
+            textFieldModifier = Modifier.focusRequester(focus),
+        )
+
+        ServerCheckStatus(state.serverCheck)
+
+        ServerActions(state, onTest = test, onDone = onDone)
+
+        InstallationHelp()
+    }
+}
+
+/** The address of a server, with a warning when it is not secured. [onDone] is the action of the keyboard. */
+@Composable
+internal fun ServerUrlField(
+    url: String,
+    onUrlChange: (String) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+    textFieldModifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(LoginLayout.fieldSpacing)) {
         Surface(shape = RoundedCornerShape(LoginLayout.cornerRadius), color = MaterialTheme.colorScheme.surface) {
             LabeledField(
                 label = stringResource(R.string.server_url),
                 icon = Icons.Filled.Dns,
-                value = state.serverUrl,
+                value = url,
                 placeholder = stringResource(R.string.server_url_placeholder),
-                onValueChange = onServerUrlChange,
+                onValueChange = onUrlChange,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Uri,
                     imeAction = ImeAction.Done,
                     autoCorrectEnabled = false,
                 ),
-                keyboardActions = KeyboardActions(onDone = { test() }),
-                textFieldModifier = Modifier.focusRequester(focus),
+                keyboardActions = KeyboardActions(onDone = { onDone() }),
+                textFieldModifier = textFieldModifier,
             )
         }
-
-        ServerCheckStatus(state.serverCheck)
-
-        ServerActions(state, onTest = test, onDone = onDone)
+        InsecureServerWarning(url)
     }
 }
 
@@ -233,43 +255,6 @@ private fun ServerActions(state: LoginUiState, onTest: () -> Unit, onDone: () ->
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.ok), fontWeight = FontWeight.SemiBold)
         }
-    }
-}
-
-@Composable
-private fun ServerCheckStatus(check: ServerCheck) {
-    val (text, icon, tint) = when (check) {
-        ServerCheck.Idle, ServerCheck.Checking -> return
-
-        is ServerCheck.Reachable -> Triple(
-            if (check.version.isEmpty()) {
-                stringResource(R.string.server_reachable)
-            } else {
-                stringResource(R.string.server_reachable_version, check.version)
-            },
-            Icons.Filled.CheckCircle,
-            CarbureColors.Green,
-        )
-
-        ServerCheck.UpdateRequired -> Triple(
-            stringResource(R.string.error_update_required),
-            Icons.Filled.Warning,
-            CarbureColors.Orange,
-        )
-
-        ServerCheck.Unreachable -> Triple(
-            stringResource(R.string.server_unreachable),
-            Icons.Filled.Error,
-            CarbureColors.Red,
-        )
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-        Text(text, style = MaterialTheme.typography.labelMedium)
     }
 }
 

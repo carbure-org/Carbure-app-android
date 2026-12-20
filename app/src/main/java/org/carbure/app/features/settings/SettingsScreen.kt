@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Restore
@@ -63,6 +64,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import org.carbure.app.R
 import org.carbure.app.core.data.ServerConfiguration
+import org.carbure.app.features.login.InsecureServerWarning
+import org.carbure.app.features.login.ServerCheck
+import org.carbure.app.features.login.ServerCheckStatus
 import org.carbure.app.shared.components.GroupedDivider
 import org.carbure.app.shared.components.GroupedRow
 import org.carbure.app.shared.components.GroupedSection
@@ -79,6 +83,7 @@ private const val TOAST_DURATION_MS = 2_000L
 @Composable
 fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val serverCheck by viewModel.serverCheck.collectAsStateWithLifecycle()
     val view = LocalView.current
     val focusManager = LocalFocusManager.current
     var showToast by remember { mutableStateOf(false) }
@@ -111,7 +116,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel:
                     .navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                ServerSection(state, viewModel::onUrlChange, viewModel::save)
+                ServerSection(state, serverCheck, viewModel::onUrlChange, viewModel::testServer, viewModel::save)
                 CurrentServerSection(state.serverUrl)
                 AppearanceSection()
                 BiometricSection(state, viewModel::setBiometricEnabled)
@@ -134,7 +139,13 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, viewModel:
 }
 
 @Composable
-private fun ServerSection(state: SettingsUiState, onUrlChange: (String) -> Unit, onSave: () -> Unit) {
+private fun ServerSection(
+    state: SettingsUiState,
+    check: ServerCheck,
+    onUrlChange: (String) -> Unit,
+    onTest: () -> Unit,
+    onSave: () -> Unit,
+) {
     GroupedSection(
         header = stringResource(R.string.server_configuration),
         footer = stringResource(R.string.server_description),
@@ -161,34 +172,61 @@ private fun ServerSection(state: SettingsUiState, onUrlChange: (String) -> Unit,
                 modifier = Modifier.weight(1f),
             )
         }
-        if (state.showInvalidUrl) {
-            Row(
-                Modifier.padding(start = 16.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    Icons.Filled.Warning,
-                    contentDescription = null,
-                    tint = CarbureColors.Red,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(stringResource(R.string.invalid_url), style = CarbureText.detail, color = CarbureColors.Red)
-            }
+        if (state.showInvalidUrl) InvalidUrlLine()
+        val statusModifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+        InsecureServerWarning(state.editedUrl, statusModifier)
+        ServerCheckStatus(check, statusModifier)
+        if (state.isEditedUrlValid) {
+            GroupedDivider()
+            ServerTestRow(isChecking = check == ServerCheck.Checking, onTest)
         }
         if (state.canSave) {
             GroupedDivider()
-            GroupedRow(onClick = onSave) {
-                Spacer(Modifier.weight(1f))
-                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = CarbureColors.Blue)
-                Text(
-                    stringResource(R.string.save_changes),
-                    color = CarbureColors.Blue,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.weight(1f))
-            }
+            SaveRow(onSave)
         }
+    }
+}
+
+@Composable
+private fun InvalidUrlLine() {
+    Row(
+        Modifier.padding(start = 16.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            Icons.Filled.Warning,
+            contentDescription = null,
+            tint = CarbureColors.Red,
+            modifier = Modifier.size(14.dp),
+        )
+        Text(stringResource(R.string.invalid_url), style = CarbureText.detail, color = CarbureColors.Red)
+    }
+}
+
+@Composable
+private fun SaveRow(onSave: () -> Unit) {
+    GroupedRow(onClick = onSave) {
+        Spacer(Modifier.weight(1f))
+        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = CarbureColors.Blue)
+        Text(
+            stringResource(R.string.save_changes),
+            color = CarbureColors.Blue,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ServerTestRow(isChecking: Boolean, onTest: () -> Unit) {
+    GroupedRow(onClick = onTest, enabled = !isChecking) {
+        if (isChecking) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        } else {
+            Icon(Icons.Filled.NetworkCheck, contentDescription = null, tint = CarbureColors.Blue)
+        }
+        Text(stringResource(if (isChecking) R.string.server_testing else R.string.server_test_connection))
     }
 }
 

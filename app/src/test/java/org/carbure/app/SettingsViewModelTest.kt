@@ -10,8 +10,10 @@ import kotlinx.serialization.json.Json
 import org.carbure.app.core.data.ServerConfiguration
 import org.carbure.app.core.data.ServerSwitcher
 import org.carbure.app.core.network.PushDeviceResult
+import org.carbure.app.core.network.ServerHealth
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.core.services.CredentialStore
+import org.carbure.app.features.login.ServerCheck
 import org.carbure.app.features.settings.PushTestResult
 import org.carbure.app.features.settings.SettingsViewModel
 import org.carbure.app.shared.UiText
@@ -46,12 +48,30 @@ class SettingsViewModelTest {
         ServerSwitcher(preferences, session, auth, credentials),
         repository,
         tokens,
+        auth,
     )
         .also { viewModel ->
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         }
 
     private val SettingsViewModel.state get() = uiState.value
+
+    @Test
+    fun `the typed server is tested without being saved, until it changes`() = runTest {
+        val viewModel = viewModel()
+        auth.onHealth = { ServerHealth(version = "1.14.0") }
+
+        viewModel.onUrlChange("https://other.example/api")
+        viewModel.testServer()
+        assertEquals(ServerCheck.Reachable("1.14.0"), viewModel.serverCheck.value)
+        assertEquals(listOf("https://other.example/api"), auth.healthChecks)
+        assertEquals(server, preferences.serverUrl.value)
+
+        viewModel.onUrlChange("not a url")
+        assertEquals(ServerCheck.Idle, viewModel.serverCheck.value)
+        viewModel.testServer()
+        assertEquals(1, auth.healthChecks.size)
+    }
 
     @Test
     fun `the state shows the server, the biometric login and the notifications`() = runTest {
