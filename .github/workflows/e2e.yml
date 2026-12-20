@@ -1,0 +1,90 @@
+# Server compatibility tests (e2e/run.sh, see e2e/README.md): the network code of the app
+# against a real Carbure server in Docker, on the main of the server (the next release) and
+# its latest release (what the users have). On the pull requests and pushes that touch the
+# network code or the tests, every night (the server changes without this repository), and
+# on demand. No secret: the server and its data set are those of its e2e tests.
+name: Server compatibility
+
+on:
+  pull_request:
+    paths:
+      - 'app/src/main/java/org/carbure/app/core/**'
+      - 'app/src/test/java/org/carbure/app/e2e/**'
+      - 'app/build.gradle.kts'
+      - 'gradle/libs.versions.toml'
+      - 'e2e/**'
+      - '.github/workflows/e2e.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/src/main/java/org/carbure/app/core/**'
+      - 'app/src/test/java/org/carbure/app/e2e/**'
+      - 'app/build.gradle.kts'
+      - 'gradle/libs.versions.toml'
+      - 'e2e/**'
+      - '.github/workflows/e2e.yml'
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: e2e (server ${{ matrix.server }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [main, latest release]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Version of the server
+        id: server
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVER: ${{ matrix.server }}
+        run: |
+          if [[ "$SERVER" == main ]]; then
+            ref=main
+          else
+            ref="$(gh release view --repo carbure-org/Carbure --json tagName --jq .tagName)"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "Server: carbure-org/Carbure $ref" >> "$GITHUB_STEP_SUMMARY"
+
+      # Outside the checkout of the app is not allowed: in a folder of its own, ignored by git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: carbure-org/Carbure
+          ref: ${{ steps.server.outputs.ref }}
+          path: .e2e-server
+          persist-credentials: false
+
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+
+      # Builds the image of the server from its own docker/ (carbure:dev), then the tests
+      - name: Server compatibility tests
+        run: e2e/run.sh --server-dir "$GITHUB_WORKSPACE/.e2e-server" --build
+
+      - name: Test report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report-${{ steps.server.outputs.ref }}
+          path: app/build/reports/tests/testPlayDebugUnitTest
+          if-no-files-found: ignore
