@@ -102,7 +102,8 @@ fun BudgetEditor(
                     onValueChange = { note = it.take(BudgetDraft.NOTE_LENGTH) },
                     label = { Text(stringResource(R.string.budget_note)) },
                     placeholder = { Text(stringResource(R.string.budget_note_placeholder)) },
-                    maxLines = NOTE_LINES,
+                    minLines = NOTE_MIN_LINES,
+                    maxLines = NOTE_MAX_LINES,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -111,7 +112,9 @@ fun BudgetEditor(
     }
 }
 
-private const val NOTE_LINES = 2
+/** A text area, as in the portal: 3 lines shown, growing up to 6 (200 characters at most). */
+private const val NOTE_MIN_LINES = 3
+private const val NOTE_MAX_LINES = 6
 
 /**
  * For a category with sub-categories, the sum of their budgets or an amount of its own;
