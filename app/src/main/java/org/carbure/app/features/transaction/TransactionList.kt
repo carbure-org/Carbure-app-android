@@ -29,7 +29,7 @@ import org.carbure.app.shared.components.readableWidth
 
 /**
  * Transactions of a category (and its sub-categories), or of every category with
- * [TransactionUiState.ALL_CATEGORIES]. Used by the transactions tab and budget details.
+ * [TransactionUiState.ALL_CATEGORIES]; with [ownOnly], not those of its sub-categories. Used by the transactions tab and budget details.
  */
 @Composable
 fun TransactionList(
@@ -37,10 +37,11 @@ fun TransactionList(
     onTransactionClick: (Int) -> Unit,
     contentBottomPadding: Dp,
     modifier: Modifier = Modifier,
+    ownOnly: Boolean = false,
     viewModel: TransactionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val transactions = remember(state, categoryId) { state.filtered(categoryId) }
+    val transactions = remember(state, categoryId, ownOnly) { state.filtered(categoryId, ownOnly) }
     val listLabel = stringResource(R.string.transaction_list)
 
     if (transactions.isEmpty()) {

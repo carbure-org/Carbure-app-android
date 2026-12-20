@@ -121,7 +121,7 @@ private fun RingLabel(
             modifier = Modifier.padding(8.dp).size(GraphLayout.iconSize),
         )
         Text(
-            category.name,
+            budget.displayedName(category),
             style = CarbureText.categoryName,
             color = categoryColor,
             textAlign = TextAlign.Center,

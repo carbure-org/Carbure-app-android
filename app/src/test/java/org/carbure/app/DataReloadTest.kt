@@ -173,7 +173,7 @@ class DataReloadTest {
             setOf("categories", "health", "transactions", "budgets", "insights", "trends"),
             calledData(),
         )
-        assertTrue("budgets ${month.monthValue} ${month.year} 4" in api.calls)
+        assertTrue("budgets ${month.monthValue} ${month.year} 4 own" in api.calls)
 
         api.failures["transactions"] = IOException()
         repository.refresh()

@@ -126,6 +126,13 @@
     <string name="budget_none">Nessun budget per questa categoria</string>
     <string name="budget_note">Nota</string>
     <string name="budget_note_placeholder">Es.: mensa + centro estivo</string>
+    <string name="budget_own_transactions">%1$s (senza sottocategoria)</string>
+    <string name="budget_copy_button">Copia i budget del mese precedente (%1$s)</string>
+    <string name="budget_copy_title">Copia i budget</string>
+    <string name="budget_copy_help">Copia i budget del mese precedente (%1$s) nel mese visualizzato.</string>
+    <string name="budget_copy_missing">Completa soltanto (mantieni gli importi già inseriti)</string>
+    <string name="budget_copy_overwrite">Sovrascrivi i budget del mese visualizzato</string>
+    <string name="budget_copy_confirm">Copia</string>
     <string name="hide_budget_graph">Nascondi il grafico del budget</string>
     <string name="show_budget_graph">Mostra il grafico del budget</string>
     <string name="square_legend">1 quadrato = %1$s</string>
