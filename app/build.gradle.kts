@@ -51,7 +51,10 @@ val fossReleaseKeystore = signingValue("foss.storeFile", "ANDROID_FOSS_KEYSTORE_
 
 android {
     namespace = "org.carbure.app"
-    compileSdk = 37
+    // 37.1: the Compose 1.13 libraries require it
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "org.carbure.app"
@@ -293,6 +296,8 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Hilt 2.61 reads Kotlin metadata up to 2.4: the version of the build replaces its own
+    ksp(libs.kotlin.metadata.jvm)
     implementation(libs.hilt.navigation.compose)
 
     implementation(libs.kotlinx.coroutines.android)
@@ -323,6 +328,11 @@ dependencies {
     // Android 16 and later (InputManager.getInstance removed)
     androidTestImplementation(libs.androidx.test.espresso)
     androidTestUtil(libs.androidx.test.orchestrator)
+    constraints {
+        // AGP aligns the device tests with the runtime of the app, where concurrent-futures
+        // comes at 1.1.0 (profileinstaller) since Compose 1.13; androidx.test 1.7 needs 1.2.0
+        implementation(libs.androidx.concurrent.futures)
+    }
 
     detektPlugins(libs.detekt.ktlint)
     detektPlugins(libs.compose.rules.detekt)
