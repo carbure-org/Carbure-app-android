@@ -135,6 +135,8 @@ Two *flavors*: **`play`** for Google Play, with the push notifications of Fireba
 ./gradlew jacocoUnitTestCoverageCheck  # tests + coverage, fails under 90 % of the logic
                                  # report: app/build/reports/jacoco/jacocoUnitTestReport/
 ./gradlew lintPlayDebug lintFossDebug  # Android lint, like the CI
+./gradlew verifyRoborazziPlayDebug  # screen tests: compared with app/src/test/screenshots, like the CI
+./gradlew recordRoborazziPlayDebug  # records the screenshots again after a wanted change of the UI
 ./gradlew detekt                 # static analysis (detekt, ktlint, Compose rules), like the CI
 ./gradlew detekt --auto-correct  # fixes the Kotlin formatting (ktlint)
 ./gradlew checkFossDependencies  # fails if the foss flavor depends on a Google library

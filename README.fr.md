@@ -137,6 +137,8 @@ Firebase, et **`foss`** pour F-Droid, sans aucune bibliothèque de Google, donc 
 ./gradlew jacocoUnitTestCoverageCheck  # tests + couverture, échoue sous 90 % de la logique
                                  # rapport : app/build/reports/jacoco/jacocoUnitTestReport/
 ./gradlew lintPlayDebug lintFossDebug  # lint Android, comme la CI
+./gradlew verifyRoborazziPlayDebug  # tests d'écran : comparés à app/src/test/screenshots, comme la CI
+./gradlew recordRoborazziPlayDebug  # réenregistre les captures après un changement voulu de l'interface
 ./gradlew detekt                 # analyse statique (detekt, ktlint, règles Compose), comme la CI
 ./gradlew detekt --auto-correct  # corrige la mise en forme du Kotlin (ktlint)
 ./gradlew checkFossDependencies  # échoue si la variante foss dépend d'une bibliothèque de Google

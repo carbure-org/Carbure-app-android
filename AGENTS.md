@@ -33,7 +33,7 @@ of this repository. The App Links file `docs/.well-known/assetlinks.json` lives 
 | `…/core/` | `data/` (`CarbureRepository`, server configuration, login links), `network/` (`CarbureApi` Retrofit, session, interceptors), `services/` (encrypted credentials, device, push), `theme/` |
 | `…/shared/` | Components, theme, amount and date formats, category icons, error messages |
 | `app/src/play/`, `app/src/foss/` | Push of each flavor: `FirebasePushProvider` + `CarbureMessagingService` (play), `NoPushProvider` (foss) |
-| `app/src/test/` | JUnit unit tests (models, ViewModels, repository, network) |
+| `app/src/test/` | JUnit unit tests (models, ViewModels, repository, network); screen tests in `ui/` (Compose on Robolectric) with their screenshots in `screenshots/` (Roborazzi) |
 | `scripts/gen_strings.py` | Single table of the texts: generates `values/strings.xml` and `values-fr`, `-de`, `-es`, `-it`, `-pt` |
 | `e2e/` | Compatibility tests against a real Carbure server in Docker (`e2e/run.sh`) |
 | `fastlane/`, `fdroid/` | F-Droid listing and build recipe |
@@ -45,6 +45,8 @@ of this repository. The App Links file `docs/.well-known/assetlinks.json` lives 
 ./gradlew assemblePlayDebug              # debug APK
 ./gradlew jacocoUnitTestCoverageCheck    # unit tests + coverage (≥ 90 % of the logic), as the CI
 ./gradlew lintPlayDebug lintFossDebug    # Android lint, as the CI
+./gradlew verifyRoborazziPlayDebug       # screen tests (Compose on Robolectric) against app/src/test/screenshots
+./gradlew recordRoborazziPlayDebug       # after a wanted change of the UI: new screenshots, reviewed in the PR
 ./gradlew detekt                         # detekt + ktlint + Compose rules, as the CI (--auto-correct formats)
 ./gradlew checkFossDependencies          # foss flavor without any Google library
 ./gradlew assembleDebug assembleRelease  # both flavors, release minified by R8, as the CI
