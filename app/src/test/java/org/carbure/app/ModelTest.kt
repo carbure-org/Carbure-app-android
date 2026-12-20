@@ -234,6 +234,14 @@ class ApiResponseTest {
     }
 
     @Test
+    fun `the note of the budgets needs a server 1_13, or a development one`() {
+        fun hasNotes(version: String?) = ServerHealth(version).hasBudgetNotes
+
+        listOf("1.13.0", "v1.14.2", "1.13.0-81-gb5e2f22", "dev").forEach { assertTrue(it, hasNotes(it)) }
+        listOf("1.12.3", "v1.5.0", "", null).forEach { assertFalse(it.orEmpty(), hasNotes(it)) }
+    }
+
+    @Test
     fun `versions are compared numerically`() {
         assertTrue(compareVersions("1.10", "1.9") > 0)
         assertEquals(0, compareVersions("1.0", "1"))

@@ -163,4 +163,20 @@ data class ServerHealth(
     @SerialName("min_mobile_version") val minMobileVersion: String? = null,
     /** ISO 4217 code of the amounts, absent from the servers before this setting. */
     val currency: String? = null,
-)
+) {
+    /**
+     * Whether the server has the note of the budgets. An older one does not ignore a parameter
+     * it does not know: it refuses the request.
+     */
+    val hasBudgetNotes: Boolean get() = isAtLeast(BUDGET_NOTES_VERSION)
+
+    /** A server run from its sources (`dev`, no number) is the latest; one without a version is the oldest. */
+    private fun isAtLeast(minimum: String): Boolean {
+        val release = version.orEmpty().removePrefix("v")
+        return release.isNotEmpty() && (!release.first().isDigit() || compareVersions(release, minimum) >= 0)
+    }
+
+    private companion object {
+        const val BUDGET_NOTES_VERSION = "1.13.0"
+    }
+}

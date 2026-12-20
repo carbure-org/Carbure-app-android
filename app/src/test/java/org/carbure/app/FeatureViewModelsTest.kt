@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.carbure.app.core.data.UserAccess
+import org.carbure.app.core.network.ServerHealth
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.features.budget.BudgetUiState
 import org.carbure.app.features.budget.BudgetViewModel
@@ -258,6 +259,21 @@ class BudgetViewModelTest {
     private val api = FakeCarbureApi()
     private val repository = testRepository(api)
     private val month = YearMonth.of(2026, 3)
+
+    @Test
+    fun `the editor offers the note once the server is known to have it`() = runTest {
+        val viewModel = BudgetViewModel(repository, UserAccess())
+        observe(viewModel.hasNotes)
+        assertFalse(viewModel.hasNotes.value)
+
+        api.health = ServerHealth(version = "1.12.0")
+        repository.loadCategories()
+        assertFalse(viewModel.hasNotes.value)
+
+        api.health = ServerHealth(version = "1.13.0")
+        repository.loadCategories()
+        assertTrue(viewModel.hasNotes.value)
+    }
 
     @Test
     fun `the state follows the budgets of the selected month`() = runTest {

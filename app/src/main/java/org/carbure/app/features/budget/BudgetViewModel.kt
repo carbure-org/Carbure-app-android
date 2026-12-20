@@ -100,6 +100,10 @@ class BudgetViewModel @Inject constructor(private val repository: CarbureReposit
         ),
     )
 
+    /** Whether the server has the note of the budgets, which the editor then offers. */
+    val hasNotes: StateFlow<Boolean> = repository.server.map { it?.hasBudgetNotes == true }
+        .stateIn(viewModelScope, WhileUiSubscribed, repository.server.value?.hasBudgetNotes == true)
+
     private var subBudgetJob: Job? = null
 
     /** Loads the budgets of the sub-categories of [parentId] for the selected month, replacing the previous load. */

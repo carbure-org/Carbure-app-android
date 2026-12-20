@@ -18,8 +18,10 @@ class BudgetEditorTest : ScreenTest() {
 
     private var applied: Pair<Double, String?>? = null
 
-    private fun edit(budget: Budget) = setScreen {
-        BudgetEditor(budget, "Groceries", onCancel = {}, onApply = { amount, note -> applied = amount to note })
+    private fun edit(budget: Budget, showsNote: Boolean = true) = setScreen {
+        BudgetEditor(budget, "Groceries", showsNote, onCancel = {}, onApply = { amount, note ->
+            applied = amount to note
+        })
     }
 
     private fun apply() = compose.onNodeWithText("Apply").performScrollTo().assertIsEnabled().performClick()
@@ -39,6 +41,14 @@ class BudgetEditorTest : ScreenTest() {
         compose.onNodeWithText("Sum of the sub-categories (€500)").performScrollTo().performClick()
         apply()
         assertEquals(0.0 to null, applied)
+    }
+
+    @Test
+    fun anOlderServerHasNoNote() {
+        edit(Budget(1, budget = 80.0), showsNote = false)
+        compose.onNodeWithText("Note").assertDoesNotExist()
+        apply()
+        assertEquals(80.0 to null, applied)
     }
 
     @Test

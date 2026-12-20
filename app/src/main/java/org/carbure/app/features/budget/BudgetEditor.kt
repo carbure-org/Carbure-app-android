@@ -47,11 +47,12 @@ import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
 import org.carbure.app.shared.theme.secondaryText
 
-/** Inline editor replacing the donut while the budget is being changed. */
+/** Inline editor replacing the donut while the budget is being changed, with its note when the server has it. */
 @Composable
 fun BudgetEditor(
     budget: Budget,
     categoryName: String,
+    showsNote: Boolean,
     onCancel: () -> Unit,
     onApply: (amount: Double, note: String?) -> Unit,
     modifier: Modifier = Modifier,
@@ -95,14 +96,16 @@ fun BudgetEditor(
                     onTextChange = { amountText = it.filter(Char::isDigit) },
                 )
             }
-            OutlinedTextField(
-                value = note,
-                onValueChange = { note = it.take(BudgetDraft.NOTE_LENGTH) },
-                label = { Text(stringResource(R.string.budget_note)) },
-                placeholder = { Text(stringResource(R.string.budget_note_placeholder)) },
-                maxLines = NOTE_LINES,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            if (showsNote) {
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it.take(BudgetDraft.NOTE_LENGTH) },
+                    label = { Text(stringResource(R.string.budget_note)) },
+                    placeholder = { Text(stringResource(R.string.budget_note_placeholder)) },
+                    maxLines = NOTE_LINES,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             EditorButtons(canApply = draft.amount != null, onCancel = onCancel, onApply = { apply() })
         }
     }
