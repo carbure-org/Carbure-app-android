@@ -49,6 +49,8 @@ of this repository. The App Links file `docs/.well-known/assetlinks.json` lives 
 ./gradlew assembleDebug assembleRelease  # both flavors, release minified by R8, as the CI
 python3 scripts/gen_strings.py           # after changing a text
 e2e/run.sh                               # before a release: against a real server (../Carbure)
+cd store && python3 generate.py android  # Google Play visuals (Pillow) from store/raw/ (demo mode, French, 9:41):
+                                         # titled 1260 × 2520, feature-graphic.png 1024 × 500, 512 px icon
 ```
 
 ## Local environment
