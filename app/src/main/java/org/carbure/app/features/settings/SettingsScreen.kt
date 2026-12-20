@@ -288,6 +288,7 @@ private fun NotificationsSection(state: SettingsUiState, onTestPush: () -> Unit)
         header = stringResource(R.string.notifications),
         footer = stringResource(
             when {
+                state.hasDeviceToken && !state.serverSendsPush -> R.string.notifications_push_unavailable
                 state.hasDeviceToken -> R.string.test_push_description
                 state.pushConfigured -> R.string.push_not_available_description
                 else -> R.string.push_not_configured_description
@@ -295,10 +296,18 @@ private fun NotificationsSection(state: SettingsUiState, onTestPush: () -> Unit)
         ),
     ) {
         if (state.hasDeviceToken) {
-            GroupedRow(onClick = onTestPush, enabled = !state.isSendingPush) {
-                Icon(Icons.Filled.NotificationsActive, contentDescription = null, tint = CarbureColors.Orange)
+            val sendsPush = state.serverSendsPush
+            GroupedRow(onClick = onTestPush, enabled = !state.isSendingPush && sendsPush) {
+                Icon(
+                    Icons.Filled.NotificationsActive,
+                    contentDescription = null,
+                    tint = if (sendsPush) CarbureColors.Orange else secondaryText,
+                )
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.test_push))
+                    Text(
+                        stringResource(R.string.test_push),
+                        color = if (sendsPush) Color.Unspecified else secondaryText,
+                    )
                     when {
                         state.isSendingPush -> Text(
                             stringResource(R.string.sending),

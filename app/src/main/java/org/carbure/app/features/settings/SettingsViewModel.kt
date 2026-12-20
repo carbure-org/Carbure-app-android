@@ -19,7 +19,9 @@ import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.ServerConfiguration
 import org.carbure.app.core.data.ServerSwitcher
 import org.carbure.app.core.network.AuthService
+import org.carbure.app.core.network.ProfileApi
 import org.carbure.app.core.network.PushDeviceResult
+import org.carbure.app.core.network.SessionManager
 import org.carbure.app.core.services.BiometricAuthService
 import org.carbure.app.core.services.CredentialStore
 import org.carbure.app.core.services.PushTokenSource
@@ -27,6 +29,7 @@ import org.carbure.app.features.login.ServerCheck
 import org.carbure.app.features.login.checkServer
 import org.carbure.app.shared.UiText
 import org.carbure.app.shared.WhileUiSubscribed
+import org.carbure.app.shared.runSuspendCatching
 import javax.inject.Inject
 
 /** Outcome of the test notification sent from the settings. */
@@ -67,7 +70,12 @@ data class SettingsUiState(
     val pushTestResult: PushTestResult? = null,
     /** Server waiting for the user to confirm the change. */
     val pendingServerUrl: String? = null,
+    /** False when the administrator of the server has not configured push; null while unknown. */
+    val serverPushAvailable: Boolean? = null,
 ) {
+    /** The test is offered unless the server is known not to send push notifications. */
+    val serverSendsPush: Boolean get() = serverPushAvailable != false
+
     val isEditedUrlValid: Boolean get() = ServerConfiguration.isValidUrl(editedUrl)
     val hasChanges: Boolean get() = editedUrl != serverUrl
     val canSave: Boolean get() = hasChanges && isEditedUrlValid
@@ -85,12 +93,25 @@ class SettingsViewModel @Inject constructor(
     private val repository: CarbureRepository,
     private val pushTokens: PushTokenSource,
     private val authService: AuthService,
+    private val profileApi: ProfileApi,
+    private val session: SessionManager,
 ) : ViewModel() {
 
     private val editedUrl = MutableStateFlow(preferences.serverUrl.value)
     private val pushState = MutableStateFlow<Pair<Boolean, PushTestResult?>>(false to null)
     private val biometricAvailable = MutableStateFlow(biometricService.isBiometricAvailable)
     private val pendingServerUrl = MutableStateFlow<String?>(null)
+    private val serverPushAvailable = MutableStateFlow<Boolean?>(null)
+
+    init {
+        // Whether the server can send push notifications, to offer the test only then
+        if (session.isAuthenticated) {
+            viewModelScope.launch {
+                runSuspendCatching { profileApi.notifications() }
+                    .onSuccess { serverPushAvailable.value = it.pushAvailable }
+            }
+        }
+    }
 
     private val _serverCheck = MutableStateFlow<ServerCheck>(ServerCheck.Idle)
 
@@ -108,8 +129,8 @@ class SettingsViewModel @Inject constructor(
         editedUrl,
         combine(biometricAvailable, preferences.biometricEnabled, ::Pair),
         pushTokens.deviceToken,
-        combine(pushState, pendingServerUrl, ::Pair),
-    ) { server, edited, (available, enabled), token, (push, pending) ->
+        combine(pushState, pendingServerUrl, serverPushAvailable, ::Triple),
+    ) { server, edited, (available, enabled), token, (push, pending, serverPush) ->
         val (sending, result) = push
         SettingsUiState(
             server,
@@ -121,6 +142,7 @@ class SettingsViewModel @Inject constructor(
             sending,
             result,
             pending,
+            serverPush,
         )
     }.stateIn(
         viewModelScope,
