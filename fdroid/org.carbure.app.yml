@@ -1,6 +1,9 @@
 # Build recipe of Carbure for F-Droid, to propose by a merge request to
-# https://gitlab.com/fdroid/fdroiddata as metadata/org.carbure.app.yml. The first build is
-# the first release with the foss flavor; F-Droid then follows the next tags.
+# https://gitlab.com/fdroid/fdroiddata as metadata/org.carbure.app.yml (without the comments,
+# which `fdroid rewritemeta` removes). F-Droid follows the next tags by itself.
+# Reproducible builds: F-Droid builds the tag, checks that its unsigned APK is the
+# carbure-foss-<version>.apk of the GitHub release without its signature, and distributes the
+# latter, signed with the foss key (AllowedAPKSigningKeys, SHA-256 of its certificate).
 Categories:
   - Finance Manager
 License: MIT
@@ -14,25 +17,21 @@ AutoName: Carbure
 
 RepoType: git
 Repo: https://github.com/carbure-org/Carbure-app-android.git
+Binaries: https://github.com/carbure-org/Carbure-app-android/releases/download/v%v/carbure-foss-%v.apk
 
 Builds:
-  - versionName: 1.15.0
-    versionCode: 110
-    commit: v1.15.0
+  - versionName: 1.15.1
+    versionCode: 111
+    commit: v1.15.1
     subdir: app
     gradle:
       - foss
-    # Gradle runs on the JDK of the build server, not on one it downloads
     rm:
       - gradle/gradle-daemon-jvm.properties
-    # The play flavor only (Firebase and its Gradle plugin), never built here: removed so
-    # that the scanner finds no Google library in the build files
-    prebuild:
-      - sed -i -e '/google.services/d' ../build.gradle.kts
-      - sed -i -e '/playImplementation/d' -e '/libs.plugins.google.services/d' build.gradle.kts
-      - sed -i -E -e '/firebase|googleServices|google-services|play-services/d' ../gradle/libs.versions.toml
+
+AllowedAPKSigningKeys: d825675b1ed49fbc689b3226ee2178b4401f45c5f83a74248ecdaed925617947
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.15.0
-CurrentVersionCode: 110
+CurrentVersion: 1.15.1
+CurrentVersionCode: 111
