@@ -116,7 +116,7 @@ jobs:
           rm -f "$RUNNER_TEMP/foss.p12"
           ./gradlew --no-daemon --no-build-cache clean
           env -u ANDROID_FOSS_KEYSTORE_FILE ./gradlew --no-daemon --no-build-cache assembleFossRelease
-          pipx run apksigcopier==1.1.1 compare "carbure-foss-$VERSION_NAME.apk" \
+          PATH="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1):$PATH" pipx run apksigcopier==1.1.1 compare "carbure-foss-$VERSION_NAME.apk" \
             --unsigned app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk
           sha256sum "carbure-foss-$VERSION_NAME.apk" > "carbure-foss-$VERSION_NAME.apk.sha256"
 
