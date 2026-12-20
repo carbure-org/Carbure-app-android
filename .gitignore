@@ -14,3 +14,5 @@ app/google-services.json
 keystore.properties
 *.jks
 *.keystore
+# Machine-specific notes of the coding agents (see AGENTS.md)
+CLAUDE.local.md

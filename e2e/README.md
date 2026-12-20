@@ -61,7 +61,7 @@ Les tests passent par le code réseau de l'app, assemblé comme Hilt le fait dan
 ## Prérequis
 
 - Docker Desktop démarré (le script trouve sa commande `docker` même hors du `PATH`).
-- Un clone du [serveur Carbure](https://github.com/ltoinel/Carbure) à côté de ce dépôt
+- Un clone du [serveur Carbure](https://github.com/carbure-org/Carbure) à côté de ce dépôt
   (`../Carbure`), ou `--server-dir`.
 - Une version du serveur qui a le routeur de test : toutes depuis 1.0.2.
 - Un JDK pour lancer Gradle : à défaut, le script prend celui d'Android Studio.
