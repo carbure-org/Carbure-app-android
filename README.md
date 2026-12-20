@@ -121,6 +121,23 @@ Firebase Cloud Messaging. It is available on [**Google Play**](https://play.goog
   (`http://10.0.2.2:8000/api/` from the emulator). Clear-text HTTP is allowed for the
   servers of the local network.
 
+### Git hooks
+
+Once per clone, the hooks of the repository (`.githooks/`) catch before a commit or a push
+what the CI would refuse:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+| Hook | Check |
+|---|---|
+| `pre-commit` | no secret (`google-services.json`, `keystore.properties`, keystores); `strings.xml` generated from `scripts/gen_strings.py` |
+| `commit-msg` | Conventional Commits (`type(scope): description`), as the titles of the pull requests |
+| `pre-push` | `./gradlew detekt testPlayDebugUnitTest` (a minute or two) |
+
+`--no-verify` skips them (`git commit --no-verify`, `git push --no-verify`).
+
 ### Build and test
 
 Two *flavors*: **`play`** for Google Play, with the push notifications of Firebase, and

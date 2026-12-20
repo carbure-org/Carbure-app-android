@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Before each push, the checks of the CI that take a minute or two: detekt (with ktlint and
+# the Compose rules) and the unit tests. Lint, device tests and builds stay in the CI.
+# Skipped by git push --no-verify.
+set -euo pipefail
+
+# A push that only deletes branches or tags has nothing to check
+pushes_commits=0
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+    [[ "$local_sha" =~ ^0+$ ]] || pushes_commits=1
+done
+[[ $pushes_commits -eq 1 ]] || exit 0
+
+# Gradle needs a JDK to start: the one of Android Studio when none is installed (on macOS,
+# /usr/bin/java exists even without a JDK: java_home tells whether one is installed)
+studio_jdk="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+if [[ -z "${JAVA_HOME:-}" ]] && ! /usr/libexec/java_home >/dev/null 2>&1 && [[ -d "$studio_jdk" ]]; then
+    export JAVA_HOME="$studio_jdk"
+fi
+
+echo "pre-push: detekt and unit tests (git push --no-verify to skip)"
+if ! ./gradlew --quiet detekt testPlayDebugUnitTest; then
+    echo "pre-push: fix the findings or the tests above before pushing" >&2
+    echo "(./gradlew detekt --auto-correct fixes the formatting)" >&2
+    exit 1
+fi
