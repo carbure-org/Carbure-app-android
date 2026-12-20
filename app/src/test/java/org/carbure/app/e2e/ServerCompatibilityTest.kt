@@ -64,6 +64,7 @@ class ServerCompatibilityTest {
         const val SUPERMARKET_BUDGET = 300.0
         const val RESTAURANT_BUDGET = 100.0
         const val HOUSING_BUDGET = 1000.0
+        val RECURRING_LABELS = setOf("PRLV LOYER AGENCE", "VIR SALAIRE ACME")
         const val UNPOINTED_LABEL = "CB SUPERMARCHE CASINO"
         const val UNCATEGORIZED_LABEL = "CB BOULANGERIE PAUL"
         const val UNCATEGORIZED = 0
@@ -239,6 +240,17 @@ class ServerCompatibilityTest {
     }
 
     // Writing
+
+    @Test
+    fun `the rent and the salary are the recurring transactions of the month`() = runBlocking<Unit> {
+        signIn()
+        repository.loadTransactions(month)
+
+        val series = repository.recurring.value
+        assertEquals(DataSet.RECURRING_LABELS, series.map { it.label }.toSet())
+        val ids = repository.transactions.value.map { it.id }
+        assertTrue(series.all { it.day in 1..31 && ids.containsAll(it.ids) })
+    }
 
     @Test
     fun `a pointed transaction stays pointed on the server`() = runBlocking<Unit> {

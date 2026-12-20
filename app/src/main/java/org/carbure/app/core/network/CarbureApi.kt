@@ -7,6 +7,7 @@ import org.carbure.app.core.theme.UserProfile
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.category.model.Category
 import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.features.transaction.model.RecurringSeries
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.features.trend.model.TrendRow
 import retrofit2.http.Body
@@ -76,6 +77,10 @@ interface CarbureApi {
     /** Spending highlights of a month. */
     @GET("budget/insights")
     suspend fun insights(@Query("month") month: Int, @Query("year") year: Int): List<Insight>
+
+    /** Recurring series of a month, received or expected (Carbure 1.0.5). */
+    @GET("transaction/recurring")
+    suspend fun recurringTransactions(@Query("month") month: Int, @Query("year") year: Int): List<RecurringSeries>
 
     /** Marks a transaction as checked. */
     @PUT("transaction/pointed")

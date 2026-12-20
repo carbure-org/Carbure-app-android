@@ -26,7 +26,9 @@ import org.carbure.app.features.insight.InsightViewModel
 import org.carbure.app.features.insight.model.Insight
 import org.carbure.app.features.main.MainViewModel
 import org.carbure.app.features.splash.SplashViewModel
+import org.carbure.app.features.transaction.TransactionUiState
 import org.carbure.app.features.transaction.TransactionViewModel
+import org.carbure.app.features.transaction.model.RecurringSeries
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.features.trend.TrendSeries
 import org.carbure.app.features.trend.TrendStats
@@ -219,6 +221,58 @@ class TransactionViewModelTest {
             assertEquals("Food", categories.category(1).name)
             assertTrue(hidePointed)
         }
+    }
+
+    @Test
+    fun `the recurring transactions are told apart, and can be the only ones listed`() = runTest {
+        val viewModel = TransactionViewModel(repository, access)
+        observe(viewModel.uiState)
+        val salary = Transaction(10, label = "Salary")
+        val shopping = Transaction(11, label = "Shopping")
+        val netflix = RecurringSeries("Netflix", amount = -13.5, average = -12.0, status = "expected")
+        api.transactions = listOf(salary, shopping)
+        api.recurring = listOf(RecurringSeries("Salary", ids = listOf(10), status = "received"), netflix)
+        repository.loadTransactions(YearMonth.now())
+
+        with(viewModel.uiState.value) {
+            assertTrue(isRecurring(salary))
+            assertFalse(isRecurring(shopping))
+            assertEquals(listOf(netflix), expected)
+            assertEquals(listOf(salary, shopping), ofMonth())
+            assertFalse(isPastMonth)
+        }
+        viewModel.setRecurringOnly(true)
+        with(viewModel.uiState.value) {
+            assertEquals(listOf(salary), ofMonth())
+            assertEquals("a budget keeps all of its own", 2, filtered(TransactionUiState.ALL_CATEGORIES).size)
+        }
+
+        // Without any series, the filter is not offered: it must not hide everything
+        repository.selectMonth(YearMonth.now().minusMonths(1))
+        api.recurring = emptyList()
+        repository.loadTransactions(YearMonth.now().minusMonths(1))
+        assertEquals(listOf(salary, shopping), viewModel.uiState.value.ofMonth())
+        assertTrue(viewModel.uiState.value.isPastMonth)
+    }
+
+    @Test
+    fun `a server without the recurring series still lists the transactions`() = runTest {
+        api.transactions = listOf(Transaction(10))
+        api.recurring = listOf(RecurringSeries(ids = listOf(10)))
+        api.failures["recurringTransactions"] = httpError(404)
+
+        assertTrue(repository.loadTransactions(YearMonth.now()))
+
+        assertEquals(api.transactions, repository.transactions.value)
+        assertTrue(repository.recurring.value.isEmpty())
+        assertNull(repository.error.value)
+    }
+
+    @Test
+    fun `the usual amount of a series is its average when it varies`() {
+        val series = RecurringSeries(amount = -84.5, average = -82.1)
+        assertEquals(-84.5, series.usualAmount, 0.0)
+        assertEquals(-82.1, series.copy(variable = true).usualAmount, 0.0)
     }
 
     @Test

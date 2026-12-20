@@ -222,8 +222,10 @@ val coverageExclusions = listOf(
     "**/ComposableSingletons*.class", "**/*ScreenKt*.class", "**/*ScreensKt*.class",
     "**/CarbureAppKt*.class", "**/*Route.class", "**/*Route\$*.class", "**/*Layout.class",
     "**/MfaDialogsKt*.class", "**/LoginFormsKt*.class", "**/ServerLinkDialogKt*.class", "**/AppearanceSectionKt*.class",
-    "**/BudgetEditorKt*.class", "**/BudgetGraphKt*.class", "**/BudgetRowKt*.class",
+    "**/ServerStatusKt*.class",
+    "**/BudgetEditorKt*.class", "**/BudgetCopyKt*.class", "**/BudgetGraphKt*.class", "**/BudgetRowKt*.class",
     "**/TransactionRowKt*.class", "**/TransactionListKt*.class", "**/TransactionsTabKt*.class",
+    "**/RecurringKt*.class",
     "**/TrendChartKt*.class", "**/MainTab.class", "**/shared/components/**",
     "**/shared/theme/ThemeKt*.class", "**/shared/theme/TypeKt*.class", "**/shared/theme/CarbureText.class",
     // Android and Firebase platform
