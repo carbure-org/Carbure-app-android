@@ -1,6 +1,6 @@
 # Build recipe of Carbure for F-Droid, to propose by a merge request to
-# https://gitlab.com/fdroid/fdroiddata as metadata/org.carbure.app.yml. Fill in X.Y.Z and the
-# versionCode of the first release with the foss flavor; F-Droid then follows the next tags.
+# https://gitlab.com/fdroid/fdroiddata as metadata/org.carbure.app.yml. The first build is
+# the first release with the foss flavor; F-Droid then follows the next tags.
 Categories:
   - Money
 License: MIT
@@ -16,9 +16,9 @@ RepoType: git
 Repo: https://github.com/carbure-org/Carbure-app-android.git
 
 Builds:
-  - versionName: X.Y.Z
+  - versionName: 1.15.0
     versionCode: 110
-    commit: vX.Y.Z
+    commit: v1.15.0
     subdir: app
     gradle:
       - foss
@@ -34,5 +34,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: X.Y.Z
+CurrentVersion: 1.15.0
 CurrentVersionCode: 110
