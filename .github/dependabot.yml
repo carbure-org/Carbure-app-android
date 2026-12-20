@@ -1,0 +1,45 @@
+# Updates of the dependencies, as in Carbure. Conventional Commits titles (see AGENTS.md):
+# "build(deps): …", "ci(deps): …". Not covered: the images of e2e/server/compose.yml, given
+# by variables (CARBURE_IMAGE, CARBURE_DB_IMAGE) that Dependabot does not read.
+# Cooldown: a new version is only proposed 7 days after its publication (time for a
+# compromised or broken release to be spotted and withdrawn); security updates are not
+# delayed. The CI of each pull request builds both flavors, runs the tests and checks that
+# foss has no Google library: an update is merged only when it is green.
+version: 2
+updates:
+  # Gradle: plugins and libraries of gradle/libs.versions.toml, and the Gradle wrapper.
+  # Grouped so that versions which must move together do (Kotlin and KSP), and so that a
+  # breaking update of the Android build does not hold the libraries back. Major versions
+  # come one by one.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      kotlin:
+        patterns: ["org.jetbrains.kotlin*", "com.google.devtools.ksp*"]
+      android-build:
+        patterns: ["com.android.*"]
+      libraries:
+        patterns: ["*"]
+        exclude-patterns: ["org.jetbrains.kotlin*", "com.google.devtools.ksp*", "com.android.*"]
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "build"
+      include: "scope"
+
+  # GitHub Actions — also keeps the SHA-pinned actions up to date
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+      include: "scope"
