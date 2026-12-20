@@ -41,7 +41,7 @@ class TransactionListTest : ScreenTest() {
     }
 
     @Test
-    fun `the transactions of the month are listed, and open on tap`() {
+    fun theTransactionsOfTheMonthAreListedAndOpenOnTap() {
         var opened: Int? = null
         val viewModel = viewModel()
         setScreen {
@@ -52,7 +52,6 @@ class TransactionListTest : ScreenTest() {
                 viewModel = viewModel,
             )
         }
-        screenshot("transactions")
 
         compose.onNodeWithContentDescription("Transaction list").assertIsDisplayed()
         compose.onNodeWithContentDescription("Salary March", substring = true).assertIsDisplayed()
@@ -62,19 +61,18 @@ class TransactionListTest : ScreenTest() {
     }
 
     @Test
-    fun `a category shows only its transactions, in the dark theme too`() {
+    fun aCategoryShowsOnlyItsTransactionsInTheDarkThemeToo() {
         val viewModel = viewModel()
         setScreen(darkTheme = true) {
             TransactionList(categoryId = 1, onTransactionClick = {}, contentBottomPadding = 0.dp, viewModel = viewModel)
         }
-        screenshot("transactions_category_dark")
 
         compose.onNodeWithContentDescription("Supermarket", substring = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("Salary March", substring = true).assertDoesNotExist()
     }
 
     @Test
-    fun `an empty month says so`() {
+    fun anEmptyMonthSaysSo() {
         api.transactions = emptyList()
         val viewModel = viewModel()
         setScreen {

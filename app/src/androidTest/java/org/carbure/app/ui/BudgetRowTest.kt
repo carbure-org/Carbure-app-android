@@ -36,10 +36,9 @@ class BudgetRowTest : ScreenTest() {
     }
 
     @Test
-    fun `a budget reads its use, and opens on tap`() {
+    fun aBudgetReadsItsUseAndOpensOnTap() {
         var opened: Int? = null
         showBudgets { opened = it }
-        screenshot("budgets")
 
         compose.onNodeWithContentDescription("Groceries, 250 euros spent of 400 euros, 63 percent used")
             .assertIsDisplayed()
@@ -50,8 +49,7 @@ class BudgetRowTest : ScreenTest() {
     }
 
     @Test
-    fun `the budgets in the dark theme`() {
+    fun theBudgetsInTheDarkTheme() {
         showBudgets(darkTheme = true)
-        screenshot("budgets_dark")
     }
 }
