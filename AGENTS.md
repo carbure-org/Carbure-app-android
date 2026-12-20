@@ -83,7 +83,8 @@ e2e/run.sh                               # before a release: against a real serv
 - Every change starts from an issue; the PR says `Closes #<n>`.
 - Never push to `main`: branch from `origin/main` as `<type>/<issue>-<short-topic>`.
 - PRs are squash-merged and the **PR title becomes the commit of `main`**: it follows
-  [Conventional Commits](https://www.conventionalcommits.org/), `type(scope): description`
+  [Conventional Commits](https://www.conventionalcommits.org/), checked by CI:
+  `type(scope): description`
   — English, imperative, lowercase start, no final period (types `feat`, `fix`,
   `security`, `perf`, `refactor`, `docs`, `test`, `ci`, `chore`, `build`, `revert`;
   breaking change `type(scope)!: …`).
