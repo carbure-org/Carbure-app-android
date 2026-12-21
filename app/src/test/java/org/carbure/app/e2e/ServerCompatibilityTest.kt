@@ -14,6 +14,7 @@ import org.carbure.app.core.network.AuthInterceptor
 import org.carbure.app.core.network.BaseUrlInterceptor
 import org.carbure.app.core.network.CarbureApi
 import org.carbure.app.core.network.ChangeInterceptor
+import org.carbure.app.core.network.HttpsUpgradeInterceptor
 import org.carbure.app.core.network.LoginResult
 import org.carbure.app.core.network.MfaChallenge
 import org.carbure.app.core.network.NetworkModule
@@ -115,6 +116,7 @@ class ServerCompatibilityTest {
         val client = NetworkModule.provideOkHttpClient(
             ChangeInterceptor(changes),
             BaseUrlInterceptor(preferences, session),
+            HttpsUpgradeInterceptor(preferences, session),
             AuthInterceptor(session),
             ReadOnlyInterceptor(access),
         )
