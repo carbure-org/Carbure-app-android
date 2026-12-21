@@ -27,8 +27,12 @@ class CarbureMessagingService : FirebaseMessagingService() {
 
     @Inject lateinit var pushRegistrar: PushRegistrar
 
-    override fun onNewToken(token: String) {
-        pushRegistrar.tokenChanged(token)
+    @Inject lateinit var installationId: FirebaseInstallationId
+
+    /** Firebase registered this installation (after `register()`), or changed its identifier. */
+    override fun onRegistered(installationId: String) {
+        this.installationId.registered(installationId)
+        pushRegistrar.tokenChanged(installationId)
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
