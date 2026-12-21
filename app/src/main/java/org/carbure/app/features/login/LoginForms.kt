@@ -52,6 +52,7 @@ import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -78,15 +79,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -96,6 +97,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import org.carbure.app.R
+import org.carbure.app.shared.components.rememberSyncedTextFieldState
 import org.carbure.app.shared.components.ContentWidth
 import org.carbure.app.shared.components.readableWidth
 import org.carbure.app.shared.theme.CarbureColors
@@ -127,17 +129,15 @@ internal fun LoginForm(
                     onValueChange = onUsernameChange,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, autoCorrectEnabled = false),
                     keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
+                    textFieldModifier = Modifier.semantics { contentType = ContentType.Username },
                 )
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                LabeledField(
+                LabeledPasswordField(
                     label = stringResource(R.string.login_password),
-                    icon = Icons.Filled.Lock,
                     value = state.password,
                     placeholder = stringResource(R.string.login_password_placeholder),
                     onValueChange = onPasswordChange,
-                    isPassword = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
-                    keyboardActions = KeyboardActions(onGo = { if (state.isFormValid) submit() }),
+                    onGo = { if (state.isFormValid) submit() },
                     textFieldModifier = Modifier.focusRequester(passwordFocus),
                 )
             }
@@ -270,7 +270,6 @@ private fun LabeledField(
     modifier: Modifier = Modifier,
     // Of the text field itself, e.g. to move the focus to it
     textFieldModifier: Modifier = Modifier,
-    isPassword: Boolean = false,
 ) {
     Column(modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp)) {
         FieldLabel(label, icon)
@@ -279,11 +278,34 @@ private fun LabeledField(
             onValueChange = onValueChange,
             placeholder = { Text(placeholder) },
             singleLine = true,
-            visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             colors = transparentFieldColors(),
             modifier = textFieldModifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** The password, hidden as it is typed and offered to the password managers; Go signs in. */
+@Composable
+private fun LabeledPasswordField(
+    label: String,
+    value: String,
+    placeholder: String,
+    onValueChange: (String) -> Unit,
+    onGo: () -> Unit,
+    textFieldModifier: Modifier,
+) {
+    val fieldState = rememberSyncedTextFieldState(value, onValueChange)
+    Column(Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp)) {
+        FieldLabel(label, Icons.Filled.Lock)
+        SecureTextField(
+            state = fieldState,
+            placeholder = { Text(placeholder) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
+            onKeyboardAction = { onGo() },
+            colors = transparentFieldColors(),
+            modifier = textFieldModifier.fillMaxWidth().semantics { contentType = ContentType.Password },
         )
     }
 }
