@@ -27,6 +27,11 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
     /** Server URL as typed by the user; see [ServerConfiguration.normalize] for the request form. */
     val serverUrl: StateFlow<String> = _serverUrl.asStateFlow()
 
+    private val _serverConfigured = MutableStateFlow(prefs.contains(Keys.SERVER_URL))
+
+    /** Whether a server was ever saved: until then, the app welcomes a new user. */
+    val serverConfigured: StateFlow<Boolean> = _serverConfigured.asStateFlow()
+
     private val _theme = MutableStateFlow(AppTheme.fromApi(prefs.getString(Keys.THEME, null)) ?: AppTheme.System)
 
     /** Last display theme, applied at launch before the profile loads. */
@@ -39,6 +44,7 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
     fun setServerUrl(url: String) {
         prefs.edit { putString(Keys.SERVER_URL, url) }
         _serverUrl.value = url
+        _serverConfigured.value = true
     }
 
     /** Saves the display theme, applied at the next launch before the profile loads. */

@@ -2,6 +2,7 @@ package org.carbure.app
 
 import androidx.compose.ui.graphics.Color
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
 import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.ServerConfiguration
 import org.carbure.app.core.data.ServerLink
@@ -231,6 +232,25 @@ class ApiResponseTest {
     fun `the second factor gives the recovery codes`() {
         val response = json.decodeFromString<LoginResponse>("""{"token":"abc","recovery_codes":["a-b","c-d"]}""")
         assertEquals(listOf("a-b", "c-d"), response.recoveryCodes)
+    }
+
+    @Test
+    fun `the health of the server is decoded as the app does, by reflection`() {
+        val json = Json { ignoreUnknownKeys = true }
+        val body = """{"status": "ok", "version": "1.13.0", "min_mobile_version": "1.0", "currency": "CHF"}"""
+
+        // Looked up from the type, as Retrofit's converter does: it fails on a private companion object
+        val health = json.decodeFromString(json.serializersModule.serializer(ServerHealth::class.java), body)
+
+        assertEquals(ServerHealth("1.13.0", "1.0", "CHF"), health)
+    }
+
+    @Test
+    fun `the note of the budgets needs a server 1_13, or a development one`() {
+        fun hasNotes(version: String?) = ServerHealth(version).hasBudgetNotes
+
+        listOf("1.13.0", "v1.14.2", "1.13.0-81-gb5e2f22", "dev").forEach { assertTrue(it, hasNotes(it)) }
+        listOf("1.12.3", "v1.5.0", "", null).forEach { assertFalse(it.orEmpty(), hasNotes(it)) }
     }
 
     @Test

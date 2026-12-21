@@ -9,9 +9,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.carbure.app.core.data.CarbureRepository
-import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.data.UserAccess
+import org.carbure.app.core.network.ServerHealth
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.features.budget.BudgetUiState
 import org.carbure.app.features.budget.BudgetViewModel
@@ -27,7 +26,9 @@ import org.carbure.app.features.insight.InsightViewModel
 import org.carbure.app.features.insight.model.Insight
 import org.carbure.app.features.main.MainViewModel
 import org.carbure.app.features.splash.SplashViewModel
+import org.carbure.app.features.transaction.TransactionUiState
 import org.carbure.app.features.transaction.TransactionViewModel
+import org.carbure.app.features.transaction.model.RecurringSeries
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.features.trend.TrendSeries
 import org.carbure.app.features.trend.TrendStats
@@ -57,7 +58,7 @@ class MainViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+    private val repository = testRepository(api)
     private val session = SessionManager()
 
     @Test
@@ -106,6 +107,22 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `pulling to refresh loads everything again, once at a time`() = runTest {
+        val viewModel = MainViewModel(repository, session)
+        val answer = CompletableDeferred<Unit>()
+        api.answer = answer
+
+        viewModel.refresh()
+        viewModel.refresh()
+        assertTrue(viewModel.isRefreshing.value)
+        assertEquals(1, api.calls.count { it.startsWith("transactions") })
+        answer.complete(Unit)
+
+        assertFalse(viewModel.isRefreshing.value)
+        assertTrue("categories" in api.calls)
+    }
+
+    @Test
     fun `a failed load is explained, and retried on demand`() = runTest {
         val viewModel = MainViewModel(repository, session)
         observe(viewModel.error)
@@ -141,7 +158,7 @@ class SplashViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+    private val repository = testRepository(api)
 
     @Test
     fun `the current month is loaded step by step, then the app opens`() {
@@ -185,7 +202,7 @@ class TransactionViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+    private val repository = testRepository(api)
     private val access = UserAccess()
 
     @Test
@@ -204,6 +221,58 @@ class TransactionViewModelTest {
             assertEquals("Food", categories.category(1).name)
             assertTrue(hidePointed)
         }
+    }
+
+    @Test
+    fun `the recurring transactions are told apart, and can be the only ones listed`() = runTest {
+        val viewModel = TransactionViewModel(repository, access)
+        observe(viewModel.uiState)
+        val salary = Transaction(10, label = "Salary")
+        val shopping = Transaction(11, label = "Shopping")
+        val netflix = RecurringSeries("Netflix", amount = -13.5, average = -12.0, status = "expected")
+        api.transactions = listOf(salary, shopping)
+        api.recurring = listOf(RecurringSeries("Salary", ids = listOf(10), status = "received"), netflix)
+        repository.loadTransactions(YearMonth.now())
+
+        with(viewModel.uiState.value) {
+            assertTrue(isRecurring(salary))
+            assertFalse(isRecurring(shopping))
+            assertEquals(listOf(netflix), expected)
+            assertEquals(listOf(salary, shopping), ofMonth())
+            assertFalse(isPastMonth)
+        }
+        viewModel.setRecurringOnly(true)
+        with(viewModel.uiState.value) {
+            assertEquals(listOf(salary), ofMonth())
+            assertEquals("a budget keeps all of its own", 2, filtered(TransactionUiState.ALL_CATEGORIES).size)
+        }
+
+        // Without any series, the filter is not offered: it must not hide everything
+        repository.selectMonth(YearMonth.now().minusMonths(1))
+        api.recurring = emptyList()
+        repository.loadTransactions(YearMonth.now().minusMonths(1))
+        assertEquals(listOf(salary, shopping), viewModel.uiState.value.ofMonth())
+        assertTrue(viewModel.uiState.value.isPastMonth)
+    }
+
+    @Test
+    fun `a server without the recurring series still lists the transactions`() = runTest {
+        api.transactions = listOf(Transaction(10))
+        api.recurring = listOf(RecurringSeries(ids = listOf(10)))
+        api.failures["recurringTransactions"] = httpError(404)
+
+        assertTrue(repository.loadTransactions(YearMonth.now()))
+
+        assertEquals(api.transactions, repository.transactions.value)
+        assertTrue(repository.recurring.value.isEmpty())
+        assertNull(repository.error.value)
+    }
+
+    @Test
+    fun `the usual amount of a series is its average when it varies`() {
+        val series = RecurringSeries(amount = -84.5, average = -82.1)
+        assertEquals(-84.5, series.usualAmount, 0.0)
+        assertEquals(-82.1, series.copy(variable = true).usualAmount, 0.0)
     }
 
     @Test
@@ -242,8 +311,58 @@ class BudgetViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+    private val repository = testRepository(api)
     private val month = YearMonth.of(2026, 3)
+
+    @Test
+    fun `the transactions put on a parent itself are listed with its sub-budgets`() {
+        val own = Budget(1, consummed = 12.0, own = true)
+        val state = BudgetUiState(
+            budgets = listOf(Budget(1, budget = 100.0), Budget(2)),
+            subBudgets = listOf(own, Budget(11, budget = 20.0), Budget(21, budget = 5.0)),
+            categories = CategoryTree(listOf(Category(1), Category(2), Category(11, parentCategory = 1))),
+        )
+
+        assertEquals(listOf(11, 1), state.sortedSubBudgets(1).map { it.id })
+        assertEquals(own, state.budget(1, own = true))
+        assertFalse("the budget of the parent", state.budget(1, own = false)!!.own)
+        assertEquals("nothing spent this month", Budget(2, own = true), state.ownBudget(2))
+
+        assertEquals("the detail lists them", 1, state.subBudgetParent(1, own = false))
+        assertEquals("one of them", 1, state.subBudgetParent(11, own = false))
+        assertEquals(1, state.subBudgetParent(1, own = true))
+        assertNull(state.subBudgetParent(2, own = false))
+    }
+
+    @Test
+    fun `the budgets of the previous month are copied to the selected one`() = runTest {
+        repository.selectMonth(month)
+        api.budgets = listOf(Budget(1))
+        api.canCopyBudgets = true
+        repository.loadBudgets(month)
+        val viewModel = BudgetViewModel(repository, UserAccess())
+        observe(viewModel.uiState)
+        assertTrue(viewModel.uiState.value.canCopyPreviousMonth)
+
+        viewModel.copyPreviousMonth(overwrite = false)
+
+        assertTrue("copyBudgets 3 2026 false" in api.calls)
+    }
+
+    @Test
+    fun `the editor offers the note once the server is known to have it`() = runTest {
+        val viewModel = BudgetViewModel(repository, UserAccess())
+        observe(viewModel.hasNotes)
+        assertFalse(viewModel.hasNotes.value)
+
+        api.health = ServerHealth(version = "1.12.0")
+        repository.loadCategories()
+        assertFalse(viewModel.hasNotes.value)
+
+        api.health = ServerHealth(version = "1.13.0")
+        repository.loadCategories()
+        assertTrue(viewModel.hasNotes.value)
+    }
 
     @Test
     fun `the state follows the budgets of the selected month`() = runTest {
@@ -269,7 +388,7 @@ class BudgetViewModelTest {
     fun `a budget is set for the selected month`() {
         repository.selectMonth(month)
 
-        BudgetViewModel(repository, UserAccess()).setBudget(categoryId = 4, amount = 250)
+        BudgetViewModel(repository, UserAccess()).setBudget(categoryId = 4, amount = 250.0)
 
         assertEquals(listOf("createBudget 3 2026 250.0 4", "budgets 3 2026 null"), api.calls)
     }
@@ -334,7 +453,7 @@ class InsightViewModelTest {
     @Test
     fun `the state follows the insights and the totals of the month`() = runTest {
         val api = FakeCarbureApi()
-        val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+        val repository = testRepository(api)
         val viewModel = InsightViewModel(repository)
         observe(viewModel.uiState)
         val month = YearMonth.now().minusMonths(1)
@@ -370,7 +489,7 @@ class TrendViewModelTest {
     @get:Rule val mainDispatcher = MainDispatcherRule()
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+    private val repository = testRepository(api)
 
     @Test
     fun `the period is loaded once, and reloaded on demand`() = runTest {

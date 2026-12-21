@@ -7,6 +7,7 @@ import org.carbure.app.core.theme.UserProfile
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.category.model.Category
 import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.features.transaction.model.RecurringSeries
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.features.trend.model.TrendRow
 import retrofit2.http.Body
@@ -45,6 +46,10 @@ interface CarbureApi {
     @GET
     suspend fun healthAt(@Url url: String): ServerHealth
 
+    /** Version of every kind of data, by name (server 1.11.0 and later, 404 before). */
+    @GET("changes")
+    suspend fun changes(): Map<String, ChangeMarker>
+
     /** Totals of [months] months, the last one [offset] months before the current one. */
     @GET("budget/trends")
     suspend fun trends(@Query("months") months: Int, @Query("offset") offset: Int = 0): List<TrendRow>
@@ -57,17 +62,25 @@ interface CarbureApi {
     @GET("category")
     suspend fun categories(): List<Category>
 
-    /** Budgets of a month: of the top-level categories, or of the children of [category]. */
+    /**
+     * Budgets of a month: of the top-level categories, or of the children of [category]. With
+     * [own], also an item for the transactions put on [category] itself, if any.
+     */
     @GET("budget")
     suspend fun budgets(
         @Query("month") month: Int,
         @Query("year") year: Int,
         @Query("category") category: Int? = null,
+        @Query("own") own: Boolean? = null,
     ): List<Budget>
 
     /** Spending highlights of a month. */
     @GET("budget/insights")
     suspend fun insights(@Query("month") month: Int, @Query("year") year: Int): List<Insight>
+
+    /** Recurring series of a month, received or expected (Carbure 1.0.5). */
+    @GET("transaction/recurring")
+    suspend fun recurringTransactions(@Query("month") month: Int, @Query("year") year: Int): List<RecurringSeries>
 
     /** Marks a transaction as checked. */
     @PUT("transaction/pointed")
@@ -77,6 +90,18 @@ interface CarbureApi {
     @PUT("transaction/category")
     suspend fun updateTransactionCategory(@Query("id") id: Int, @Query("category") category: Int)
 
+    /** Whether the budgets of the previous month can be copied to this one (server 1.12.0 and later). */
+    @GET("budget/copy")
+    suspend fun budgetCopyStatus(@Query("month") month: Int, @Query("year") year: Int): BudgetCopyStatus
+
+    /** Copies the budgets of the previous month; with [overwrite], over those already set. */
+    @POST("budget/copy")
+    suspend fun copyBudgets(
+        @Query("month") month: Int,
+        @Query("year") year: Int,
+        @Query("overwrite") overwrite: Boolean,
+    ): JsonElement
+
     /** Sets the budget of a category for a month. */
     @POST("budget")
     suspend fun createBudget(
@@ -84,6 +109,7 @@ interface CarbureApi {
         @Query("year") year: Int,
         @Query("amount") amount: Double,
         @Query("category") category: Int,
+        @Query("note") note: String?,
     )
 
     /** Profile of the signed-in user, with the display theme chosen in the app or the portal. */
@@ -147,6 +173,23 @@ data class LoginResponse(
     @SerialName("recovery_codes") val recoveryCodes: List<String> = emptyList(),
 )
 
+/** A kind of data in `GET changes`. */
+@Serializable
+data class ChangeMarker(val version: Int = 0)
+
+/** Body of `GET budget/copy`. */
+@Serializable
+data class BudgetCopyStatus(val copyable: Boolean = false)
+
+/** First server with the note of the budgets. */
+private const val BUDGET_NOTES_VERSION = "1.13.0"
+
+/** First server listing the transactions put on a parent category itself. */
+private const val OWN_TRANSACTIONS_VERSION = "1.13.0"
+
+/** Lowest version of the server the app works with, as on iOS: the two-factor login arrived with it. */
+const val MINIMUM_SERVER_VERSION = "1.5.0"
+
 /** Body of `GET health`. */
 @Serializable
 data class ServerHealth(
@@ -154,4 +197,30 @@ data class ServerHealth(
     @SerialName("min_mobile_version") val minMobileVersion: String? = null,
     /** ISO 4217 code of the amounts, absent from the servers before this setting. */
     val currency: String? = null,
-)
+) {
+    /**
+     * Whether the server has the note of the budgets. An older one does not ignore a parameter
+     * it does not know: it refuses the request.
+     */
+    val hasBudgetNotes: Boolean get() = isAtLeast(BUDGET_NOTES_VERSION)
+
+    /** Whether the server can list, with the sub-budgets, the transactions put on the parent itself. */
+    val hasOwnTransactions: Boolean get() = isAtLeast(OWN_TRANSACTIONS_VERSION)
+
+    /**
+     * Whether the server is older than the app supports. One run from its sources says `dev`: it is
+     * then recognized by `min_mobile_version`, answered since 1.5.0.
+     */
+    val isTooOld: Boolean
+        get() {
+            val release = version.orEmpty().removePrefix("v")
+            val hasNumber = release.firstOrNull()?.isDigit() == true
+            return if (hasNumber) compareVersions(release, MINIMUM_SERVER_VERSION) < 0 else minMobileVersion == null
+        }
+
+    /** A server run from its sources (`dev`, no number) is the latest; one without a version is the oldest. */
+    private fun isAtLeast(minimum: String): Boolean {
+        val release = version.orEmpty().removePrefix("v")
+        return release.isNotEmpty() && (!release.first().isDigit() || compareVersions(release, minimum) >= 0)
+    }
+}

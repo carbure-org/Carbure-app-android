@@ -6,7 +6,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
-import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.network.PushDeviceResult
 import org.carbure.app.core.network.ServerHealth
@@ -32,7 +31,7 @@ class CarbureRepositoryTest {
 
     private val api = FakeCarbureApi()
     private val preferences = testPreferences()
-    private val repository = CarbureRepository(api, ServerCurrency(preferences))
+    private val repository = testRepository(api, preferences)
     private val now = YearMonth.now()
     private val month = YearMonth.of(2026, 3)
 
@@ -229,9 +228,64 @@ class CarbureRepositoryTest {
         )
 
         api.calls.clear()
+        assertTrue(repository.createBudget(5, 0.0, month, note = "canteen"))
+        assertEquals("createBudget 3 2026 0.0 5 canteen", api.calls.first())
+
+        api.calls.clear()
         api.failures["createBudget"] = IOException()
         assertFalse(repository.createBudget(5, 80.0, month))
         assertEquals(listOf("createBudget 3 2026 80.0 5"), api.calls)
+    }
+
+    @Test
+    fun `the copy of the previous month is offered only for a month without any budget`() = runTest {
+        api.canCopyBudgets = true
+        api.budgets = listOf(Budget(1, budget = 100.0), Budget(2))
+        repository.loadBudgets(month)
+        assertFalse(repository.canCopyBudgets.value)
+        assertFalse("nothing to ask", "budgetCopyStatus 3 2026" in api.calls)
+
+        api.budgets = listOf(Budget(1), Budget(2))
+        repository.loadBudgets(month)
+        assertTrue(repository.canCopyBudgets.value)
+
+        api.failures["budgetCopyStatus"] = httpError(404)
+        assertTrue("an older server", repository.loadBudgets(month))
+        assertFalse(repository.canCopyBudgets.value)
+        assertNull(repository.error.value)
+    }
+
+    @Test
+    fun `the copied budgets are loaded`() = runTest {
+        api.canCopyBudgets = true
+        api.budgets = listOf(Budget(1))
+        repository.loadBudgets(month)
+        api.budgets = listOf(Budget(1, budget = 80.0))
+        api.calls.clear()
+
+        assertTrue(repository.copyBudgets(month, overwrite = true))
+
+        assertEquals(listOf("copyBudgets 3 2026 true", "budgets 3 2026 null"), api.calls)
+        assertEquals(api.budgets, repository.budgets.value)
+        assertFalse(repository.canCopyBudgets.value)
+
+        api.calls.clear()
+        api.failures["copyBudgets"] = IOException()
+        assertFalse(repository.copyBudgets(month, overwrite = false))
+        assertEquals(listOf("copyBudgets 3 2026 false"), api.calls)
+    }
+
+    @Test
+    fun `the transactions put on a parent itself are asked to a server that has them`() = runTest {
+        api.health = ServerHealth(version = "1.12.0")
+        repository.loadCategories()
+        repository.loadSubBudgets(month, 2)
+        assertEquals("budgets 3 2026 2", api.calls.last())
+
+        api.health = ServerHealth(version = "1.13.0")
+        repository.loadCategories()
+        repository.loadSubBudgets(month, 2)
+        assertEquals("budgets 3 2026 2 own", api.calls.last())
     }
 
     @Test

@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ExpandCircleDown
@@ -68,9 +70,9 @@ import org.carbure.app.shared.theme.groupedBackground
 @Serializable
 data object BudgetListRoute
 
-/** Route of the budget of a category. */
+/** Route of the budget of a category, or with [own] of the transactions put on this parent category itself. */
 @Serializable
-data class BudgetDetailRoute(val budgetId: Int)
+data class BudgetDetailRoute(val budgetId: Int, val own: Boolean = false)
 
 private object BudgetLayout {
     val listSpacing = 10.dp
@@ -90,15 +92,17 @@ fun BudgetTab(contentBottomPadding: Dp) {
     NavHost(navController = navController, startDestination = BudgetListRoute) {
         composable<BudgetListRoute> {
             BudgetListScreen(
-                onBudgetClick = { navController.navigate(BudgetDetailRoute(it)) },
+                onBudgetClick = { navController.navigate(BudgetDetailRoute(it.id)) },
                 contentBottomPadding = contentBottomPadding,
             )
         }
         composable<BudgetDetailRoute> { entry ->
+            val route = entry.toRoute<BudgetDetailRoute>()
             BudgetDetailScreen(
-                budgetId = entry.toRoute<BudgetDetailRoute>().budgetId,
+                budgetId = route.budgetId,
+                own = route.own,
                 onBack = { navController.popBackStack() },
-                onSubBudgetClick = { navController.navigate(BudgetDetailRoute(it)) },
+                onSubBudgetClick = { navController.navigate(BudgetDetailRoute(it.id, it.own)) },
                 onTransactionClick = { navController.navigate(TransactionDetailRoute(it)) },
                 contentBottomPadding = contentBottomPadding,
             )
@@ -110,27 +114,40 @@ fun BudgetTab(contentBottomPadding: Dp) {
 /** Budgets of the month, the budgeted ones first, with their totals. */
 @Composable
 fun BudgetListScreen(
-    onBudgetClick: (Int) -> Unit,
+    onBudgetClick: (Budget) -> Unit,
     contentBottomPadding: Dp,
+    modifier: Modifier = Modifier,
     viewModel: BudgetViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val budgets = state.sortedBudgets
 
     if (budgets.isEmpty()) {
-        EmptyState(icon = Icons.Filled.PieChart, message = stringResource(R.string.select_budget_line))
+        EmptyState(
+            icon = Icons.Filled.PieChart,
+            message = stringResource(R.string.select_budget_line),
+            // Scrollable, to be pulled down to refresh
+            modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        )
         return
     }
-    BudgetColumn(budgets, state, onBudgetClick, contentBottomPadding)
+    val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
+    val copyButton: (@Composable () -> Unit)? = if (state.canCopyPreviousMonth && !readOnly) {
+        { BudgetCopyButton(state.month.minusMonths(1), viewModel::copyPreviousMonth, Modifier.readableWidth()) }
+    } else {
+        null
+    }
+    BudgetColumn(budgets, state, onBudgetClick, contentBottomPadding, modifier, header = copyButton)
 }
 
 @Composable
 private fun BudgetColumn(
     budgets: List<Budget>,
     state: BudgetUiState,
-    onBudgetClick: (Int) -> Unit,
+    onBudgetClick: (Budget) -> Unit,
     contentBottomPadding: Dp,
     modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
 ) {
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
@@ -143,40 +160,44 @@ private fun BudgetColumn(
         ),
         verticalArrangement = Arrangement.spacedBy(BudgetLayout.listSpacing),
     ) {
+        header?.let { item { it() } }
         items(budgets, key = { it.id }) { budget ->
             BudgetRow(
                 budget = budget,
                 categories = state.categories,
-                onClick = { onBudgetClick(budget.id) },
+                onClick = { onBudgetClick(budget) },
                 modifier = Modifier.readableWidth(),
             )
         }
     }
 }
 
-/** Budget of a category: its chart, its editor and the budgets of its sub-categories. */
+/**
+ * Budget of a category: its chart, its editor and the budgets of its sub-categories. With
+ * [own], the transactions put on this parent category itself, which have no budget.
+ */
 @Composable
 fun BudgetDetailScreen(
     budgetId: Int,
     onBack: () -> Unit,
-    onSubBudgetClick: (Int) -> Unit,
+    onSubBudgetClick: (Budget) -> Unit,
     onTransactionClick: (Int) -> Unit,
     contentBottomPadding: Dp,
     modifier: Modifier = Modifier,
+    own: Boolean = false,
     viewModel: BudgetViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var lastKnown by remember { mutableStateOf<Budget?>(null) }
-    val budget = state.budget(budgetId)?.also { lastKnown = it } ?: lastKnown
+    val budget = state.budget(budgetId, own)?.also { lastKnown = it } ?: lastKnown
     val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
+    val hasNotes by viewModel.hasNotes.collectAsStateWithLifecycle()
     var isEditing by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(readOnly) { if (readOnly) isEditing = false }
     var graphExpanded by rememberSaveable { mutableStateOf(true) }
-    val hasSubcategories = state.hasSubcategories(budgetId)
+    val hasSubcategories = !own && state.hasSubcategories(budgetId)
 
-    LaunchedEffect(budgetId, hasSubcategories, state.month) {
-        if (hasSubcategories) viewModel.loadSubBudgets(budgetId)
-    }
+    SubBudgetLoading(state, state.subBudgetParent(budgetId, own), always = hasSubcategories, viewModel::loadSubBudgets)
 
     // The latest onBack, without restarting the effect when it changes
     val currentOnBack by rememberUpdatedState(onBack)
@@ -200,7 +221,7 @@ fun BudgetDetailScreen(
     ) {
         BudgetDetailBar(
             showsGraphToggle = !graphExpanded && !isEditing,
-            readOnly = readOnly,
+            canEdit = !readOnly && !own,
             onBack = onBack,
             onShowGraph = { graphExpanded = true },
             onEdit = { isEditing = !isEditing },
@@ -211,9 +232,10 @@ fun BudgetDetailScreen(
                 isEditing -> BudgetEditor(
                     budget = budget,
                     categoryName = category.name,
+                    showsNote = hasNotes,
                     onCancel = { isEditing = false },
-                    onApply = { amount ->
-                        viewModel.setBudget(budget.id, amount)
+                    onApply = { amount, note ->
+                        viewModel.setBudget(budget.id, amount, note)
                         isEditing = false
                     },
                 )
@@ -226,16 +248,28 @@ fun BudgetDetailScreen(
             val subBudgets = state.sortedSubBudgets(budgetId)
             BudgetColumn(subBudgets, state, onSubBudgetClick, contentBottomPadding, Modifier.weight(1f))
         } else {
-            TransactionList(budget.id, onTransactionClick, contentBottomPadding, Modifier.weight(1f))
+            TransactionList(budget.id, onTransactionClick, contentBottomPadding, Modifier.weight(1f), ownOnly = own)
         }
     }
 }
 
-/** Back, the toggle bringing the graph back when it is folded, and the edition of the budget unless read-only. */
+/**
+ * Loads the sub-budgets of [parentId] for each month: [always] when the detail lists them, else
+ * only when they are missing, as after a change of month on the detail of one of them.
+ */
+@Composable
+private fun SubBudgetLoading(state: BudgetUiState, parentId: Int?, always: Boolean, load: (parentId: Int) -> Unit) {
+    val currentLoad by rememberUpdatedState(load)
+    LaunchedEffect(parentId, always, state.month) {
+        if (parentId != null && (always || state.subBudgets.isEmpty())) currentLoad(parentId)
+    }
+}
+
+/** Back, the toggle bringing the graph back when it is folded, and the edition of the budget when it can change. */
 @Composable
 private fun BudgetDetailBar(
     showsGraphToggle: Boolean,
-    readOnly: Boolean,
+    canEdit: Boolean,
     onBack: () -> Unit,
     onShowGraph: () -> Unit,
     onEdit: () -> Unit,
@@ -249,10 +283,10 @@ private fun BudgetDetailBar(
         Spacer(Modifier.weight(1f))
         if (showsGraphToggle) GraphToggle(expanded = false, onToggle = onShowGraph)
         Spacer(Modifier.weight(1f))
-        if (readOnly) {
-            Spacer(Modifier.size(BudgetLayout.buttonContainer))
-        } else {
+        if (canEdit) {
             GlassIconButton(Icons.Filled.Settings, stringResource(R.string.edit_budget), onEdit)
+        } else {
+            Spacer(Modifier.size(BudgetLayout.buttonContainer))
         }
     }
 }

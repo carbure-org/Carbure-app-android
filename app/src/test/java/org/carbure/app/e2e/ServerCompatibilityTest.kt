@@ -2,19 +2,23 @@ package org.carbure.app.e2e
 
 import kotlinx.coroutines.runBlocking
 import org.carbure.app.BuildConfig
+import org.carbure.app.FakeCredentialStore
 import org.carbure.app.FakePushTokens
 import org.carbure.app.R
 import org.carbure.app.core.data.CarbureRepository
-import org.carbure.app.core.data.ServerCurrency
+import org.carbure.app.core.data.ChangeTracker
+import org.carbure.app.core.data.DataKind
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.core.network.ApiAuthService
 import org.carbure.app.core.network.AuthInterceptor
 import org.carbure.app.core.network.BaseUrlInterceptor
 import org.carbure.app.core.network.CarbureApi
+import org.carbure.app.core.network.ChangeInterceptor
 import org.carbure.app.core.network.HttpsUpgradeInterceptor
 import org.carbure.app.core.network.LoginResult
 import org.carbure.app.core.network.MfaChallenge
 import org.carbure.app.core.network.NetworkModule
+import org.carbure.app.core.network.ProfileApi
 import org.carbure.app.core.network.ReadOnlyInterceptor
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.core.network.compareVersions
@@ -22,10 +26,17 @@ import org.carbure.app.core.network.requiresUpdate
 import org.carbure.app.core.services.PushRegistrar
 import org.carbure.app.core.theme.AppTheme
 import org.carbure.app.core.theme.ThemeRepository
+import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.login.loginErrorMessage
+import org.carbure.app.features.profile.ProfileRepository
+import org.carbure.app.features.profile.model.MfaCode
+import org.carbure.app.features.profile.model.NotificationsUpdate
+import org.carbure.app.features.profile.model.ProfileUpdate
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.shared.UiText
+import org.carbure.app.shared.apiErrorMessage
 import org.carbure.app.testPreferences
+import org.carbure.app.testRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -61,6 +72,7 @@ class ServerCompatibilityTest {
         const val SUPERMARKET_BUDGET = 300.0
         const val RESTAURANT_BUDGET = 100.0
         const val HOUSING_BUDGET = 1000.0
+        val RECURRING_LABELS = setOf("PRLV LOYER AGENCE", "VIR SALAIRE ACME")
         const val UNPOINTED_LABEL = "CB SUPERMARCHE CASINO"
         const val UNCATEGORIZED_LABEL = "CB BOULANGERIE PAUL"
         const val UNCATEGORIZED = 0
@@ -68,20 +80,30 @@ class ServerCompatibilityTest {
 
     private object Values {
         const val NEW_BUDGET = 150.0
+        const val NOTE = "cantine + été"
+
+        /** First server with the note of the budgets and the transactions of a parent itself. */
+        const val BUDGET_NOTE_VERSION = "1.13.0"
         const val TREND_MONTHS = 3
         const val MEMBER_ROLE = "member"
         const val DEVICE_TOKEN = "e2e-android-device"
         const val RENEWED_TOKEN = "e2e-android-renewed"
+        const val NEW_PASSWORD = "marie-new-password"
 
         /** First server with `POST device`, to give a push token once signed in. */
         const val DEVICE_REGISTRATION_VERSION = "1.11.0"
+
+        /** First server with the change markers and `GET changes`. */
+        const val CHANGES_VERSION = "1.11.0"
     }
 
     private val session = SessionManager()
     private val access = UserAccess()
     private val preferences = testPreferences()
+    private val changes = ChangeTracker()
     private val pushTokens = FakePushTokens(Values.DEVICE_TOKEN)
     private lateinit var api: CarbureApi
+    private lateinit var profileApi: ProfileApi
     private lateinit var repository: CarbureRepository
     private lateinit var auth: ApiAuthService
     private val month = YearMonth.now()
@@ -92,13 +114,16 @@ class ServerCompatibilityTest {
         TestServer.reset()
         preferences.setServerUrl(checkNotNull(TestServer.baseUrl))
         val client = NetworkModule.provideOkHttpClient(
+            ChangeInterceptor(changes),
             BaseUrlInterceptor(preferences, session),
             HttpsUpgradeInterceptor(preferences, session),
             AuthInterceptor(session),
             ReadOnlyInterceptor(access),
         )
-        api = NetworkModule.provideCarbureApi(client, NetworkModule.provideJson())
-        repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+        val retrofit = NetworkModule.provideRetrofit(client, NetworkModule.provideJson())
+        api = NetworkModule.provideCarbureApi(retrofit)
+        profileApi = NetworkModule.provideProfileApi(retrofit)
+        repository = testRepository(api, changes = changes)
         auth = ApiAuthService(api, session, pushTokens, repository, PushRegistrar(api, session, pushTokens))
     }
 
@@ -230,6 +255,17 @@ class ServerCompatibilityTest {
     // Writing
 
     @Test
+    fun `the rent and the salary are the recurring transactions of the month`() = runBlocking<Unit> {
+        signIn()
+        repository.loadTransactions(month)
+
+        val series = repository.recurring.value
+        assertEquals(DataSet.RECURRING_LABELS, series.map { it.label }.toSet())
+        val ids = repository.transactions.value.map { it.id }
+        assertTrue(series.all { it.day in 1..31 && ids.containsAll(it.ids) })
+    }
+
+    @Test
     fun `a pointed transaction stays pointed on the server`() = runBlocking<Unit> {
         signIn()
         repository.loadTransactions(month)
@@ -257,6 +293,21 @@ class ServerCompatibilityTest {
         assertTrue(updated.isPointed)
     }
 
+    /** A write of the app bumps the budgets by one, which reloads nothing. */
+    @Test
+    fun `the server tells what changed, and what a write changed`() = runBlocking<Unit> {
+        if (!serverIsAtLeast(Values.CHANGES_VERSION)) return@runBlocking
+        signIn()
+        val before = api.changes()
+        assertTrue(before.keys.containsAll(listOf("transactions", "budgets", "categories", "insights")))
+        assertTrue(repository.loadBudgets(month))
+
+        assertTrue(repository.createBudget(DataSet.RESTAURANT, Values.NEW_BUDGET, month))
+
+        assertEquals(before.getValue("budgets").version + 1, api.changes().getValue("budgets").version)
+        assertEquals("an own write is no change of someone else", emptySet<DataKind>(), changes.moved.value)
+    }
+
     @Test
     fun `a budget set in the app is the budget of the month`() = runBlocking<Unit> {
         signIn()
@@ -265,6 +316,72 @@ class ServerCompatibilityTest {
 
         repository.loadSubBudgets(month, DataSet.FOOD)
         assertEquals(Values.NEW_BUDGET, repository.subBudgets.value.first { it.id == DataSet.RESTAURANT }.budget, 0.0)
+    }
+
+    @Test
+    fun `a parent category has its own budget, or the sum of those of its sub-categories`() = runBlocking<Unit> {
+        signIn()
+        suspend fun food(): Budget {
+            assertTrue(repository.loadBudgets(month))
+            return repository.budgets.value.first { it.id == DataSet.FOOD }
+        }
+
+        assertTrue(repository.createBudget(DataSet.FOOD, 0.0, month))
+        val sum = food()
+        assertTrue(sum.isSumOfChildren)
+        assertTrue(sum.children > 0)
+        assertEquals(sum.childrenBudget, sum.budget, 0.0)
+
+        assertTrue(repository.createBudget(DataSet.FOOD, Values.NEW_BUDGET, month))
+        assertFalse(food().isSumOfChildren)
+        assertEquals(Values.NEW_BUDGET, food().budget, 0.0)
+    }
+
+    @Test
+    fun `the budgets of a month are copied to the next one`() = runBlocking<Unit> {
+        signIn()
+        val next = month.plusMonths(1)
+        assertTrue(repository.createBudget(DataSet.RESTAURANT, Values.NEW_BUDGET, month))
+        assertTrue(repository.loadBudgets(next))
+        assertTrue("the next month has no budget yet", repository.canCopyBudgets.value)
+
+        assertTrue(repository.copyBudgets(next, overwrite = false))
+
+        assertFalse(repository.canCopyBudgets.value)
+        repository.loadSubBudgets(next, DataSet.FOOD)
+        assertEquals(Values.NEW_BUDGET, repository.subBudgets.value.first { it.id == DataSet.RESTAURANT }.budget, 0.0)
+    }
+
+    @Test
+    fun `the transactions put on a parent category itself are listed with its sub-budgets`() = runBlocking<Unit> {
+        if (!serverIsAtLeast(Values.BUDGET_NOTE_VERSION)) return@runBlocking
+        signIn()
+        repository.loadCategories()
+        repository.loadTransactions(month)
+        assertTrue(repository.updateTransactionCategory(transaction(DataSet.UNCATEGORIZED_LABEL), DataSet.FOOD))
+
+        repository.loadSubBudgets(month, DataSet.FOOD)
+
+        val own = repository.subBudgets.value.single { it.own }
+        assertEquals(DataSet.FOOD, own.id)
+        assertTrue(own.consummed > 0)
+    }
+
+    @Test
+    fun `the note of a budget is saved, kept, then removed`() = runBlocking<Unit> {
+        if (!serverIsAtLeast(Values.BUDGET_NOTE_VERSION)) return@runBlocking
+        signIn()
+        suspend fun note(): String? {
+            assertTrue(repository.loadSubBudgets(month, DataSet.FOOD))
+            return repository.subBudgets.value.first { it.id == DataSet.RESTAURANT }.note
+        }
+
+        assertTrue(repository.createBudget(DataSet.RESTAURANT, Values.NEW_BUDGET, month, Values.NOTE))
+        assertEquals(Values.NOTE, note())
+        assertTrue(repository.createBudget(DataSet.RESTAURANT, Values.NEW_BUDGET, month))
+        assertEquals(Values.NOTE, note())
+        assertTrue(repository.createBudget(DataSet.RESTAURANT, Values.NEW_BUDGET, month, note = ""))
+        assertNull(note())
     }
 
     @Test
@@ -277,6 +394,87 @@ class ServerCompatibilityTest {
 
         assertNull(themes.saveError.value)
         assertEquals(themes.theme.value.apiValue, api.profile().theme)
+    }
+
+    // My profile
+
+    @Test
+    fun `a member changes their profile, then their password without losing the session`() = runBlocking<Unit> {
+        signIn()
+        val credentials = FakeCredentialStore().apply { saveCredentials("marie", "marie-password", "server") }
+        val profiles = ProfileRepository(api, profileApi, session, credentials, NetworkModule.provideJson())
+        val before = profiles.refresh()
+
+        val saved = profiles.save(ProfileUpdate(firstname = "Maria", language = "en"))
+        assertEquals("Maria", saved.firstname)
+        assertEquals("en", api.profile().language)
+        assertEquals(before.email, saved.email)
+
+        val refused = runCatching { profiles.save(ProfileUpdate(password = Values.NEW_PASSWORD)) }.exceptionOrNull()
+        assertEquals(UiText.Resource(R.string.error_current_password_required), apiErrorMessage(refused!!))
+
+        profiles.save(ProfileUpdate(password = Values.NEW_PASSWORD, currentPassword = TestServer.User.Marie.password))
+        assertEquals("the session goes on with its new token", "marie", api.profile().username)
+        assertEquals(Values.NEW_PASSWORD, credentials.stored?.password)
+        auth.logout()
+        assertEquals(LoginResult.Session, auth.login("marie", Values.NEW_PASSWORD))
+    }
+
+    @Test
+    fun `the notifications of a member are read, and saved setting by setting`() = runBlocking<Unit> {
+        signIn()
+        val settings = runCatching { profileApi.notifications() }
+            .getOrElse { error -> return@runBlocking assumeTrue("No notification settings: $error", false) }
+        assertTrue(settings.kinds.containsAll(listOf("sync", "expense", "budget")))
+
+        val saved = profileApi.updateNotifications(
+            NotificationsUpdate(
+                preferences = mapOf("sync" to mapOf("push" to false)),
+                budgetThreshold = 90,
+                alertThreshold = "150.5",
+            ),
+        )
+        assertFalse(saved.preferences.getValue("sync").push)
+        assertEquals(90, saved.budgetThreshold)
+        assertEquals(150.5, saved.alertThreshold!!, 0.0)
+        assertNull(profileApi.updateNotifications(NotificationsUpdate(alertThreshold = "")).alertThreshold)
+
+        val refused =
+            runCatching { profileApi.updateNotifications(NotificationsUpdate(budgetThreshold = 300)) }.exceptionOrNull()
+        assertEquals(400, (refused as? HttpException)?.code())
+        assertEquals(90, profileApi.notifications().budgetThreshold)
+    }
+
+    @Test
+    fun `a member sets up two-factor authentication from their profile, then disables it`() = runBlocking<Unit> {
+        signIn()
+        val status = runCatching { profileApi.mfa() }.getOrNull()
+        assumeTrue("No two-factor authentication on this server", status?.available == true)
+        assertFalse(status!!.enabled)
+
+        val setup = profileApi.setupMfa()
+        val codes = profileApi.enableMfa(MfaCode(TestServer.totp(setup.secret))).codes
+        assertTrue("No recovery codes", codes.isNotEmpty())
+        assertTrue(profileApi.mfa().enabled)
+
+        val wrong = runCatching { profileApi.disableMfa(MfaCode("000000")) }.exceptionOrNull()
+        assertEquals(UiText.Resource(R.string.error_mfa_invalid_code), apiErrorMessage(wrong!!))
+        profileApi.disableMfa(MfaCode(codes.first()))
+        assertFalse(profileApi.mfa().enabled)
+    }
+
+    @Test
+    fun `the devices of a member are listed, and removed`() = runBlocking<Unit> {
+        signIn()
+        val device = profileApi.devices().firstOrNull { it.token == Values.DEVICE_TOKEN }
+        assertNotNull("the device of the login is listed", device)
+        // Before their migration, the browsers answer 404 or an empty list
+        runCatching { profileApi.browsers() }.onSuccess { assertTrue(it.isEmpty()) }
+
+        profileApi.deleteDevice(device!!.id)
+        assertTrue(profileApi.devices().none { it.id == device.id })
+        val missing = runCatching { profileApi.deleteDevice(device.id) }.exceptionOrNull()
+        assertEquals(404, (missing as? HttpException)?.code())
     }
 
     @Test

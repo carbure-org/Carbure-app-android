@@ -7,13 +7,13 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
-import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.ServerConfiguration
-import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.data.ServerSwitcher
 import org.carbure.app.core.network.PushDeviceResult
+import org.carbure.app.core.network.ServerHealth
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.core.services.CredentialStore
+import org.carbure.app.features.login.ServerCheck
 import org.carbure.app.features.settings.PushTestResult
 import org.carbure.app.features.settings.SettingsViewModel
 import org.carbure.app.shared.UiText
@@ -38,7 +38,8 @@ class SettingsViewModelTest {
     private val credentials = FakeCredentialStore()
     private val biometrics = FakeBiometricAuthService()
     private val tokens = FakePushTokens()
-    private val repository = CarbureRepository(api, ServerCurrency(testPreferences()))
+    private val repository = testRepository(api)
+    private val profileApi = FakeProfileApi()
 
     /** The settings screen, observing the state as it does. */
     private fun TestScope.viewModel() = SettingsViewModel(
@@ -48,12 +49,32 @@ class SettingsViewModelTest {
         ServerSwitcher(preferences, session, auth, credentials),
         repository,
         tokens,
+        auth,
+        profileApi,
+        session,
     )
         .also { viewModel ->
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         }
 
     private val SettingsViewModel.state get() = uiState.value
+
+    @Test
+    fun `the typed server is tested without being saved, until it changes`() = runTest {
+        val viewModel = viewModel()
+        auth.onHealth = { ServerHealth(version = "1.14.0") }
+
+        viewModel.onUrlChange("https://other.example/api")
+        viewModel.testServer()
+        assertEquals(ServerCheck.Reachable("1.14.0"), viewModel.serverCheck.value)
+        assertEquals(listOf("https://other.example/api"), auth.healthChecks)
+        assertEquals(server, preferences.serverUrl.value)
+
+        viewModel.onUrlChange("not a url")
+        assertEquals(ServerCheck.Idle, viewModel.serverCheck.value)
+        viewModel.testServer()
+        assertEquals(1, auth.healthChecks.size)
+    }
 
     @Test
     fun `the state shows the server, the biometric login and the notifications`() = runTest {
@@ -177,6 +198,24 @@ class SettingsViewModelTest {
         viewModel.onUrlChange("$server/")
         viewModel.save()
         assertNull(viewModel.state.pushTestResult)
+    }
+
+    @Test
+    fun `the test notification is offered unless the server is known not to send push`() = runTest {
+        profileApi.notifications = profileApi.notifications.copy(pushAvailable = false)
+        val signedOut = viewModel()
+        assertNull(signedOut.state.serverPushAvailable)
+        assertTrue(signedOut.state.serverSendsPush)
+        assertTrue(profileApi.calls.isEmpty())
+
+        session.start("jwt")
+        val viewModel = viewModel()
+        assertEquals(false, viewModel.state.serverPushAvailable)
+        assertFalse(viewModel.state.serverSendsPush)
+
+        profileApi.failures["notifications"] = IOException("offline")
+        val unreadable = viewModel()
+        assertNull(unreadable.state.serverPushAvailable)
     }
 
     @Test

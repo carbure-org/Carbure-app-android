@@ -16,8 +16,13 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.carbure.app.core.data.AppPreferences
+import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.ChangeTracker
+import org.carbure.app.core.data.ServerCurrency
 import org.carbure.app.core.network.AuthService
+import org.carbure.app.core.network.BudgetCopyStatus
 import org.carbure.app.core.network.CarbureApi
+import org.carbure.app.core.network.ChangeMarker
 import org.carbure.app.core.network.DeviceInfo
 import org.carbure.app.core.network.LoginRequest
 import org.carbure.app.core.network.LoginResponse
@@ -33,6 +38,7 @@ import org.carbure.app.core.theme.UserProfile
 import org.carbure.app.features.budget.model.Budget
 import org.carbure.app.features.category.model.Category
 import org.carbure.app.features.insight.model.Insight
+import org.carbure.app.features.transaction.model.RecurringSeries
 import org.carbure.app.features.transaction.model.Transaction
 import org.carbure.app.features.trend.model.TrendRow
 import org.junit.rules.TestWatcher
@@ -58,6 +64,13 @@ fun testPreferences(sharedPreferences: SharedPreferences = FakeSharedPreferences
         override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences = sharedPreferences
     })
 
+/** The repository of the app on [api], with its own preferences and change tracker unless given. */
+fun testRepository(
+    api: CarbureApi,
+    preferences: AppPreferences = testPreferences(),
+    changes: ChangeTracker = ChangeTracker(),
+) = CarbureRepository(api, ServerCurrency(preferences), changes)
+
 /**
  * The Carbure API answering from memory. Each call is recorded in [calls], and fails with
  * the exception of [failures] under its name when there is one.
@@ -69,13 +82,16 @@ class FakeCarbureApi : CarbureApi {
     var loginResponse = LoginResponse(token = "session")
     var mfaResponse = LoginResponse(token = "mfa-session", recoveryCodes = listOf("code-1"))
     var health = ServerHealth(version = "1.14.0", minMobileVersion = "1.0")
+    var changes = mapOf<String, ChangeMarker>()
     var categories = listOf<Category>()
     var budgets = listOf<Budget>()
     var subBudgets = listOf<Budget>()
+    var canCopyBudgets = false
 
     /** Sub-budgets of one parent category, instead of [subBudgets]. */
     var subBudgetsOf = mapOf<Int, List<Budget>>()
     var transactions = listOf<Transaction>()
+    var recurring = listOf<RecurringSeries>()
     var insights = listOf<Insight>()
     var trends = listOf<TrendRow>()
     var profile = UserProfile(id = 7)
@@ -122,6 +138,11 @@ class FakeCarbureApi : CarbureApi {
         return health
     }
 
+    override suspend fun changes(): Map<String, ChangeMarker> {
+        call("changes")
+        return changes
+    }
+
     override suspend fun trends(months: Int, offset: Int): List<TrendRow> {
         call("trends", months, offset)
         return trends
@@ -132,13 +153,19 @@ class FakeCarbureApi : CarbureApi {
         return transactions
     }
 
+    /** Asked with every load of the transactions: not recorded in [calls]. */
+    override suspend fun recurringTransactions(month: Int, year: Int): List<RecurringSeries> {
+        failures["recurringTransactions"]?.let { throw it }
+        return recurring
+    }
+
     override suspend fun categories(): List<Category> {
         call("categories")
         return categories
     }
 
-    override suspend fun budgets(month: Int, year: Int, category: Int?): List<Budget> {
-        call("budgets", month, year, category)
+    override suspend fun budgets(month: Int, year: Int, category: Int?, own: Boolean?): List<Budget> {
+        call("budgets", month, year, category, *listOfNotNull("own".takeIf { own == true }).toTypedArray())
         return if (category == null) budgets else subBudgetsOf[category] ?: subBudgets
     }
 
@@ -155,8 +182,18 @@ class FakeCarbureApi : CarbureApi {
         category,
     )
 
-    override suspend fun createBudget(month: Int, year: Int, amount: Double, category: Int) =
-        call("createBudget", month, year, amount, category)
+    override suspend fun budgetCopyStatus(month: Int, year: Int): BudgetCopyStatus {
+        call("budgetCopyStatus", month, year)
+        return BudgetCopyStatus(copyable = canCopyBudgets)
+    }
+
+    override suspend fun copyBudgets(month: Int, year: Int, overwrite: Boolean): JsonElement {
+        call("copyBudgets", month, year, overwrite)
+        return JsonObject(emptyMap())
+    }
+
+    override suspend fun createBudget(month: Int, year: Int, amount: Double, category: Int, note: String?) =
+        call("createBudget", month, year, amount, category, *listOfNotNull(note).toTypedArray())
 
     override suspend fun profile(): UserProfile {
         call("profile")

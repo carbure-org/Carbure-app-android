@@ -45,6 +45,11 @@ class MainViewModel @Inject constructor(private val repository: CarbureRepositor
     /** True while the month is being reloaded. */
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+
+    /** True while a pull to refresh loads everything again. */
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private var loadJob: Job? = null
     private var loadGeneration = 0
 
@@ -67,6 +72,20 @@ class MainViewModel @Inject constructor(private val repository: CarbureRepositor
         reload {
             if (reloadCategories) repository.loadCategories()
             repository.loadMonth(repository.selectedMonth.value)
+        }
+    }
+
+    /** Pull to refresh: loads everything again, unless it already does. */
+    fun refresh() {
+        if (_isRefreshing.value) return
+        repository.clearError()
+        _isRefreshing.value = true
+        viewModelScope.launch {
+            try {
+                repository.refresh()
+            } finally {
+                _isRefreshing.value = false
+            }
         }
     }
 

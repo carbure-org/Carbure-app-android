@@ -54,7 +54,8 @@ Les tests passent par le code réseau de l'app, assemblé comme Hilt le fait dan
 | Connexion | Connexion, profil, mauvais mot de passe (message « identifiants invalides ») |
 | Double authentification | Enrôlement d'une app d'authentification quand le serveur l'exige, codes de secours, connexion suivante |
 | Lecture | Données du mois (catégories, transactions, budgets, indicateurs, totaux), sous-budgets, tendances |
-| Écriture | Pointage, recatégorisation, budget, thème : relus sur le serveur |
+| Écriture | Pointage, recatégorisation, budget (montant propre ou somme des sous-catégories, note), thème : relus sur le serveur |
+| Données modifiées | Versions des données (`X-Carbure-Changes`, `GET /changes`) et types modifiés par une écriture (`X-Carbure-Changed`, serveur 1.11.0 et suivants) |
 | Notifications | Un jeton push renouvelé après la connexion est enregistré (`POST device`, serveur 1.11.0 et suivants) |
 | Lecture seule | Un membre `viewer` lit le mois ; ses écritures sont refusées en `403 read_only`, et l'app passe en lecture seule (serveur 1.14.0 et suivants) |
 

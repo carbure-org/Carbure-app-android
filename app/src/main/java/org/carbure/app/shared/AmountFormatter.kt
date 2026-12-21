@@ -28,6 +28,9 @@ object AmountFormatter {
     /** ISO 4217 code of the amounts. */
     val currencyCode: String get() = serverCurrency.currencyCode
 
+    /** Symbol of the currency of the server, after an amount being typed. */
+    val currencySymbol: String get() = serverCurrency.getSymbol(locale)
+
     /** Sets the currency of the amounts; a missing or unknown ISO 4217 [code] means the euro. */
     fun setCurrency(code: String?) {
         serverCurrency = code?.let { runCatching { Currency.getInstance(it) }.getOrNull() } ?: euro

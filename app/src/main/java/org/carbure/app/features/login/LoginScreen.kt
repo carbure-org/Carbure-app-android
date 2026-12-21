@@ -87,6 +87,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -118,12 +119,17 @@ fun LoginScreen(modifier: Modifier = Modifier, viewModel: LoginViewModel = hiltV
     val serverSettingsVisible = showsServerSettings || !state.isServerUrlValid
     val closeServerSettings = { if (state.isServerUrlValid) showsServerSettings = false }
 
-    Box(modifier.fillMaxSize().loginBackground(MaterialTheme.colorScheme.background)) {
-        LoginContent(
-            state = state,
-            serverSettingsVisible = serverSettingsVisible,
-            onBiometricLogin = loginWithBiometrics,
+    Box(modifier.fillMaxSize()) {
+        LoginLayoutColumn(
+            subtitle = stringResource(R.string.login_subtitle),
+            demoEnabled = !state.isLoading,
             onDemo = viewModel::startDemo,
+            belowForm = {
+                if (state.canUseBiometricLogin && !serverSettingsVisible) {
+                    Spacer(Modifier.height(24.dp))
+                    BiometricSection(enabled = !state.isLoading, onClick = loginWithBiometrics)
+                }
+            },
         ) {
             if (serverSettingsVisible) {
                 ServerSettingsForm(
@@ -149,20 +155,40 @@ fun LoginScreen(modifier: Modifier = Modifier, viewModel: LoginViewModel = hiltV
         )
     }
 
+    LoginDialogs(
+        state = state,
+        onMfaCodeChange = viewModel::onMfaCodeChange,
+        onMfaSubmit = viewModel::submitMfaCode,
+        onMfaCancel = viewModel::cancelMfa,
+        onKeepRecoveryCodes = viewModel::acknowledgeRecoveryCodes,
+        onErrorDismiss = viewModel::clearError,
+    )
+}
+
+/** The second factor, the recovery codes given with it, and the errors. */
+@Composable
+private fun LoginDialogs(
+    state: LoginUiState,
+    onMfaCodeChange: (String) -> Unit,
+    onMfaSubmit: () -> Unit,
+    onMfaCancel: () -> Unit,
+    onKeepRecoveryCodes: () -> Unit,
+    onErrorDismiss: () -> Unit,
+) {
     state.mfaChallenge?.let { challenge ->
         MfaDialog(
             state = state,
             challenge = challenge,
-            onCodeChange = viewModel::onMfaCodeChange,
-            onSubmit = viewModel::submitMfaCode,
-            onCancel = viewModel::cancelMfa,
+            onCodeChange = onMfaCodeChange,
+            onSubmit = onMfaSubmit,
+            onCancel = onMfaCancel,
         )
     }
     if (state.recoveryCodes.isNotEmpty()) {
-        RecoveryCodesDialog(state.recoveryCodes, onDone = viewModel::acknowledgeRecoveryCodes)
+        RecoveryCodesDialog(state.recoveryCodes, onDone = onKeepRecoveryCodes)
     }
     state.errorMessage?.takeIf { state.mfaChallenge == null }?.let { message ->
-        ErrorDialog(message.asString(), onDismiss = viewModel::clearError)
+        ErrorDialog(message.asString(), onDismiss = onErrorDismiss)
     }
 }
 
@@ -189,17 +215,27 @@ private fun Modifier.loginBackground(themeBackground: Color): Modifier = backgro
     Brush.verticalGradient(listOf(CarbureColors.Pink, CarbureColors.Pink.copy(alpha = 0.8f), themeBackground)),
 )
 
-/** The header, the [form] card, the biometric login and, at the bottom, the demo; scrolled with the keyboard. */
+/**
+ * The login and the first launch: the header with its [subtitle], the [form] card, [belowForm] and, at
+ * the bottom, the demo; scrolled with the keyboard.
+ */
 @Composable
-private fun LoginContent(
-    state: LoginUiState,
-    serverSettingsVisible: Boolean,
-    onBiometricLogin: () -> Unit,
+internal fun LoginLayoutColumn(
+    subtitle: String,
+    demoEnabled: Boolean,
     onDemo: () -> Unit,
     modifier: Modifier = Modifier,
+    belowForm: @Composable () -> Unit = {},
     form: @Composable ColumnScope.() -> Unit,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+    BoxWithConstraints(
+        modifier
+            .fillMaxSize()
+            .loginBackground(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding(),
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -211,24 +247,21 @@ private fun LoginContent(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(LoginLayout.topPadding))
-            Header()
+            Header(subtitle)
             Spacer(Modifier.height(40.dp))
             FormCard(form)
-            if (state.canUseBiometricLogin && !serverSettingsVisible) {
-                Spacer(Modifier.height(24.dp))
-                BiometricSection(enabled = !state.isLoading, onClick = onBiometricLogin)
-            }
+            belowForm()
             // Kept at the bottom and small, as on iOS: the sign-in form is the main path
             Spacer(Modifier.weight(1f))
             Spacer(Modifier.height(24.dp))
-            DemoButton(enabled = !state.isLoading, onClick = onDemo)
+            DemoButton(enabled = demoEnabled, onClick = onDemo)
             Spacer(Modifier.height(LoginLayout.demoBottomPadding))
         }
     }
 }
 
 @Composable
-private fun ErrorDialog(message: String, onDismiss: () -> Unit) {
+internal fun ErrorDialog(message: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.app_name)) },
@@ -238,7 +271,7 @@ private fun ErrorDialog(message: String, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun Header() {
+private fun Header(subtitle: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Image(
             painter = painterResource(R.drawable.app_logo),
@@ -256,9 +289,10 @@ private fun Header() {
                 color = Color.White,
             )
             Text(
-                stringResource(R.string.login_subtitle),
+                subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.9f),
+                textAlign = TextAlign.Center,
             )
         }
     }

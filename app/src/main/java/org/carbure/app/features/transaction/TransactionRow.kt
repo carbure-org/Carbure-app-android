@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,12 +59,15 @@ fun TransactionRow(
     categories: CategoryTree,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isRecurring: Boolean = false,
 ) {
     val category = categories.category(transaction.category)
     val color = categories.color(category).forTheme()
     val amount = AmountFormatter.signedCurrency(transaction.amount)
     val date = formatApiDate(transaction.rdate)
-    val description = stringResource(R.string.transaction_accessibility_format, transaction.label, amount, date)
+    val summary = stringResource(R.string.transaction_accessibility_format, transaction.label, amount, date)
+    val description =
+        if (isRecurring) summary + ", " + stringResource(R.string.recurring_badge_description) else summary
     val hint = stringResource(
         if (transaction.isPointed) R.string.transaction_already_pointed else R.string.tap_to_view_details,
     )
@@ -108,14 +113,28 @@ fun TransactionRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(date, style = CarbureText.rowDate, color = CarbureColors.Gray)
+            DateLine(date, isRecurring)
         }
         Text(amount, style = CarbureText.rowAmount, color = amountColor(transaction.amount))
     }
 }
 
+/** The date, and the badge of a recurring transaction beside it, or below when the text is too large. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun amountColor(value: Double): Color = when {
+private fun DateLine(date: String, isRecurring: Boolean) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(date, style = CarbureText.rowDate, color = CarbureColors.Gray)
+        if (isRecurring) RecurringBadge()
+    }
+}
+
+@Composable
+internal fun amountColor(value: Double): Color = when {
     value < RowLayout.NEGATIVE_DANGER -> CarbureColors.Red
     value <= 0 -> MaterialTheme.colorScheme.onSurface
     else -> CarbureColors.Green

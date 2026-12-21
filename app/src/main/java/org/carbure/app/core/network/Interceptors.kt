@@ -5,6 +5,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.Response
 import org.carbure.app.core.data.AppPreferences
+import org.carbure.app.core.data.ChangeTracker
+import org.carbure.app.core.data.DataChangeReport
 import org.carbure.app.core.data.ServerConfiguration
 import org.carbure.app.core.data.UserAccess
 import java.io.IOException
@@ -100,5 +102,27 @@ class ReadOnlyInterceptor @Inject constructor(private val access: UserAccess) : 
     private companion object {
         const val HTTP_FORBIDDEN = 403
         const val MAX_ERROR_BYTES = 4_096L
+    }
+}
+
+/**
+ * Passes the change markers of every response of the API (`X-Carbure-Changes`) to the
+ * [ChangeTracker]. Added before [BaseUrlInterceptor]: a request to another server, e.g. one typed
+ * on the login screen, does not have the placeholder host and is left out.
+ */
+class ChangeInterceptor @Inject constructor(private val tracker: ChangeTracker) : Interceptor {
+
+    private val placeholderHost = CarbureApi.PLACEHOLDER_BASE_URL.toHttpUrl().host
+
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val session = tracker.session
+        val response = chain.proceed(chain.request())
+        if (chain.request().url.host == placeholderHost) {
+            DataChangeReport.parse(
+                response.header(DataChangeReport.VERSIONS_HEADER),
+                response.header(DataChangeReport.CHANGED_HEADER),
+            )?.let { tracker.receive(it, session) }
+        }
+        return response
     }
 }
