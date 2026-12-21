@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -25,13 +26,12 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import org.carbure.app.R
 import org.carbure.app.shared.UiText
 import org.carbure.app.shared.components.GroupedRow
 import org.carbure.app.shared.components.readableWidth
+import org.carbure.app.shared.components.rememberSyncedTextFieldState
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.CarbureText
 import org.carbure.app.shared.theme.secondaryText
@@ -51,7 +51,7 @@ internal fun ProfileColumn(padding: PaddingValues, content: @Composable ColumnSc
     )
 }
 
-/** A field of a form of My profile; a [password] field hides what is typed. */
+/** A field of a form of My profile; a [KeyboardType.Password] field hides what is typed. */
 @Composable
 internal fun ProfileField(
     label: String,
@@ -60,19 +60,27 @@ internal fun ProfileField(
     keyboardType: KeyboardType = KeyboardType.Text,
     supportingText: String? = null,
 ) {
-    val password = keyboardType == KeyboardType.Password
+    val modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+    if (keyboardType == KeyboardType.Password) {
+        OutlinedSecureTextField(
+            state = rememberSyncedTextFieldState(value, onValueChange),
+            label = { Text(label) },
+            supportingText = supportingText?.let { { Text(it) } },
+            modifier = modifier,
+        )
+        return
+    }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
         singleLine = true,
         supportingText = supportingText?.let { { Text(it) } },
-        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
             keyboardType = keyboardType,
-            autoCorrectEnabled = !password && keyboardType == KeyboardType.Text,
+            autoCorrectEnabled = keyboardType == KeyboardType.Text,
         ),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier = modifier,
     )
 }
 
