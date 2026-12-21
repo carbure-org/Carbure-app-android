@@ -1,5 +1,6 @@
 package org.carbure.app.core.network
 
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -38,6 +39,34 @@ class BaseUrlInterceptor @Inject constructor(
 
         return chain.proceed(request.newBuilder().url(resolved).build())
     }
+}
+
+/**
+ * Moves the configured server to HTTPS when its plain HTTP URL redirects there, as a reverse
+ * proxy forcing HTTPS (SWAG, Traefik, Caddy...) does (issue #98). OkHttp follows a 301 or 302
+ * with a GET without the body: the health check passes, but the login would reach the server
+ * as `GET user/login` (404, "server not found"), after sending the password in clear text. The
+ * health check made before each login moves the server first, so the login goes to HTTPS.
+ * Only the same host, port and path are followed: a redirect elsewhere is left to the user.
+ */
+class HttpsUpgradeInterceptor @Inject constructor(
+    private val preferences: AppPreferences,
+    private val session: SessionManager,
+) : Interceptor {
+
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        val response = chain.proceed(request)
+        val redirectedToHttps = response.priorResponse != null && !request.isHttps &&
+            response.request.url == request.url.toHttps()
+        val server = ServerConfiguration.httpUrl(preferences.serverUrl.value)
+            ?.takeIf { !session.isDemo && request.url.toString().startsWith(it.toString()) }
+        if (redirectedToHttps && server != null) preferences.setServerUrl(server.toHttps().toString())
+        return response
+    }
+
+    /** The same URL over HTTPS, on the same port when it is not the default one of HTTP. */
+    private fun HttpUrl.toHttps(): HttpUrl = newBuilder().scheme("https").build()
 }
 
 /** Adds the session's bearer token to every request once logged in. */

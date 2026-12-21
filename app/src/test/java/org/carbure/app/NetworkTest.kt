@@ -21,6 +21,7 @@ import org.carbure.app.core.network.AuthInterceptor
 import org.carbure.app.core.network.BaseUrlInterceptor
 import org.carbure.app.core.network.CarbureApi
 import org.carbure.app.core.network.ChangeInterceptor
+import org.carbure.app.core.network.HttpsUpgradeInterceptor
 import org.carbure.app.core.network.InvalidServerUrlException
 import org.carbure.app.core.network.LoginResponse
 import org.carbure.app.core.network.LoginResult
@@ -171,6 +172,80 @@ class InterceptorTest {
             "https://carbure.example/api/budget",
         )
         assertTrue(access.readOnly.value)
+    }
+
+    /**
+     * A client whose requests are answered as OkHttp does after following a redirect to
+     * [redirectTo] (the final answer keeps the 301 in its priorResponse), or without redirect.
+     */
+    private fun redirectingClient(redirectTo: String?) = OkHttpClient.Builder()
+        .addInterceptor(BaseUrlInterceptor(preferences, session))
+        .addInterceptor(HttpsUpgradeInterceptor(preferences, session))
+        .addInterceptor { chain ->
+            val request = chain.request()
+            val redirect = redirectTo?.let {
+                Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(301)
+                    .message("Moved")
+                    .header("Location", it)
+                    .build()
+            }
+            Response.Builder()
+                .request(redirectTo?.let { request.newBuilder().url(it).build() } ?: request)
+                .priorResponse(redirect)
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body("{}".toResponseBody())
+                .build()
+        }.build()
+
+    @Test
+    fun `a server redirecting its HTTP URL to HTTPS is moved to HTTPS`() {
+        preferences.setServerUrl("http://carbure.example/api")
+
+        redirectingClient("https://carbure.example/api/health").get(CarbureApi.PLACEHOLDER_BASE_URL + "health")
+
+        assertEquals("https://carbure.example/api/", preferences.serverUrl.value)
+    }
+
+    @Test
+    fun `the port of a server redirected to HTTPS is kept`() {
+        preferences.setServerUrl("http://carbure.example:8080/api/")
+
+        redirectingClient("https://carbure.example:8080/api/health").get(CarbureApi.PLACEHOLDER_BASE_URL + "health")
+
+        assertEquals("https://carbure.example:8080/api/", preferences.serverUrl.value)
+    }
+
+    @Test
+    fun `a server is only moved to the HTTPS version of its own URL`() {
+        val server = "http://carbure.example/api/"
+        listOf(
+            null,
+            "http://carbure.example/api/health/",
+            "https://other.example/api/health",
+            "https://carbure.example/login",
+            "https://carbure.example:8443/api/health",
+        ).forEach { target ->
+            preferences.setServerUrl(server)
+            redirectingClient(target).get(CarbureApi.PLACEHOLDER_BASE_URL + "health")
+            assertEquals("redirect to $target", server, preferences.serverUrl.value)
+        }
+    }
+
+    @Test
+    fun `neither another server nor the demo one moves the configured server`() {
+        preferences.setServerUrl("http://carbure.example/api/")
+
+        redirectingClient("https://other.example/api/health").get("http://other.example/api/health")
+        assertEquals("http://carbure.example/api/", preferences.serverUrl.value)
+
+        session.useDemoServer(true)
+        redirectingClient("https://carbure.example/api/health").get("http://carbure.example/api/health")
+        assertEquals("http://carbure.example/api/", preferences.serverUrl.value)
     }
 }
 
