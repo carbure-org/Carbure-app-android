@@ -59,7 +59,7 @@ class PushRegistrar internal constructor(
         }
     }
 
-    /** Firebase gave a new token (`onNewToken`). */
+    /** Firebase gave a new identifier (`onRegistered`). */
     fun tokenChanged(token: String) {
         tokens.updateDeviceToken(token)
         scope.launch { register(token) }

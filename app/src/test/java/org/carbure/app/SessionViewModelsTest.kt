@@ -4,11 +4,13 @@ import kotlinx.coroutines.test.runTest
 import org.carbure.app.core.data.ServerLinks
 import org.carbure.app.core.data.ServerSwitcher
 import org.carbure.app.core.data.UserAccess
+import org.carbure.app.core.network.NetworkModule
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.core.theme.AppTheme
 import org.carbure.app.core.theme.ThemeRepository
 import org.carbure.app.core.theme.UserProfile
 import org.carbure.app.features.login.ServerLinkViewModel
+import org.carbure.app.features.profile.ProfileRepository
 import org.carbure.app.features.settings.AppearanceViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -92,12 +94,35 @@ class RootViewModelTest {
     private val session = SessionManager()
     private val auth = FakeAuthService()
     private val access = UserAccess()
-    private val themes = ThemeRepository(api, session, testPreferences())
+    private val preferences = testPreferences()
+    private val themes = ThemeRepository(api, session, preferences)
+    private val repository = testRepository(api)
+    private val profiles = ProfileRepository(
+        api,
+        FakeProfileApi(),
+        session,
+        FakeCredentialStore(),
+        NetworkModule.provideJson(),
+    )
+
+    @Test
+    fun `only a return from the background checks what changed on the server`() = runTest {
+        val viewModel = RootViewModel(session, auth, themes, access, repository, preferences, profiles)
+        repository.loadCategories()
+        api.calls.clear()
+
+        viewModel.onForeground()
+        assertTrue("the start of the app", api.calls.isEmpty())
+
+        viewModel.onBackground()
+        viewModel.onForeground()
+        assertEquals(listOf("changes"), api.calls)
+    }
 
     @Test
     fun `the profile gives the theme and the role once signed in, forgotten when signed out`() {
-        api.profile = UserProfile(id = 7, theme = "dark", role = UserAccess.ROLE_VIEWER)
-        val viewModel = RootViewModel(session, auth, themes, access)
+        api.profile = UserProfile(id = 7, theme = "dark", role = UserAccess.ROLE_VIEWER, username = "marie")
+        val viewModel = RootViewModel(session, auth, themes, access, repository, preferences, profiles)
         assertFalse(viewModel.isAuthenticated.value)
 
         session.start("jwt")
@@ -105,16 +130,28 @@ class RootViewModelTest {
         assertTrue(viewModel.isAuthenticated.value)
         assertTrue(viewModel.readOnly.value)
         assertEquals(AppTheme.Dark, themes.theme.value)
+        assertEquals("the menu shows who is signed in", "marie", viewModel.profileName.value)
 
         session.clear()
 
         assertFalse(viewModel.isAuthenticated.value)
         assertFalse(viewModel.readOnly.value)
+        assertNull(viewModel.profileName.value)
+    }
+
+    @Test
+    fun `the first launch lasts until a server is saved`() {
+        val viewModel = RootViewModel(session, auth, themes, access, repository, preferences, profiles)
+        assertFalse(viewModel.serverConfigured.value)
+
+        preferences.setServerUrl("https://carbure.example/api/")
+
+        assertTrue(viewModel.serverConfigured.value)
     }
 
     @Test
     fun `logging out goes through the auth service`() {
-        RootViewModel(session, auth, themes, access).logout()
+        RootViewModel(session, auth, themes, access, repository, preferences, profiles).logout()
         assertEquals(1, auth.logouts)
     }
 }

@@ -77,11 +77,13 @@ class CategoryTreeTest {
                 Transaction(10, category = 2, pointed = 0),
                 Transaction(11, category = 3, pointed = 1),
                 Transaction(12, category = 4, pointed = 0),
+                Transaction(13, category = 1, pointed = 1),
             ),
             categories = tree,
         )
-        assertEquals(listOf(10, 11), state.filtered(1).map { it.id })
-        assertEquals(listOf(10, 11, 12), state.filtered(TransactionUiState.ALL_CATEGORIES).map { it.id })
+        assertEquals(listOf(10, 11, 13), state.filtered(1).map { it.id })
+        assertEquals("not those of the sub-categories", listOf(13), state.filtered(1, ownOnly = true).map { it.id })
+        assertEquals(listOf(10, 11, 12, 13), state.filtered(TransactionUiState.ALL_CATEGORIES).map { it.id })
         assertEquals(
             listOf(10, 12),
             state.copy(hidePointed = true).filtered(TransactionUiState.ALL_CATEGORIES).map { it.id },
@@ -164,6 +166,7 @@ class AmountFormatterTest {
     @After
     fun resetLocale() {
         AmountFormatter.localeOverride = null
+        AmountFormatter.setCurrency(null)
     }
 
     @Test
@@ -173,6 +176,25 @@ class AmountFormatterTest {
         assertEquals("+€12.30", AmountFormatter.signedCurrency(12.3))
         assertEquals("-€12.30", AmountFormatter.signedCurrency(-12.3))
         assertEquals("€0.00", AmountFormatter.signedCurrency(0.0))
+    }
+
+    @Test
+    fun `whole amounts carry their sign unless rounded to zero`() {
+        assertEquals("-€350", AmountFormatter.signedWholeCurrency(-350.4))
+        assertEquals("+€20", AmountFormatter.signedWholeCurrency(20.0))
+        assertEquals("€0", AmountFormatter.signedWholeCurrency(0.0))
+        assertEquals("€0", AmountFormatter.signedWholeCurrency(-0.3))
+    }
+
+    @Test
+    fun `amounts carry the currency of the server, with its decimals`() {
+        AmountFormatter.setCurrency("USD")
+        assertEquals("$12.30", AmountFormatter.currency(12.3))
+        assertEquals("-$350", AmountFormatter.signedWholeCurrency(-350.0))
+        assertEquals("2 k$", AmountFormatter.compactCurrency(2_000.0))
+
+        AmountFormatter.setCurrency("JPY")
+        assertEquals("+¥1,200", AmountFormatter.signedCurrency(1_200.0))
     }
 
     @Test

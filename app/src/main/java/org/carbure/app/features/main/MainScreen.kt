@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.LibraryAddCheck
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -40,6 +41,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -96,7 +98,8 @@ private object MainLayout {
 
 private enum class MainTab { Transactions, Budget, Insights }
 
-/** Main screen: the month header and the transactions, budgets and insights tabs. */
+/** Main screen, pulled down to refresh: the month header and the transactions, budgets and insights tabs. */
+@OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox
 @Composable
 fun MainScreen(onOpenMenu: () -> Unit, modifier: Modifier = Modifier, viewModel: MainViewModel = hiltViewModel()) {
     val month by viewModel.selectedMonth.collectAsStateWithLifecycle()
@@ -105,6 +108,7 @@ fun MainScreen(onOpenMenu: () -> Unit, modifier: Modifier = Modifier, viewModel:
     val isDemo by viewModel.isDemo.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableIntStateOf(MainTab.Transactions.ordinal) }
     val tabStates = rememberSaveableStateHolder()
 
@@ -134,7 +138,13 @@ fun MainScreen(onOpenMenu: () -> Unit, modifier: Modifier = Modifier, viewModel:
                 onHidePointedChange = viewModel::setHidePointed,
             )
             LoadingBar(isLoading)
-            TabContent(MainTab.entries[selectedTab], tabStates, Modifier.weight(1f).fillMaxWidth())
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                TabContent(MainTab.entries[selectedTab], tabStates, Modifier.fillMaxSize())
+            }
         }
 
         TabBar(

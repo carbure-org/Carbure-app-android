@@ -31,16 +31,20 @@ object NetworkModule {
         explicitNulls = false
     }
 
-    /** The client of every request: server URL, bearer token and read-only detection, with the requests logged in debug builds. */
+    /** The client of every request: change markers, server URL, bearer token and read-only detection, with the requests logged in debug builds. */
     @Provides
     @Singleton
     fun provideOkHttpClient(
+        changeInterceptor: ChangeInterceptor,
         baseUrlInterceptor: BaseUrlInterceptor,
+        httpsUpgradeInterceptor: HttpsUpgradeInterceptor,
         authInterceptor: AuthInterceptor,
         readOnlyInterceptor: ReadOnlyInterceptor,
     ): OkHttpClient {
         val builder = OkHttpClient.Builder()
+            .addInterceptor(changeInterceptor)
             .addInterceptor(baseUrlInterceptor)
+            .addInterceptor(httpsUpgradeInterceptor)
             .addInterceptor(authInterceptor)
             .addInterceptor(readOnlyInterceptor)
             .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -57,10 +61,18 @@ object NetworkModule {
     /** The API, whose relative paths [BaseUrlInterceptor] resolves against the configured server. */
     @Provides
     @Singleton
-    fun provideCarbureApi(client: OkHttpClient, json: Json): CarbureApi = Retrofit.Builder()
+    fun provideCarbureApi(retrofit: Retrofit): CarbureApi = retrofit.create(CarbureApi::class.java)
+
+    /** The routes of the account of the signed-in user. */
+    @Provides
+    @Singleton
+    fun provideProfileApi(retrofit: Retrofit): ProfileApi = retrofit.create(ProfileApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideRetrofit(client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
         .baseUrl(CarbureApi.PLACEHOLDER_BASE_URL)
         .client(client)
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
-        .create(CarbureApi::class.java)
 }

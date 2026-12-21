@@ -51,6 +51,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,6 +68,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -80,13 +82,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -98,6 +99,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.carbure.app.R
 import org.carbure.app.shared.components.ContentWidth
 import org.carbure.app.shared.components.readableWidth
+import org.carbure.app.shared.components.rememberSyncedTextFieldState
 import org.carbure.app.shared.theme.CarbureColors
 import org.carbure.app.shared.theme.secondaryText
 
@@ -127,17 +129,15 @@ internal fun LoginForm(
                     onValueChange = onUsernameChange,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, autoCorrectEnabled = false),
                     keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
+                    textFieldModifier = Modifier.semantics { contentType = ContentType.Username },
                 )
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                LabeledField(
+                LabeledPasswordField(
                     label = stringResource(R.string.login_password),
-                    icon = Icons.Filled.Lock,
                     value = state.password,
                     placeholder = stringResource(R.string.login_password_placeholder),
                     onValueChange = onPasswordChange,
-                    isPassword = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
-                    keyboardActions = KeyboardActions(onGo = { if (state.isFormValid) submit() }),
+                    onGo = { if (state.isFormValid) submit() },
                     textFieldModifier = Modifier.focusRequester(passwordFocus),
                 )
             }
@@ -165,26 +165,48 @@ internal fun ServerSettingsForm(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(LoginLayout.fieldSpacing)) {
+        ServerUrlField(
+            state.serverUrl,
+            onServerUrlChange,
+            onDone = test,
+            textFieldModifier = Modifier.focusRequester(focus),
+        )
+
+        ServerCheckStatus(state.serverCheck)
+
+        ServerActions(state, onTest = test, onDone = onDone)
+
+        InstallationHelp()
+    }
+}
+
+/** The address of a server, with a warning when it is not secured. [onDone] is the action of the keyboard. */
+@Composable
+internal fun ServerUrlField(
+    url: String,
+    onUrlChange: (String) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+    textFieldModifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(LoginLayout.fieldSpacing)) {
         Surface(shape = RoundedCornerShape(LoginLayout.cornerRadius), color = MaterialTheme.colorScheme.surface) {
             LabeledField(
                 label = stringResource(R.string.server_url),
                 icon = Icons.Filled.Dns,
-                value = state.serverUrl,
+                value = url,
                 placeholder = stringResource(R.string.server_url_placeholder),
-                onValueChange = onServerUrlChange,
+                onValueChange = onUrlChange,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Uri,
                     imeAction = ImeAction.Done,
                     autoCorrectEnabled = false,
                 ),
-                keyboardActions = KeyboardActions(onDone = { test() }),
-                textFieldModifier = Modifier.focusRequester(focus),
+                keyboardActions = KeyboardActions(onDone = { onDone() }),
+                textFieldModifier = textFieldModifier,
             )
         }
-
-        ServerCheckStatus(state.serverCheck)
-
-        ServerActions(state, onTest = test, onDone = onDone)
+        InsecureServerWarning(url)
     }
 }
 
@@ -237,43 +259,6 @@ private fun ServerActions(state: LoginUiState, onTest: () -> Unit, onDone: () ->
 }
 
 @Composable
-private fun ServerCheckStatus(check: ServerCheck) {
-    val (text, icon, tint) = when (check) {
-        ServerCheck.Idle, ServerCheck.Checking -> return
-
-        is ServerCheck.Reachable -> Triple(
-            if (check.version.isEmpty()) {
-                stringResource(R.string.server_reachable)
-            } else {
-                stringResource(R.string.server_reachable_version, check.version)
-            },
-            Icons.Filled.CheckCircle,
-            CarbureColors.Green,
-        )
-
-        ServerCheck.UpdateRequired -> Triple(
-            stringResource(R.string.error_update_required),
-            Icons.Filled.Warning,
-            CarbureColors.Orange,
-        )
-
-        ServerCheck.Unreachable -> Triple(
-            stringResource(R.string.server_unreachable),
-            Icons.Filled.Error,
-            CarbureColors.Red,
-        )
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-        Text(text, style = MaterialTheme.typography.labelMedium)
-    }
-}
-
-@Composable
 private fun LabeledField(
     label: String,
     icon: ImageVector,
@@ -285,7 +270,6 @@ private fun LabeledField(
     modifier: Modifier = Modifier,
     // Of the text field itself, e.g. to move the focus to it
     textFieldModifier: Modifier = Modifier,
-    isPassword: Boolean = false,
 ) {
     Column(modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp)) {
         FieldLabel(label, icon)
@@ -294,11 +278,36 @@ private fun LabeledField(
             onValueChange = onValueChange,
             placeholder = { Text(placeholder) },
             singleLine = true,
-            visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             colors = transparentFieldColors(),
             modifier = textFieldModifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** The password, hidden as it is typed and offered to the password managers; Go signs in. */
+@Composable
+private fun LabeledPasswordField(
+    label: String,
+    value: String,
+    placeholder: String,
+    onValueChange: (String) -> Unit,
+    onGo: () -> Unit,
+    modifier: Modifier = Modifier,
+    // Of the text field itself, e.g. to move the focus to it
+    textFieldModifier: Modifier = Modifier,
+) {
+    val fieldState = rememberSyncedTextFieldState(value, onValueChange)
+    Column(modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp)) {
+        FieldLabel(label, Icons.Filled.Lock)
+        SecureTextField(
+            state = fieldState,
+            placeholder = { Text(placeholder) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
+            onKeyboardAction = { onGo() },
+            colors = transparentFieldColors(),
+            modifier = textFieldModifier.fillMaxWidth().semantics { contentType = ContentType.Password },
         )
     }
 }

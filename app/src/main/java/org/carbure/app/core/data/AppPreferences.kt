@@ -27,6 +27,11 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
     /** Server URL as typed by the user; see [ServerConfiguration.normalize] for the request form. */
     val serverUrl: StateFlow<String> = _serverUrl.asStateFlow()
 
+    private val _serverConfigured = MutableStateFlow(prefs.contains(Keys.SERVER_URL))
+
+    /** Whether a server was ever saved: until then, the app welcomes a new user. */
+    val serverConfigured: StateFlow<Boolean> = _serverConfigured.asStateFlow()
+
     private val _theme = MutableStateFlow(AppTheme.fromApi(prefs.getString(Keys.THEME, null)) ?: AppTheme.System)
 
     /** Last display theme, applied at launch before the profile loads. */
@@ -39,6 +44,7 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
     fun setServerUrl(url: String) {
         prefs.edit { putString(Keys.SERVER_URL, url) }
         _serverUrl.value = url
+        _serverConfigured.value = true
     }
 
     /** Saves the display theme, applied at the next launch before the profile loads. */
@@ -57,6 +63,11 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
         get() = prefs.getString(Keys.SAVED_USERNAME, null).orEmpty()
         set(value) = prefs.edit { putString(Keys.SAVED_USERNAME, value) }
 
+    /** ISO 4217 code of the amounts of the server, null until it has answered; see [ServerCurrency]. */
+    var currency: String?
+        get() = prefs.getString(Keys.CURRENCY, null)
+        set(value) = prefs.edit { putString(Keys.CURRENCY, value) }
+
     /** The push token was stored here in clear by earlier versions; it now stays in memory. */
     fun forgetLegacyDevicePushToken() {
         if (prefs.contains(Keys.LEGACY_DEVICE_TOKEN)) prefs.edit { remove(Keys.LEGACY_DEVICE_TOKEN) }
@@ -68,6 +79,7 @@ class AppPreferences @Inject constructor(@ApplicationContext context: Context) {
         const val BIOMETRIC_ENABLED = "biometricAuthEnabled"
         const val LEGACY_DEVICE_TOKEN = "devicePushToken"
         const val THEME = "appTheme"
+        const val CURRENCY = "serverCurrency"
     }
 
     private companion object {

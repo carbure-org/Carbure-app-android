@@ -71,6 +71,10 @@ Firebase Cloud Messaging. It is available on [**Google Play**](https://play.goog
 - 📈 **Trends** over 24 months: income, spending, balance, selection of a month with the
   finger, summary (averages, cumulative balance, months over budget).
 - 🔄 **Bank synchronization** with a live log (SSE).
+- ♻️ **Up-to-date data**, without polling: each answer of the server gives the versions of
+  the data (`X-Carbure-Changes`, Carbure ≥ 1.11), and only the data changed by another
+  member is reloaded; back in the foreground, `GET /changes` (the whole month on an older
+  server); pull to refresh reloads everything.
 - ⚙️ **Settings**: server, system / light / dark theme (saved in the profile), biometrics,
   test push notification.
 - 🔔 **Push notifications** (FCM, "Notifications" channel; Google Play version only):
@@ -165,6 +169,15 @@ Docker, see [e2e/README.md](e2e/README.md)):
 ```bash
 e2e/run.sh
 ```
+
+**Release**: raise `versionName` and `versionCode` (+ 1) in `app/build.gradle.kts`, write
+the release notes `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` and
+`fr-FR/…` (500 characters at most, read by Google Play and F-Droid), then push the tag
+`v<versionName>`. The [Release](.github/workflows/release.yml) workflow attaches the signed
+App Bundle and F-Droid APK to the GitHub release, then sends the bundle to the **internal
+testing** track of Google Play. Once tested, promote it to production in the Play Console
+(Test and release > Internal testing > Promote release); to roll back, halt the rollout
+there and release a new `versionCode`.
 
 ### Code organization
 

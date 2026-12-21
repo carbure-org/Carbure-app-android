@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sync
@@ -60,6 +61,7 @@ enum class MenuDestination(
     val color: Color,
     val writes: Boolean = false,
 ) {
+    Profile(R.string.profile, Icons.Filled.Person, CarbureColors.Blue),
     Trend(R.string.trend, Icons.AutoMirrored.Filled.ShowChart, CarbureColors.Orange),
     BankSync(R.string.sync, Icons.Filled.Sync, CarbureColors.Green, writes = true),
     Settings(R.string.settings, Icons.Filled.Settings, CarbureColors.Blue),

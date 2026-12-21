@@ -8,7 +8,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
-import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.network.CarbureApi
 import org.carbure.app.core.network.SessionManager
 import org.carbure.app.features.banksync.BankSyncViewModel
@@ -48,7 +47,7 @@ class BankSyncViewModelTest {
     }
 
     private val api = FakeCarbureApi()
-    private val repository = CarbureRepository(api)
+    private val repository = testRepository(api)
 
     private val viewModels = mutableListOf<BankSyncViewModel>()
 

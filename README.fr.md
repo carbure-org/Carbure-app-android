@@ -72,6 +72,11 @@ l'app [iPhone](https://github.com/carbure-org/Carbure-app-ios) offre les mêmes 
 - 📈 **Tendances** sur 24 mois : revenus, dépenses, solde, sélection d'un mois au doigt,
   synthèse (moyennes, solde cumulé, mois en dépassement).
 - 🔄 **Synchronisation bancaire** avec journal en direct (SSE).
+- ♻️ **Données à jour**, sans interrogation périodique : chaque réponse du serveur donne les
+  versions des données (`X-Carbure-Changes`, Carbure ≥ 1.11), et seules les données
+  modifiées par un autre membre sont rechargées ; au retour au premier plan,
+  `GET /changes` (tout le mois sur un serveur plus ancien) ; tirer pour actualiser recharge
+  tout.
 - ⚙️ **Réglages** : serveur, thème système / clair / sombre (enregistré dans le profil),
   biométrie, notification push de test.
 - 🔔 **Notifications push** (FCM, canal « Notifications » ; version Google Play seulement) :
@@ -167,6 +172,15 @@ Docker, voir [e2e/README.md](e2e/README.md)) :
 ```bash
 e2e/run.sh
 ```
+
+**Release** : augmenter `versionName` et `versionCode` (+ 1) dans `app/build.gradle.kts`,
+écrire les notes de version `fastlane/metadata/android/fr-FR/changelogs/<versionCode>.txt`
+et `en-US/…` (500 caractères au plus, lues par Google Play et F-Droid), puis pousser le tag
+`v<versionName>`. Le workflow [Release](.github/workflows/release.yml) joint l'App Bundle
+signé et l'APK F-Droid à la release GitHub, puis envoie le bundle sur la piste **tests
+internes** de Google Play. Une fois testé, le promouvoir en production depuis la Play
+Console (Tester et publier > Tests internes > Promouvoir la release) ; pour revenir en
+arrière, y interrompre le déploiement et publier un nouveau `versionCode`.
 
 ### Organisation du code
 

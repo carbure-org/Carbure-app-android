@@ -15,6 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.carbure.app.MainActivity
 import org.carbure.app.R
+import org.carbure.app.core.data.AppPreferences
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -49,7 +50,17 @@ class AppStartTest {
     }
 
     @Test
-    fun aFreshInstallOpensOnTheLoginScreen() {
+    fun aFreshInstallAsksForTheServer() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+
+        waitForText(context.getString(R.string.server_test_connection))
+        compose.onNodeWithText(context.getString(R.string.server_test_connection)).assertIsNotEnabled()
+        compose.onNodeWithText(context.getString(R.string.server_url)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theLoginOpensOnceAServerIsSaved() {
+        AppPreferences(context).setServerUrl("https://budget.example.org/api/")
         scenario = ActivityScenario.launch(MainActivity::class.java)
 
         waitForText(context.getString(R.string.login_sign_in))

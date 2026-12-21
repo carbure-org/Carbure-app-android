@@ -3,13 +3,16 @@ package org.carbure.app
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import okhttp3.Headers
+import okhttp3.Headers.Companion.headersOf
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
-import org.carbure.app.core.data.CarbureRepository
+import org.carbure.app.core.data.ChangeTracker
+import org.carbure.app.core.data.DataKind
 import org.carbure.app.core.data.ServerConfiguration
 import org.carbure.app.core.data.UserAccess
 import org.carbure.app.core.network.ApiAuthService
@@ -17,6 +20,8 @@ import org.carbure.app.core.network.AppUpdateRequiredException
 import org.carbure.app.core.network.AuthInterceptor
 import org.carbure.app.core.network.BaseUrlInterceptor
 import org.carbure.app.core.network.CarbureApi
+import org.carbure.app.core.network.ChangeInterceptor
+import org.carbure.app.core.network.HttpsUpgradeInterceptor
 import org.carbure.app.core.network.InvalidServerUrlException
 import org.carbure.app.core.network.LoginResponse
 import org.carbure.app.core.network.LoginResult
@@ -76,22 +81,44 @@ class InterceptorTest {
     private var lastRequest: Request? = null
 
     /** A client whose requests stop after [interceptors], answered with [code] and [body]. */
-    private fun client(vararg interceptors: Interceptor, code: Int = 200, body: String = "") =
-        OkHttpClient.Builder().apply {
-            interceptors.forEach(::addInterceptor)
-            addInterceptor { chain ->
-                lastRequest = chain.request()
-                Response.Builder()
-                    .request(chain.request())
-                    .protocol(Protocol.HTTP_1_1)
-                    .code(code)
-                    .message("HTTP $code")
-                    .body(body.toResponseBody())
-                    .build()
-            }
-        }.build()
+    private fun client(
+        vararg interceptors: Interceptor,
+        code: Int = 200,
+        body: String = "",
+        headers: Headers = headersOf(),
+    ) = OkHttpClient.Builder().apply {
+        interceptors.forEach(::addInterceptor)
+        addInterceptor { chain ->
+            lastRequest = chain.request()
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(code)
+                .message("HTTP $code")
+                .headers(headers)
+                .body(body.toResponseBody())
+                .build()
+        }
+    }.build()
 
     private fun OkHttpClient.get(url: String) = newCall(Request.Builder().url(url).build()).execute().close()
+
+    @Test
+    fun `the change markers of the responses are followed, not those of another server`() {
+        val tracker = ChangeTracker()
+        fun client(version: Int) = client(
+            ChangeInterceptor(tracker),
+            BaseUrlInterceptor(preferences, session),
+            headers = headersOf("X-Carbure-Changes", "budgets=$version"),
+        )
+        client(1).get(CarbureApi.PLACEHOLDER_BASE_URL + "budget")
+
+        client(2).get("https://other.example/health")
+        assertTrue(tracker.moved.value.isEmpty())
+
+        client(2).get(CarbureApi.PLACEHOLDER_BASE_URL + "budget")
+        assertEquals(setOf(DataKind.Budgets), tracker.moved.value)
+    }
 
     @Test
     fun `relative paths go to the configured server, or the demo one during a demo`() {
@@ -146,6 +173,80 @@ class InterceptorTest {
         )
         assertTrue(access.readOnly.value)
     }
+
+    /**
+     * A client whose requests are answered as OkHttp does after following a redirect to
+     * [redirectTo] (the final answer keeps the 301 in its priorResponse), or without redirect.
+     */
+    private fun redirectingClient(redirectTo: String?) = OkHttpClient.Builder()
+        .addInterceptor(BaseUrlInterceptor(preferences, session))
+        .addInterceptor(HttpsUpgradeInterceptor(preferences, session))
+        .addInterceptor { chain ->
+            val request = chain.request()
+            val redirect = redirectTo?.let {
+                Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(301)
+                    .message("Moved")
+                    .header("Location", it)
+                    .build()
+            }
+            Response.Builder()
+                .request(redirectTo?.let { request.newBuilder().url(it).build() } ?: request)
+                .priorResponse(redirect)
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body("{}".toResponseBody())
+                .build()
+        }.build()
+
+    @Test
+    fun `a server redirecting its HTTP URL to HTTPS is moved to HTTPS`() {
+        preferences.setServerUrl("http://carbure.example/api")
+
+        redirectingClient("https://carbure.example/api/health").get(CarbureApi.PLACEHOLDER_BASE_URL + "health")
+
+        assertEquals("https://carbure.example/api/", preferences.serverUrl.value)
+    }
+
+    @Test
+    fun `the port of a server redirected to HTTPS is kept`() {
+        preferences.setServerUrl("http://carbure.example:8080/api/")
+
+        redirectingClient("https://carbure.example:8080/api/health").get(CarbureApi.PLACEHOLDER_BASE_URL + "health")
+
+        assertEquals("https://carbure.example:8080/api/", preferences.serverUrl.value)
+    }
+
+    @Test
+    fun `a server is only moved to the HTTPS version of its own URL`() {
+        val server = "http://carbure.example/api/"
+        listOf(
+            null,
+            "http://carbure.example/api/health/",
+            "https://other.example/api/health",
+            "https://carbure.example/login",
+            "https://carbure.example:8443/api/health",
+        ).forEach { target ->
+            preferences.setServerUrl(server)
+            redirectingClient(target).get(CarbureApi.PLACEHOLDER_BASE_URL + "health")
+            assertEquals("redirect to $target", server, preferences.serverUrl.value)
+        }
+    }
+
+    @Test
+    fun `neither another server nor the demo one moves the configured server`() {
+        preferences.setServerUrl("http://carbure.example/api/")
+
+        redirectingClient("https://other.example/api/health").get("http://other.example/api/health")
+        assertEquals("http://carbure.example/api/", preferences.serverUrl.value)
+
+        session.useDemoServer(true)
+        redirectingClient("https://carbure.example/api/health").get("http://carbure.example/api/health")
+        assertEquals("http://carbure.example/api/", preferences.serverUrl.value)
+    }
 }
 
 class ApiAuthServiceTest {
@@ -153,7 +254,7 @@ class ApiAuthServiceTest {
     private val api = FakeCarbureApi()
     private val session = SessionManager()
     private val tokens = FakePushTokens("fcm-token")
-    private val repository = CarbureRepository(api)
+    private val repository = testRepository(api)
 
     private fun TestScope.service(): Pair<ApiAuthService, PushRegistrar> {
         val registrar = PushRegistrar(

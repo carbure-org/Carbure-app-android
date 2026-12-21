@@ -31,7 +31,7 @@ import org.carbure.app.shared.components.GroupedSection
 import org.carbure.app.shared.theme.CarbureColors
 import javax.inject.Inject
 
-/** Settings section choosing the display theme: system, light or dark. */
+/** Section of My profile choosing the display theme: system, light or dark. */
 @Composable
 fun AppearanceSection(viewModel: AppearanceViewModel = hiltViewModel()) {
     val theme by viewModel.theme.collectAsStateWithLifecycle()

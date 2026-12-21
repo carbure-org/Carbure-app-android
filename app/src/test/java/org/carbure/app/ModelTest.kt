@@ -2,6 +2,7 @@ package org.carbure.app
 
 import androidx.compose.ui.graphics.Color
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
 import org.carbure.app.core.data.CarbureRepository
 import org.carbure.app.core.data.ServerConfiguration
 import org.carbure.app.core.data.ServerLink
@@ -14,6 +15,7 @@ import org.carbure.app.core.network.requiresUpdate
 import org.carbure.app.core.theme.AppTheme
 import org.carbure.app.core.theme.UserProfile
 import org.carbure.app.features.budget.model.Budget
+import org.carbure.app.features.budget.model.BudgetStatus
 import org.carbure.app.features.budget.parseBudgetAmount
 import org.carbure.app.features.insight.CreditChart
 import org.carbure.app.features.insight.model.Insight
@@ -34,7 +36,6 @@ class BudgetTest {
     fun `exceeded when consumption passes the budget`() {
         val budget = Budget(id = 1, budget = 100.0, consummed = 120.0, progress = 120.0)
         assertTrue(budget.isExceeded)
-        assertFalse(budget.isWarning)
         assertEquals(-20.0, budget.remaining, 0.0)
     }
 
@@ -42,14 +43,32 @@ class BudgetTest {
     fun `not exceeded without a budget (carbure-org Carbure 612)`() {
         val budget = Budget(id = 1, budget = 0.0, consummed = 45.0, progress = 0.0)
         assertFalse(budget.isExceeded)
-        assertFalse(budget.isWarning)
+        assertNull("nothing to judge", budget.status)
     }
 
     @Test
-    fun `warning above 80 percent while not exceeded`() {
-        assertTrue(Budget(id = 1, budget = 100.0, consummed = 85.0, progress = 85.0).isWarning)
-        assertFalse(Budget(id = 1, budget = 100.0, consummed = 80.0, progress = 80.0).isWarning)
-        assertFalse("no warning without a budget, as on iOS", Budget(id = 1, budget = 0.0, progress = 90.0).isWarning)
+    fun `an overrun is small up to 5 percent of the budget`() {
+        fun status(consumed: Double) = Budget(id = 1, budget = 100.0, consummed = consumed).status
+
+        assertEquals("no warning near the limit", BudgetStatus.WITHIN, status(95.0))
+        assertEquals(BudgetStatus.WITHIN, status(100.0))
+        assertEquals(BudgetStatus.SLIGHTLY_OVER, status(100.01))
+        assertEquals(BudgetStatus.SLIGHTLY_OVER, status(105.0))
+        assertEquals(BudgetStatus.OVER, status(105.01))
+    }
+
+    @Test
+    fun `the amount spent carries the sign of the money`() {
+        assertEquals(-350.0, Budget(id = 1, consummed = 350.0, net = -350.0).signedConsumed, 0.0)
+        assertEquals("net refund", 20.0, Budget(id = 1, consummed = 0.0, net = 20.0).signedConsumed, 0.0)
+        assertEquals(0.0, Budget(id = 1, net = 0.0).signedConsumed, 0.0)
+    }
+
+    @Test
+    fun `an older server sends no net, the sign follows the type of the category`() {
+        assertEquals(-350.0, Budget(id = 1, consummed = 350.0).signedConsumed, 0.0)
+        assertEquals(2_000.0, Budget(id = 1, consummed = 2_000.0, type = "CREDIT").signedConsumed, 0.0)
+        assertEquals(0.0, Budget(id = 1).signedConsumed, 0.0)
     }
 
     @Test
@@ -87,7 +106,7 @@ class InsightTest {
     @Test
     fun `one square is 100 euros for ordinary incomes`() {
         val chart = CreditChart.build(credit = 5_000.0, planned = 3_000.0, debit = 2_050.0)
-        assertEquals(100.0, chart.euroPerSquare, 0.0)
+        assertEquals(100.0, chart.amountPerSquare, 0.0)
         assertEquals(50, chart.creditSquares)
         assertEquals(30, chart.plannedSquares)
         assertEquals(21, chart.debitSquares)
@@ -99,7 +118,7 @@ class InsightTest {
     @Test
     fun `scale grows tenfold for large incomes and spending is capped at income`() {
         val chart = CreditChart.build(credit = 45_000.0, planned = 0.0, debit = 90_000.0)
-        assertEquals(1_000.0, chart.euroPerSquare, 0.0)
+        assertEquals(1_000.0, chart.amountPerSquare, 0.0)
         assertEquals(45, chart.creditSquares)
         assertEquals(45, chart.debitSquares)
     }
@@ -213,6 +232,25 @@ class ApiResponseTest {
     fun `the second factor gives the recovery codes`() {
         val response = json.decodeFromString<LoginResponse>("""{"token":"abc","recovery_codes":["a-b","c-d"]}""")
         assertEquals(listOf("a-b", "c-d"), response.recoveryCodes)
+    }
+
+    @Test
+    fun `the health of the server is decoded as the app does, by reflection`() {
+        val json = Json { ignoreUnknownKeys = true }
+        val body = """{"status": "ok", "version": "1.13.0", "min_mobile_version": "1.0", "currency": "CHF"}"""
+
+        // Looked up from the type, as Retrofit's converter does: it fails on a private companion object
+        val health = json.decodeFromString(json.serializersModule.serializer(ServerHealth::class.java), body)
+
+        assertEquals(ServerHealth("1.13.0", "1.0", "CHF"), health)
+    }
+
+    @Test
+    fun `the note of the budgets needs a server 1_13, or a development one`() {
+        fun hasNotes(version: String?) = ServerHealth(version).hasBudgetNotes
+
+        listOf("1.13.0", "v1.14.2", "1.13.0-81-gb5e2f22", "dev").forEach { assertTrue(it, hasNotes(it)) }
+        listOf("1.12.3", "v1.5.0", "", null).forEach { assertFalse(it.orEmpty(), hasNotes(it)) }
     }
 
     @Test

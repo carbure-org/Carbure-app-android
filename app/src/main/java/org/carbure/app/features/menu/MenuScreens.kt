@@ -62,6 +62,7 @@ fun MenuScreen(
     onNavigate: (MenuDestination) -> Unit,
     modifier: Modifier = Modifier,
     readOnly: Boolean = false,
+    profileName: String? = null,
 ) {
     val context = LocalContext.current
     ScreenScaffold(
@@ -94,7 +95,7 @@ fun MenuScreen(
                     if (index > 0) GroupedDivider()
                     GroupedRow(onClick = { onNavigate(destination) }) {
                         IconTile(destination.icon, destination.color, size = 36.dp)
-                        Text(stringResource(destination.title), modifier = Modifier.weight(1f))
+                        DestinationTitle(destination, profileName, Modifier.weight(1f))
                         Icon(
                             Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
@@ -111,6 +112,16 @@ fun MenuScreen(
                 }
             }
         }
+    }
+}
+
+/** The title of [destination]; the profile also shows the name of the user. */
+@Composable
+private fun DestinationTitle(destination: MenuDestination, profileName: String?, modifier: Modifier = Modifier) {
+    val name = profileName?.takeIf { destination == MenuDestination.Profile && it.isNotBlank() }
+    Column(modifier) {
+        Text(name ?: stringResource(destination.title))
+        if (name != null) Text(stringResource(destination.title), style = CarbureText.caption2, color = secondaryText)
     }
 }
 

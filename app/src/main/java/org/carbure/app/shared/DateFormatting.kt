@@ -11,6 +11,10 @@ import java.util.Locale
 fun YearMonth.monthName(locale: Locale = Locale.getDefault()): String =
     format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).capitalizedSentence(locale)
 
+/** The month without its year, as written inside a sentence: "November", "novembre". */
+fun YearMonth.monthOnlyName(locale: Locale = Locale.getDefault()): String =
+    format(DateTimeFormatter.ofPattern("LLLL", locale))
+
 /** Short axis label, e.g. "O 26". */
 fun YearMonth.axisLabel(locale: Locale = Locale.getDefault()): String =
     format(DateTimeFormatter.ofPattern("LLLLL yy", locale)).uppercase(locale)

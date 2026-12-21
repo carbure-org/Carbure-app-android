@@ -22,6 +22,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.carbure.app.R
@@ -31,6 +34,7 @@ import org.carbure.app.features.category.model.Category
 import org.carbure.app.shared.AmountFormatter
 import org.carbure.app.shared.CategoryIcons
 import org.carbure.app.shared.theme.CarbureText
+import org.carbure.app.shared.theme.LocalDarkTheme
 import org.carbure.app.shared.theme.forTheme
 import org.carbure.app.shared.theme.secondaryText
 
@@ -53,7 +57,8 @@ fun BudgetGraph(budget: Budget, categories: CategoryTree, modifier: Modifier = M
     val category = categories.category(budget.id)
     val categoryColor = categories.color(category).forTheme()
     // Without a budget, nothing to judge: the colour of the category (#612)
-    val progressColor = if (budget.hasBudget) budget.graphColor() else categoryColor
+    val progressColor = budget.progressColor(categoryColor)
+    val amountColor = budget.amountColor(categoryColor, LocalDarkTheme.current)
     val ratio by animateFloatAsState((budget.progress / 100).coerceIn(0.0, 1.0).toFloat(), label = "budgetRing")
 
     Column(
@@ -65,9 +70,10 @@ fun BudgetGraph(budget: Budget, categories: CategoryTree, modifier: Modifier = M
             contentAlignment = Alignment.Center,
         ) {
             BudgetRing(ratio, trackColor = categoryColor, progressColor = progressColor)
-            RingLabel(budget, category, categoryColor, progressColor)
+            RingLabel(budget, category, categoryColor, amountColor)
         }
-        BudgetAmounts(budget, categoryColor, progressColor)
+        BudgetAmounts(budget, categoryColor, amountColor)
+        budget.note?.let { BudgetNote(it) }
     }
 }
 
@@ -101,7 +107,7 @@ private fun RingLabel(
     budget: Budget,
     category: Category,
     categoryColor: Color,
-    progressColor: Color,
+    amountColor: Color,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -115,7 +121,7 @@ private fun RingLabel(
             modifier = Modifier.padding(8.dp).size(GraphLayout.iconSize),
         )
         Text(
-            category.name,
+            budget.displayedName(category),
             style = CarbureText.categoryName,
             color = categoryColor,
             textAlign = TextAlign.Center,
@@ -124,11 +130,11 @@ private fun RingLabel(
             Text(
                 AmountFormatter.percent(budget.progress),
                 style = CarbureText.progressBold,
-                color = progressColor,
+                color = amountColor,
             )
         } else {
             Text(
-                AmountFormatter.currency(budget.consummed),
+                AmountFormatter.signedCurrency(budget.signedConsumed),
                 style = CarbureText.progressBold,
                 color = categoryColor,
             )
@@ -138,18 +144,51 @@ private fun RingLabel(
 
 /** Under the ring: the amount spent and, when there is one, the budget. */
 @Composable
-private fun BudgetAmounts(budget: Budget, categoryColor: Color, progressColor: Color, modifier: Modifier = Modifier) {
+private fun BudgetAmounts(budget: Budget, categoryColor: Color, amountColor: Color, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().padding(horizontal = GraphLayout.textPadding, vertical = 8.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.consumed), style = CarbureText.amountRegular, color = secondaryText)
-            Text(AmountFormatter.currency(budget.consummed), style = CarbureText.amountBold, color = progressColor)
+            Text(
+                AmountFormatter.signedCurrency(budget.signedConsumed),
+                style = CarbureText.amountBold,
+                color = amountColor,
+            )
         }
         Spacer(Modifier.weight(1f))
         if (budget.budget > 0) {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.budget), style = CarbureText.amountRegular, color = secondaryText)
-                Text(AmountFormatter.currency(budget.budget), style = CarbureText.amountBold, color = categoryColor)
+                PlannedAmount(budget, categoryColor)
             }
         }
+    }
+}
+
+/** The amount of the budget; TalkBack says in words that it is the sum of the sub-categories. */
+@Composable
+private fun PlannedAmount(budget: Budget, color: Color, modifier: Modifier = Modifier) {
+    val sumLabel = stringResource(R.string.budget_sum_of_children)
+    Text(
+        budget.displayedAmount(AmountFormatter::currency),
+        style = CarbureText.amountBold,
+        color = color,
+        modifier = modifier.semantics {
+            if (budget.isSumOfChildren) {
+                contentDescription = AmountFormatter.currency(budget.budget)
+                stateDescription = sumLabel
+            }
+        },
+    )
+}
+
+/** The reminder of what the budget covers. */
+@Composable
+private fun BudgetNote(note: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = GraphLayout.textPadding).semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(stringResource(R.string.budget_note), style = CarbureText.amountRegular, color = secondaryText)
+        Text(note, style = CarbureText.label)
     }
 }
