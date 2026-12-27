@@ -2,7 +2,7 @@
 agp = "9.5.3"
 # 2.4: CodeQL analyzes Kotlin below 2.4.30 (Dependabot ignores later versions, see dependabot.yml)
 kotlin = "2.4.21"
-ksp = "2.3.15"
+ksp = "2.3.16"
 hilt = "2.61"
 hiltNavigationCompose = "1.4.0"
 composeBom = "2026.12.00"
